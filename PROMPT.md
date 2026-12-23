@@ -14,9 +14,9 @@ Un principiante assoluto apre l'app con `npm start`, completa le lezioni "Basi" 
 
 ## Stato di partenza
 
-- Ultimo commit di codice: `7619ba8`. `npm run verifica`: 115 test su 115.
+- Ultimo commit di codice: `0afb1e5`. `npm run verifica`: 132 test su 132.
 - Pronti: motore, equity, outs, pot odds, bot elementare, partita da terminale (`npm run gioca`).
-- La revisione indipendente non ha trovato errori nelle regole o nei calcoli di gioco. Si è interrotta prima del rapporto finale per quota esaurita.
+- Due revisioni indipendenti: nessun errore in regole, piatti ed equity. Hanno trovato testi fuorvianti e outs mancanti, corretti. Quella di Codex si è interrotta prima del rapporto finale.
 - Non verificati: regole cash dei casinò italiani (F3), versioni di Node diverse dalla 26.
 
 ## Decisioni già approvate
@@ -32,6 +32,7 @@ Un principiante assoluto apre l'app con `npm start`, completa le lezioni "Basi" 
 
 - Interfaccia, bot e coach leggono solo `PlayerView`, mai `HandState`: contiene mazzo e carte altrui.
 - Prezzo di un call: usa `callTerms`. Con un all-in per meno, il piatto visibile non è tutto in palio. Con un side pot una sola percentuale non basta: vale solo se l'equity è uguale in ogni piatto.
+- I testi per il principiante sbagliano più del motore: distingui il punto già sul board (`madeHand`), mostra le cinque carte allo showdown (`bestFive`), non promettere ciò che dipende da chi deve ancora parlare. Riusa `src/cli/testo.ts`.
 - `improvingOuts` dice cosa migliora la mano, non cosa vince.
 - `actedAt` e `minRaise` decidono chi può rilanciare: usa `legalActions`, non ricalcolarlo.
 - Bottone, posti vuoti e ricompra non sono nel motore: vanno gestiti dal tavolo.
