@@ -14,6 +14,7 @@ Un principiante assoluto apre l'app con `npm start`, completa le lezioni "Basi" 
 
 ## Stato di partenza
 
+- F1 approvata dall'utente il 23/12/2026.
 - Ultimo commit di codice: `0afb1e5`. `npm run verifica`: 132 test su 132.
 - Pronti: motore, equity, outs, pot odds, bot elementare, partita da terminale (`npm run gioca`).
 - Due revisioni indipendenti: nessun errore in regole, piatti ed equity. Hanno trovato testi fuorvianti e outs mancanti, corretti. Quella di Codex si è interrotta prima del rapporto finale.
