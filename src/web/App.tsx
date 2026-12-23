@@ -1,5 +1,7 @@
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useState } from 'react'
 import { LESSONS } from '../course/index.ts'
+import { allSaved } from '../data/leave.ts'
 import { NEW_LESSON } from '../data/progress.ts'
 import { CoursePage, ProgressPage, ReviewPage, TrainingPage } from './pages.tsx'
 import { Glossary } from './Glossary.tsx'
@@ -24,7 +26,7 @@ function useHash(): [string, (hash: string) => void] {
 
 export function App() {
   const [hash, go] = useHash()
-  const { reply, problem, refused, save, refresh } = useProgress()
+  const { reply, problem, refused, save, refresh, settle } = useProgress()
   const table = useTable()
   const [glossary, setGlossary] = useState<{ term?: string } | null>(null)
   const openGlossary = useCallback((term?: string) => setGlossary({ term }), [])
@@ -33,6 +35,17 @@ export function App() {
   const lesson = LESSONS.find(({ id }) => id === lessonId)
 
   useEffect(() => { if (section === 'allenamento') refresh() }, [section])
+
+  /** Ho chiesto di chiudere, ma qualcosa non è salvato. */
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const listening = getCurrentWindow().onCloseRequested(async (event) => {
+      if (await allSaved([settle(), table.settle()], new Promise((done) => setTimeout(done, 5000)))) return
+      event.preventDefault()
+      setStuck(true)
+    })
+    return () => { void listening.then((stop) => stop()) }
+  }, [])
 
   function page() {
     if (!reply) return problem ? null : <p>Carico i progressi…</p>
@@ -67,6 +80,11 @@ export function App() {
             {problem && (
               <p className="notice" role="alert">Non sto salvando. {problem}{' '}
                 <button type="button" onClick={refresh}>Riprova</button></p>
+            )}
+            {stuck && (
+              <p className="notice" role="alert">Qualcosa non è ancora salvato: se esci ora lo perdi.{' '}
+                <button type="button" onClick={() => { setStuck(false); void getCurrentWindow().close() }}>Riprova a uscire</button>{' '}
+                <button type="button" className="quiet" onClick={() => void getCurrentWindow().destroy()}>Esci lo stesso</button></p>
             )}
             {refused && <p className="notice" role="alert">Una risposta non è stata salvata per un errore di LearnPoker. Quelle dopo si salvano normalmente.</p>}
           </div>

@@ -50,6 +50,14 @@ export function useTable() {
     send(command)
   }
 
+  /** Finisce la mano, se non dipende più da me, e dice quante mani non sono salvate. Il tavolo resta aperto. */
+  const settling = useRef<((unsaved: number) => void) | null>(null)
+  const settle = () => new Promise<number>((done) => {
+    if (!worker.current) return done(0)
+    settling.current = done
+    send({ type: 'close' })
+  })
+
   const leave = () => {
     if (!worker.current) return drop()
     closing.current = true
@@ -69,6 +77,8 @@ export function useTable() {
         return
       }
       if (data.type === 'closed') {
+        settling.current?.(data.unsaved)
+        settling.current = null
         if (!closing.current) return
         return data.unsaved ? setLeaving('bloccato') : drop()
       }
@@ -87,7 +97,7 @@ export function useTable() {
     request({ type: 'start', seats, speed })
   }
 
-  return { state, unsaved, refused, error, waiting, leaving, sit, leave, drop, send, request }
+  return { state, unsaved, refused, error, waiting, leaving, sit, leave, drop, settle, send, request }
 }
 
 export type Table = ReturnType<typeof useTable>

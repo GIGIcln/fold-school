@@ -11,11 +11,10 @@ export function useProgress() {
   const [problem, setProblem] = useState<string | null>(null)
   const [refused, setRefused] = useState(false)
   const queue = useRef<Update[]>([])
-  const running = useRef(false)
+  const running = useRef<Promise<void> | null>(null)
 
-  async function flush() {
-    if (running.current) return
-    running.current = true
+  const flush = () => (running.current ??= run())
+  async function run() {
     try {
       const { progress, update } = await archive()
       if (queue.current.length === 0) setReply(progress())
@@ -32,7 +31,7 @@ export function useProgress() {
     } catch (error) {
       setProblem(reason(error))
     } finally {
-      running.current = false
+      running.current = null
     }
   }
   const refresh = () => void flush()
@@ -51,5 +50,10 @@ export function useProgress() {
     queue.current.push(update)
     void flush()
   }
-  return { reply, problem, refused, save, refresh }
+  /** Finisce i salvataggi in corso e dice quante risposte restano in coda. */
+  const settle = async () => {
+    await flush()
+    return queue.current.length
+  }
+  return { reply, problem, refused, save, refresh, settle }
 }
