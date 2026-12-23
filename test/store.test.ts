@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openStore } from '../src/server/store.ts'
+import { openStore } from '../src/data/store.ts'
 
 const dir = () => mkdtemp(join(tmpdir(), 'learnpoker-'))
 const isList = (value: unknown): value is number[] => Array.isArray(value)

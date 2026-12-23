@@ -5,7 +5,7 @@ import { RANKING } from '../src/course/basi.ts'
 import { allExercises, LESSONS } from '../src/course/index.ts'
 import { GLOSSARY, findTerm } from '../src/course/glossary.ts'
 import { grade, solution, type Block, type Exercise } from '../src/course/exercises.ts'
-import { QUIZ_SIZE } from '../src/server/progress.ts'
+import { QUIZ_SIZE } from '../src/data/progress.ts'
 
 const blockText = (block: Block): string => ('p' in block ? block.p : 'list' in block ? block.list.join('\n') : 'caption' in block ? block.caption ?? '' : '')
 const exerciseText = (e: Exercise) => [e.prompt, ...(e.kind === 'choice' ? e.options : []), e.why].join('\n')

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { applyUpdate, dueToday, emptyProgress, type Update } from '../server/progress.ts'
-import type { ProgressReply } from '../server/replies.ts'
+import { applyUpdate, dueToday, emptyProgress, type Update } from '../data/progress.ts'
+import type { ProgressReply } from '../data/replies.ts'
 
 class Refused extends Error {}
 

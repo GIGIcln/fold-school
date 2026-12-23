@@ -3,7 +3,7 @@ import { bestFive, categoryOf, describe, evaluate } from '../engine/evaluator.ts
 import type { Rng } from '../engine/rng.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { showCards } from '../cli/testo.ts'
-import { QUIZ_SIZE } from '../server/progress.ts'
+import { QUIZ_SIZE } from '../data/progress.ts'
 
 /**
  * Nei testi, [[termine]] rimanda al glossario, [[termine|parola]] mostra un'altra parola

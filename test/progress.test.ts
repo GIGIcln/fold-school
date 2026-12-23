@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, type Update } from '../src/server/progress.ts'
+import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, type Update } from '../src/data/progress.ts'
 
 const at = (day: string) => new Date(`${day}T12:00:00`)
 const run = (steps: [Update, string][]) => steps.reduce((p, [update, day]) => applyUpdate(p, update, at(day)), emptyProgress())

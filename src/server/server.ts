@@ -3,9 +3,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { extname, join, resolve, sep } from 'node:path'
 import { viewFor } from '../engine/view.ts'
 import { HERO, replay, type HandRecord } from '../table/session.ts'
-import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate } from './progress.ts'
-import type { HandsReply, PlayedHand, ProgressReply } from './replies.ts'
-import { openStore } from './store.ts'
+import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate } from '../data/progress.ts'
+import type { HandsReply, PlayedHand, ProgressReply } from '../data/replies.ts'
+import { openStore } from '../data/store.ts'
 
 export const APP_NAME = 'learnpoker'
 const MAX_BODY = 64 * 1024

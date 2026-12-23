@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LESSONS } from '../course/index.ts'
-import { NEW_LESSON } from '../server/progress.ts'
+import { NEW_LESSON } from '../data/progress.ts'
 import { CoursePage, ProgressPage, ReviewPage, TrainingPage } from './pages.tsx'
 import { Glossary } from './Glossary.tsx'
 import { LessonPage } from './LessonPage.tsx'
