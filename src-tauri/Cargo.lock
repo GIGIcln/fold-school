@@ -1501,6 +1501,7 @@ dependencies = [
 name = "learnpoker"
 version = "0.2.0"
 dependencies = [
+ "serde",
  "tauri",
  "tauri-build",
 ]
