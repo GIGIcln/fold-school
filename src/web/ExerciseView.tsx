@@ -45,7 +45,13 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
       const index = Number(event.key) - 1
       if (event.target instanceof HTMLInputElement) return
       if (index >= 0 && index < exercise.options.length) setPicked(index)
-      else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) check()
+      else if (event.key === 'Enter' && !event.repeat) {
+        // Su un pulsante Invio lo preme, tranne sull'opzione già scelta: lì conferma.
+        const button = event.target instanceof HTMLButtonElement ? event.target : null
+        if (answer === null || (button && button.getAttribute('aria-pressed') !== 'true')) return
+        event.preventDefault() // altrimenti lo stesso Invio preme anche "Avanti", che prende il fuoco
+        check()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -106,7 +112,7 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
       )}
 
       {exercise.kind === 'seat' && (
-        <Felt view={exercise.view} hideBets={exercise.hideBets} onSeat={setPicked} chosen={picked} disabled={done} />
+        <Felt view={exercise.view} hideBets={exercise.hideBets} onSeat={setPicked} chosen={picked} right={done ? exercise.answer : null} disabled={done} />
       )}
 
       <div role="status">

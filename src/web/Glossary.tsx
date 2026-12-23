@@ -12,7 +12,12 @@ export function Glossary({ term, close }: { term?: string; close: () => void }) 
 
   useEffect(() => {
     setSearch('')
-    if (wanted) requestAnimationFrame(() => panel.current?.querySelector('.wanted')?.scrollIntoView({ block: 'center' }))
+    if (wanted) requestAnimationFrame(() => {
+      // scrollIntoView sposterebbe anche la pagina.
+      const box = panel.current
+      const entry = box?.querySelector('.wanted')
+      if (box && entry) box.scrollTop += entry.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2
+    })
   }, [term])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }

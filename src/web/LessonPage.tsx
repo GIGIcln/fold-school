@@ -107,7 +107,7 @@ function Quiz({ lesson, passed, save, go }: { lesson: Lesson; passed: boolean; s
     return (
       <section className="step">
         <h2>{good ? 'Verifica superata' : 'Verifica non superata'}</h2>
-        <p>{score} risposte giuste su {questions.length}.{!good && ` Ne servono ${QUIZ_PASS}.`}</p>
+        <p>{score === 1 ? '1 risposta giusta' : `${score} risposte giuste`} su {questions.length}.{!good && ` Ne servono ${QUIZ_PASS}.`}</p>
         {score < questions.length && <p>Le domande sbagliate ora sono in Allenamento.</p>}
         {good
           ? <button type="button" className="primary" onClick={() => go(nextLesson ? `corso/${nextLesson.id}` : 'tavolo')}>{nextLesson ? `Vai a “${nextLesson.title}”` : 'Vai al tavolo'}</button>

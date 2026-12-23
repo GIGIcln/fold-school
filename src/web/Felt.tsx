@@ -14,6 +14,8 @@ interface FeltProps {
   /** Se c'è, i posti si possono cliccare. */
   onSeat?: (seat: number) => void
   chosen?: number | null
+  /** Il posto giusto, dopo la risposta. */
+  right?: number | null
   disabled?: boolean
 }
 
@@ -39,7 +41,7 @@ function winningCards(view: PlayerView): Set<Card> {
   return new Set(winners.flatMap(({ seat }) => bestFive([...view.seats[seat].hole!, ...view.board])))
 }
 
-export function Felt({ view, positions, live, hideBets, onSeat, chosen, disabled }: FeltProps) {
+export function Felt({ view, positions, live, hideBets, onSeat, chosen, right, disabled }: FeltProps) {
   const count = view.seats.length
   const lit = winningCards(view)
   const face = (card: Card) => <CardFace key={card} card={card} lit={lit.has(card)} dim={lit.size > 0 && !lit.has(card)} />
@@ -57,7 +59,7 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, disabled
       {view.seats.map((s, seat) => {
         const move = live ? lastMove(view, seat) : s.folded ? 'fold' : null
         const mine = seat === view.seat
-        const classes = ['seat', mine && 'mine', s.folded && 'folded', live && view.toAct === seat && 'acting', won.has(seat) && 'won', chosen === seat && 'chosen']
+        const classes = ['seat', mine && 'mine', s.folded && 'folded', live && view.toAct === seat && 'acting', won.has(seat) && 'won', chosen === seat && 'chosen', right === seat && 'right']
         const content = (
           <>
             {!s.folded && <span className="hole">{s.hole ? s.hole.map(face) : <><CardBack /><CardBack /></>}</span>}
@@ -76,7 +78,7 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, disabled
       {!hideBets && view.seats.map((s, seat) => s.committed > 0 && !view.result && (
         <span key={`bet${seat}`} className={`bet${seat === view.seat ? ' mine' : ''}`} style={spot(seat, count, 0.5)}>{s.committed}</span>
       ))}
-      <span className="dealer" style={spot(view.button + count * 0.055, count, 0.6)} title="Dealer button" role="img" aria-label={`Bottone: ${view.seats[view.button].id}`}>D</span>
+      <span className="dealer" style={spot(view.button + Math.min(count * 0.055, 0.25), count, 0.6)} title="Dealer button" role="img" aria-label={`Bottone: ${view.seats[view.button].id}`}>D</span>
     </div>
   )
 }

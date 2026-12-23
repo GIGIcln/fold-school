@@ -61,7 +61,7 @@ main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; display: grid; gap: 1.25rem; a
 .column, .lesson { max-width: 46rem; width: 100%; margin-inline: auto; }
 .column.wide { max-width: 60rem; }
 .step ul, .column > ul:not(.hands) { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; max-width: 66ch; }
-.notice { max-width: none; padding: 0.75rem 1rem; border-left: 5px solid var(--rosso); background: var(--foglio); }
+.notice { position: sticky; top: 0; z-index: 4; max-width: none; padding: 0.75rem 1rem; border-left: 5px solid var(--rosso); background: var(--foglio); }
 
 /* Cartelli: titolo di lezione e tavolo, come i segnaposto delle sale */
 .placard { display: grid; gap: 0.4rem; justify-items: start; padding: 1.25rem 1.5rem; background: var(--foglio); border-top: 8px solid var(--panno); border-radius: 0 0 6px 6px; }
@@ -152,6 +152,7 @@ button.seat { cursor: pointer; opacity: 1; }
 button.seat:hover:not(:disabled) { background: none; }
 button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--fiche); }
 .seat.chosen .plate { background: var(--fiche); }
+.seat.right .plate { background: var(--giusto); color: #fff; }
 .bet { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0.35em; color: #fff; font-weight: 700; font-size: max(0.8rem, 2.2cqw); }
 .bet::before { content: ''; width: 1.15em; height: 1.15em; border-radius: 50%; background: #dfe8ec; border: 0.2em dashed var(--panno); outline: 1.5px solid #dfe8ec; }
 .bet.mine::before { background: var(--fiche); outline-color: var(--fiche); }
