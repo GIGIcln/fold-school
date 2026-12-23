@@ -6,7 +6,7 @@ import { describe, evaluate } from '../engine/evaluator.ts'
 import { applyAction, createHand, type Action, type HandEvent, type HandState } from '../engine/hand.ts'
 import { createRng, shuffledDeck } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
-import { callTerms, requiredEquity } from '../math/odds.ts'
+import { callHint } from './testo.ts'
 
 const { values } = parseArgs({ options: { seed: { type: 'string' }, posti: { type: 'string', default: '6' } } })
 const seed = values.seed ?? String(Date.now())
@@ -53,10 +53,8 @@ async function askHero(state: HandState): Promise<HandState | null> {
   const { canCheck, callAmount, raise } = view.legal!
   const me = view.seats[HERO]
   const made = view.board.length ? ` (${describe(evaluate([...me.hole!, ...view.board]))})` : ''
-  const { pot, call } = callTerms(view.seats.map((s) => s.total), HERO, callAmount)
-  const odds = Math.round(requiredEquity(pot, call) * 100)
   const options = [
-    canCheck ? 'k check' : `f fold | c call ${callAmount} (pot odds: in pari col ${odds}% di equity)`,
+    canCheck ? 'k check' : `f fold | c call ${callAmount} (${callHint(view.seats.map((s) => s.total), HERO, callAmount)})`,
     raise && `${raise.type === 'bet' ? 'b bet' : 'r raise'} da ${raise.min} a ${raise.max}`,
   ].filter(Boolean).join(' | ')
   console.log(`\n  Le tue carte: ${show(me.hole!)}${made}   Piatto: ${view.pot}   Stack: ${me.stack}`)
