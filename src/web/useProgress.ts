@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Update } from '../server/progress.ts'
+import { applyUpdate, dueToday, emptyProgress, type Update } from '../server/progress.ts'
 import type { ProgressReply } from '../server/replies.ts'
 
 class Refused extends Error {}
+
+// Prova minima in Tauri: progressi solo in memoria, senza server e senza salvare.
+let inMemory = emptyProgress()
 
 /** Progressi salvati dal server. Se il server non risponde il salvataggio resta in coda; se lo rifiuta, si scarta. */
 export function useProgress() {
@@ -13,6 +16,10 @@ export function useProgress() {
   const running = useRef(false)
 
   async function call(update?: Update): Promise<ProgressReply> {
+    if (import.meta.env.MODE === 'prova') {
+      if (update) inMemory = applyUpdate(inMemory, update, new Date())
+      return { progress: inMemory, due: dueToday(inMemory, new Date()), notices: [], dataDir: '(prova: non salvo)' }
+    }
     const response = await fetch('/api/progress', {
       signal: AbortSignal.timeout(5000),
       ...(update && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(update) }),

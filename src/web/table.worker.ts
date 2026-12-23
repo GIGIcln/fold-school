@@ -23,6 +23,7 @@ scope.onmessage = async ({ data }) => {
         emit: (update) => scope.postMessage(update),
         wait: (ms) => new Promise((done) => setTimeout(done, ms)),
         async save(record) {
+          if (import.meta.env.MODE === 'prova') return true
           const reply = await fetch('/api/hands', {
             method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(record), signal: AbortSignal.timeout(5000),
           })

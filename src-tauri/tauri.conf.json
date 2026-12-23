@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LearnPoker",
+  "version": "0.2.0",
+  "identifier": "app.learnpoker.prova",
+  "build": {
+    "beforeBuildCommand": "vite build --mode prova --outDir ../../dist-app",
+    "frontendDist": "../dist-app",
+    "removeUnusedCommands": true
+  },
+  "app": {
+    "windows": [{ "title": "LearnPoker", "width": 1280, "height": 860 }],
+    "security": { "csp": "default-src 'self'" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg"],
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "macOS": { "signingIdentity": "-" }
+  }
+}
