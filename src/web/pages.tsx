@@ -3,6 +3,7 @@ import { resultLines } from '../cli/testo.ts'
 import { allExercises, LESSONS } from '../course/index.ts'
 import { NEW_LESSON, QUIZ_SIZE, type Progress, type Update } from '../data/progress.ts'
 import type { HandsReply, PlayedHand } from '../data/replies.ts'
+import { archive } from './archive.ts'
 import { CardFace } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
@@ -77,7 +78,7 @@ export function ReviewPage({ go }: { go: (hash: string) => void }) {
   const [open, setOpen] = useState<string | null>(null)
   const load = () => {
     setFailed(false)
-    fetch('/api/hands').then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(setReply, () => setFailed(true))
+    archive().then(({ hands }) => setReply(hands())).catch(() => setFailed(true))
   }
   useEffect(load, [])
 

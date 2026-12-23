@@ -1,52 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
-import { applyUpdate, dueToday, emptyProgress, type Update } from '../data/progress.ts'
+import { Invalid } from '../data/archive.ts'
+import type { Update } from '../data/progress.ts'
 import type { ProgressReply } from '../data/replies.ts'
+import { archive, reason } from './archive.ts'
 
-class Refused extends Error {}
-
-// Prova minima in Tauri: progressi solo in memoria, senza server e senza salvare.
-let inMemory = emptyProgress()
-
-/** Progressi salvati dal server. Se il server non risponde il salvataggio resta in coda; se lo rifiuta, si scarta. */
+/** Progressi salvati su disco. Se la scrittura fallisce il salvataggio resta in coda; se il dato non è valido, si scarta. */
 export function useProgress() {
   const [reply, setReply] = useState<ProgressReply | null>(null)
-  const [offline, setOffline] = useState(false)
+  /** Perché non sto salvando, da mostrare all'utente. */
+  const [problem, setProblem] = useState<string | null>(null)
   const [refused, setRefused] = useState(false)
   const queue = useRef<Update[]>([])
   const running = useRef(false)
-
-  async function call(update?: Update): Promise<ProgressReply> {
-    if (import.meta.env.MODE === 'prova') {
-      if (update) inMemory = applyUpdate(inMemory, update, new Date())
-      return { progress: inMemory, due: dueToday(inMemory, new Date()), notices: [], dataDir: '(prova: non salvo)' }
-    }
-    const response = await fetch('/api/progress', {
-      signal: AbortSignal.timeout(5000),
-      ...(update && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(update) }),
-    })
-    // Solo 400: un altro programma sulla stessa porta risponderebbe 404 e la risposta andrebbe persa.
-    if (response.status === 400) throw new Refused()
-    if (!response.ok) throw new Error(`Risposta ${response.status}`)
-    return response.json()
-  }
 
   async function flush() {
     if (running.current) return
     running.current = true
     try {
-      if (queue.current.length === 0) setReply(await call())
+      const { progress, update } = await archive()
+      if (queue.current.length === 0) setReply(progress())
       while (queue.current.length) {
         try {
-          setReply(await call(queue.current[0]))
+          setReply(await update(queue.current[0]))
         } catch (error) {
-          if (!(error instanceof Refused)) throw error
+          if (!(error instanceof Invalid)) throw error
           setRefused(true)
         }
         queue.current.shift()
       }
-      setOffline(false)
-    } catch {
-      setOffline(true)
+      setProblem(null)
+    } catch (error) {
+      setProblem(reason(error))
     } finally {
       running.current = false
     }
@@ -67,5 +51,5 @@ export function useProgress() {
     queue.current.push(update)
     void flush()
   }
-  return { reply, offline, refused, save, refresh }
+  return { reply, problem, refused, save, refresh }
 }

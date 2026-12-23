@@ -24,7 +24,7 @@ function useHash(): [string, (hash: string) => void] {
 
 export function App() {
   const [hash, go] = useHash()
-  const { reply, offline, refused, save, refresh } = useProgress()
+  const { reply, problem, refused, save, refresh } = useProgress()
   const table = useTable()
   const [glossary, setGlossary] = useState<{ term?: string } | null>(null)
   const openGlossary = useCallback((term?: string) => setGlossary({ term }), [])
@@ -35,7 +35,7 @@ export function App() {
   useEffect(() => { if (section === 'allenamento') refresh() }, [section])
 
   function page() {
-    if (!reply) return offline ? null : <p>Carico i progressi…</p>
+    if (!reply) return problem ? null : <p>Carico i progressi…</p>
     const { progress, due } = reply
     if (section === 'tavolo') return <PlayPage table={table} settings={progress.settings} saveSettings={(settings) => save({ type: 'settings', settings })} />
     if (section === 'allenamento') return <TrainingPage due={due} waiting={Object.keys(progress.review).length - due.length} save={save} />
@@ -64,11 +64,11 @@ export function App() {
         </nav>
         <main>
           <div className="notices">
-            {offline && (
-              <p className="notice" role="alert">LearnPoker non risponde, quindi non sto salvando. Riavvialo dal terminale con <code>npm start</code>, poi riprova.{' '}
+            {problem && (
+              <p className="notice" role="alert">Non sto salvando. {problem}{' '}
                 <button type="button" onClick={refresh}>Riprova</button></p>
             )}
-            {refused && <p className="notice" role="alert">Una risposta non è stata salvata: LearnPoker è stato aggiornato mentre questa pagina era aperta. Ricarica la pagina.</p>}
+            {refused && <p className="notice" role="alert">Una risposta non è stata salvata per un errore di LearnPoker. Quelle dopo si salvano normalmente.</p>}
           </div>
           {reply?.notices.map((notice) => <p key={notice} className="notice" role="alert">{notice}</p>)}
           {page()}
