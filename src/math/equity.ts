@@ -43,6 +43,7 @@ export function equity(spot: Spot, { rng, samples = 50_000, exactLimit = 2_000_0
   const { hero, board } = spot
   const seen = [...hero, ...board]
   if (spot.opponents.length === 0) throw new Error('Serve almeno un avversario')
+  if (![0, 3, 4, 5].includes(board.length)) throw new Error('Il board deve avere 0, 3, 4 o 5 carte')
   if (new Set(seen).size !== seen.length) throw new Error('Carte ripetute tra mano e board')
   if (spot.opponents.some((range) => range.some(([a, b]) => a === b))) throw new Error('Un range contiene una mano con carte ripetute')
   const ranges = spot.opponents.map((range) => range.filter((combo) => !combo.some((card) => seen.includes(card))))

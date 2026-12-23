@@ -1,21 +1,26 @@
-import { fullDeck, type Card } from '../engine/cards.ts'
-import { categoryOf, evaluate } from '../engine/evaluator.ts'
+import { fullDeck, rankOf, type Card } from '../engine/cards.ts'
+import { CATEGORY, categoryOf, evaluate } from '../engine/evaluator.ts'
 
 const unseen = (seen: Card[]) => fullDeck().filter((card) => !seen.includes(card))
 const category = (cards: Card[]) => categoryOf(evaluate(cards))
 
 /**
  * Carte che alla prossima street migliorano la mia categoria di punto, divise per categoria raggiunta.
- * Una carta che migliora il board quanto me non conta: aiuta tutti allo stesso modo.
+ * Non contano le carte che mettono il punto sul board, uguale per tutti, né quelle che lo accoppiano
+ * e mi danno solo una doppia coppia.
  * Non dice se il punto raggiunto basta a vincere: per quello serve l'equity contro un range.
  */
 export function improvingOuts(hole: Card[], board: Card[]): Map<number, Card[]> {
   const outs = new Map<number, Card[]>()
   const mine = category([...hole, ...board])
-  const shared = category(board)
   for (const card of unseen([...hole, ...board])) {
-    const reached = category([...hole, ...board, card])
-    if (reached - mine <= category([...board, card]) - shared) continue
+    const score = evaluate([...hole, ...board, card])
+    const shared = evaluate([...board, card])
+    const reached = categoryOf(score)
+    // Dalla scala in su il punto usa cinque carte: se è migliore di quello del board, è merito della mia mano.
+    const better = reached >= CATEGORY.straight ? score > shared : reached > categoryOf(shared)
+    const pairsOnlyBoard = reached === CATEGORY.twoPair && !hole.some((own) => rankOf(own) === rankOf(card))
+    if (reached <= mine || !better || pairsOnlyBoard) continue
     outs.set(reached, [...(outs.get(reached) ?? []), card])
   }
   return outs

@@ -121,3 +121,18 @@ test('un pareggio a tre vale un terzo del piatto', () => {
   assert.equal(result.tie, 1)
   assert.ok(Math.abs(result.equity - 1 / 3) < 1e-9)
 })
+
+test('un board di lunghezza impossibile è un errore', () => {
+  for (const board of ['2h', '2h 3h', '2h 3h 4h 5h 6h 7h']) assert.throws(() => known('As Ad', 'Ks Kd', board), /board/)
+})
+
+test('con range sovrapposti ogni coppia di mani possibile pesa uguale', () => {
+  // Il primo ha AA o JJ, il secondo AA o 99: AA contro AA è impossibile, restano tre casi e QQ ne vince uno.
+  const spot = {
+    hero: combo('Qh Qc'),
+    opponents: [[combo('As Ad'), combo('Js Jd')], [combo('As Ad'), combo('9s 9d')]],
+    board: parseCards('2c 3h 4s 7d 8c'),
+  }
+  const result = equity(spot, { rng: createRng('range'), samples: 60_000 })
+  assert.ok(Math.abs(result.win - 1 / 3) < 0.01, `${result.win}`)
+})

@@ -44,3 +44,23 @@ test('outs per il pareggio separati da quelli per la vittoria', () => {
   assert.deepEqual(win, [])
   assert.deepEqual(tie.map(cardName).sort(), ['2s', '3s', '4s', '5s', '6s', '7s', '8s', '9s', 'Ah', 'As'])
 })
+
+test('una carta che accoppia il board è un out se a me dà di più', () => {
+  const outs = (hole: string, board: string) =>
+    [...improvingOuts(parseCards(hole), parseCards(board)).values()].flat().map(cardName).sort()
+  assert.deepEqual(outs('8c 4c', 'Tc 7c 6d 9h'), ['2c', '3c', '5c', '6c', '9c', 'Ac', 'Jc', 'Kc', 'Qc'])
+  assert.deepEqual(outs('9c 5c', '5d 5h 9s'), ['5s'])
+  assert.ok(outs('Jd 3h', '8h Qh Ts Jh').includes('9h'))
+})
+
+test('un punto che la carta mette tutto sul board non è un out', () => {
+  assert.equal(improvingOuts(parseCards('Ah Kc'), parseCards('Qd Qs 7c')).get(CATEGORY.trips), undefined)
+  // Con 9 o 4 la scala è sul board per tutti; col 10 in mano, il 9 ne dà una più alta.
+  assert.equal(improvingOuts(parseCards('Tc Td'), parseCards('5h 6c 7d 8s')).get(CATEGORY.straight)?.length, 4)
+  assert.equal(improvingOuts(parseCards('2c 2d'), parseCards('5h 6c 7d 8s')).get(CATEGORY.straight), undefined)
+})
+
+test('se si è già in parità non ci sono outs per il pareggio', () => {
+  const { tie } = outsAgainst(parseCards('Ah Kc'), parseCards('Ad Ks'), parseCards('Qd 7s 2c'))
+  assert.deepEqual(tie, [])
+})
