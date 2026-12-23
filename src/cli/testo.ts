@@ -23,10 +23,14 @@ export function callHint(seats: Parameters<typeof callTerms>[0], seat: number, c
   ].filter(Boolean).join(', ')
 }
 
-/** Il mio punto, dicendo se è già tutto sul board. */
+/** Il mio punto. Se il board lo dà già a tutti, dice quali carte mie contano lo stesso. */
 export function madeHand(hole: Card[], board: Card[]): string {
-  const mine = describe(evaluate([...hole, ...board]))
-  return mine === describe(evaluate(board)) ? `${mine}, già sul board: ce l’hanno tutti` : mine
+  const all = [...hole, ...board]
+  const mine = describe(evaluate(all))
+  if (mine !== describe(evaluate(board))) return mine
+  const counting = board.length === 5 && evaluate(all) === evaluate(board) ? [] : bestFive(all).filter((card) => hole.includes(card))
+  if (counting.length === 0) return `${mine}, già sul board: ce l’hanno tutti`
+  return `${mine}, già sul board per tutti: di tuo ${counting.length === 1 ? 'conta' : 'contano'} ${showCards(counting)}`
 }
 
 export function eventLine(event: HandEvent, view: PlayerView): string {
@@ -45,7 +49,8 @@ export function resultLines(view: PlayerView): string[] {
     const all = [...view.seats[seat].hole!, ...view.board]
     return `${says(seat, 'mostri', 'mostra')} ${showCards(view.seats[seat].hole!)}: ${describe(evaluate(all))} (${showCards(bestFive(all))})`
   })
-  if (shown.length) {
+  if (shown.length === 0) lines.push('È rimasto un solo giocatore: nessuno mostra le carte')
+  else {
     view.seats.forEach((s, seat) => {
       if (!s.folded && !shown.includes(seat)) lines.push(`${says(seat, 'scarti', 'scarta')} senza mostrare`)
     })

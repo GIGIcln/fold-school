@@ -31,9 +31,9 @@ test('un prezzo minuscolo non diventa 0%', () => {
 })
 
 test('distingue il mio punto da quello che è già sul board', () => {
-  assert.equal(hand('8c Ah', 'Ks 5h 5s'), 'coppia di 5, già sul board: ce l’hanno tutti')
-  assert.equal(hand('Ks 7s', 'Ah 9c 2d'), 'carta alta A, già sul board: ce l’hanno tutti')
-  assert.equal(hand('8s 6s', '9h 9d 4c 4s'), 'doppia coppia, 9 e 4, già sul board: ce l’hanno tutti')
+  assert.equal(hand('8c Ah', 'Ks 5h 5s'), 'coppia di 5, già sul board per tutti: di tuo contano A♥ 8♣')
+  assert.equal(hand('Ks 7s', 'Ah 9c 2d'), 'carta alta A, già sul board per tutti: di tuo contano K♠ 7♠')
+  assert.equal(hand('8s 6s', '9h 9d 4c 4s'), 'doppia coppia, 9 e 4, già sul board per tutti: di tuo conta 8♠')
   assert.equal(hand('8c 8h', '9h 9d 4c 4s'), 'doppia coppia, 9 e 8')
   assert.equal(hand('Ac 8h', 'Kd 7s 2c'), 'carta alta A')
 })
@@ -70,7 +70,7 @@ test('gli eventi dicono importo totale, all-in e persona giusta', () => {
   assert.equal(lines(play(state, 'c r10 r1000')).at(-1), 'Tu: raise a 1000 (all-in)')
   const won = play(setup({ stacks: [1000, 1000] }), 'r300 f')
   won.seats[0].id = 'Tu'
-  assert.deepEqual(resultLines(viewFor(won, 0)), ['Tu riprendi 200 fiches non chiamate', 'Piatto (200): Tu vinci 200'])
+  assert.deepEqual(resultLines(viewFor(won, 0)), ['È rimasto un solo giocatore: nessuno mostra le carte', 'Tu riprendi 200 fiches non chiamate', 'Piatto (200): Tu vinci 200'])
 })
 
 test('capisce i comandi e rifiuta quelli ambigui', () => {
@@ -89,4 +89,11 @@ test('a non diventa un call se restano fiches', () => {
   assert.throws(() => parseAction('a', facing), /All-in non possibile/)
   const short = viewFor(play(setup({ stacks: [300, 1000], button: 1 }), 'r1000'), 0)
   assert.deepEqual(parseAction('a', short), { type: 'call' })
+})
+
+test('dice "ce l’hanno tutti" solo se le mie carte non migliorano il board', () => {
+  assert.equal(hand('2c 3d', 'Ts Jd Qs Kh Ad'), 'scala all\'asso, già sul board: ce l’hanno tutti')
+  assert.equal(hand('Kh 2c', 'Ah Qh 9h 5h 3h'), 'colore, carta alta A, già sul board per tutti: di tuo conta K♥')
+  assert.equal(hand('As 4c', 'Kd Kh 8s 8c 3d'), 'doppia coppia, K e 8, già sul board per tutti: di tuo conta A♠')
+  assert.equal(hand('2h 4c', 'Kd Kh 8s 8c Ad'), 'doppia coppia, K e 8, già sul board: ce l’hanno tutti')
 })
