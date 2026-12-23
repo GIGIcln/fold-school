@@ -24,7 +24,7 @@ function useHash(): [string, (hash: string) => void] {
 
 export function App() {
   const [hash, go] = useHash()
-  const { reply, offline, save, retry } = useProgress()
+  const { reply, offline, refused, save, refresh } = useProgress()
   const table = useTable()
   const [glossary, setGlossary] = useState<{ term?: string } | null>(null)
   const openGlossary = useCallback((term?: string) => setGlossary({ term }), [])
@@ -32,13 +32,16 @@ export function App() {
   const [section, lessonId] = hash.split('/')
   const lesson = LESSONS.find(({ id }) => id === lessonId)
 
+  // Il ripasso cambia da un giorno all'altro, anche a pagina aperta.
+  useEffect(() => { if (section === 'allenamento') refresh() }, [section])
+
   function page() {
     if (!reply) return offline ? null : <p>Carico i progressi…</p>
     const { progress, due } = reply
     if (section === 'tavolo') return <PlayPage table={table} settings={progress.settings} saveSettings={(settings) => save({ type: 'settings', settings })} />
     if (section === 'allenamento') return <TrainingPage due={due} waiting={Object.keys(progress.review).length - due.length} save={save} />
     if (section === 'revisione') return <ReviewPage go={go} />
-    if (section === 'progressi') return <ProgressPage progress={progress} />
+    if (section === 'progressi') return <ProgressPage progress={progress} dataDir={reply.dataDir} />
     if (lesson) return <LessonPage key={lesson.id} lesson={lesson} progress={progress.lessons[lesson.id] ?? NEW_LESSON} save={save} go={go} />
     return <CoursePage progress={progress} go={go} />
   }
@@ -63,8 +66,9 @@ export function App() {
         <main>
           {offline && (
             <p className="notice" role="alert">LearnPoker non risponde, quindi non sto salvando. Riavvialo dal terminale con <code>npm start</code>, poi riprova.{' '}
-              <button type="button" onClick={retry}>Riprova</button></p>
+              <button type="button" onClick={refresh}>Riprova</button></p>
           )}
+          {refused && <p className="notice" role="alert">L’ultima risposta non è stata salvata: LearnPoker è stato aggiornato mentre questa pagina era aperta. Ricarica la pagina.</p>}
           {reply?.notices.map((notice) => <p key={notice} className="notice" role="alert">{notice}</p>)}
           {page()}
         </main>

@@ -132,6 +132,22 @@ test('esporta progressi e mani in un file', async () => {
   assert.deepEqual(json.hands, JSON.parse(await readFile(join(root, 'dati', 'mani.json'), 'utf8')))
 })
 
+test('un esercizio che non esiste più non torna nel ripasso, ma resta nel file', async () => {
+  const path = join(root, 'dati', 'progressi.json')
+  await new Promise((resolve) => server.close(resolve))
+  const stored = JSON.parse(await readFile(path, 'utf8'))
+  await writeFile(path, JSON.stringify({ ...stored, review: { sparito: [], 'basi-kicker': [] } }))
+  server = await start()
+  const { json } = await call('GET', '/api/progress')
+  assert.deepEqual([json.due, Object.keys(json.progress.review)], [['basi-kicker'], ['basi-kicker']])
+  assert.ok('sparito' in (await call('GET', '/api/export')).json.progress.review)
+  assert.equal(json.dataDir, join(root, 'dati'))
+})
+
+test('un indirizzo malformato è una richiesta sbagliata, non un errore del server', async () => {
+  assert.equal((await call('GET', '//')).status, 400)
+})
+
 test('avvisa se un file era illeggibile', async () => {
   await new Promise((resolve) => server.close(resolve))
   await writeFile(join(root, 'dati', 'progressi.json'), 'rotto')

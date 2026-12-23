@@ -112,7 +112,6 @@ function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; 
           <Felt view={view} positions />
           <div>
             <HandLog view={view} />
-            {view.result!.shown.length === 0 && <p>Tutti gli altri hanno fatto fold.</p>}
             {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
           </div>
         </div>
@@ -121,7 +120,7 @@ function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; 
   )
 }
 
-export function ProgressPage({ progress }: { progress: Progress }) {
+export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDir: string }) {
   const review = Object.keys(progress.review).length
   return (
     <div className="column">
@@ -134,7 +133,7 @@ export function ProgressPage({ progress }: { progress: Progress }) {
         <li><b>Esercizi da ripassare</b>: {review}</li>
       </ul>
       <h2>I tuoi dati</h2>
-      <p>Progressi e mani restano su questo Mac, nella cartella <code>~/Library/Application Support/LearnPoker</code>.</p>
+      <p>Progressi e mani restano su questo Mac, nella cartella <code>{dataDir}</code>.</p>
       <a className="button" href="/api/export" download="learnpoker.json">Esporta in un file</a>
     </div>
   )

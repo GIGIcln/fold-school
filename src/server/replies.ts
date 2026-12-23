@@ -6,6 +6,7 @@ export interface ProgressReply {
   /** Esercizi da ripassare oggi. */
   due: string[]
   notices: string[]
+  dataDir: string
 }
 
 export interface PlayedHand {

@@ -43,7 +43,12 @@ export async function createApp({ dataDir, staticDir, known }: AppOptions): Prom
     ? [`Un file dei progressi era illeggibile. L’ho messo da parte come ${setAside} e sono ripartito da zero per quei dati.`]
     : []))
 
-  const progressReply = (): ProgressReply => ({ progress: progress.value, due: dueToday(progress.value, new Date()), notices })
+  const progressReply = (): ProgressReply => {
+    // Un esercizio tolto o rinominato non si può più ripassare: resta solo nel file.
+    const review = Object.fromEntries(Object.entries(progress.value.review).filter(([id]) => known.exercises.has(id)))
+    const shown = { ...progress.value, review }
+    return { progress: shown, due: dueToday(shown, new Date()), notices, dataDir }
+  }
 
   const routes: Record<string, (req: IncomingMessage) => unknown> = {
     'GET /api/ping': () => ({ app: APP_NAME }),
@@ -74,7 +79,7 @@ export async function createApp({ dataDir, staticDir, known }: AppOptions): Prom
   return createServer(async (req, res) => {
     try {
       checkCaller(req)
-      const path = new URL(req.url!, 'http://localhost').pathname
+      const path = valid(req.url!, (url) => new URL(url, 'http://localhost').pathname)
       const route = routes[`${req.method} ${path}`]
       if (route) return sendJson(res, 200, await route(req))
       if (req.method !== 'GET' || path.startsWith('/api/')) throw new HttpError(404, 'Non trovato')

@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Update } from '../server/progress.ts'
 import type { ProgressReply } from '../server/replies.ts'
 
-/** Progressi salvati dal server. Se un salvataggio fallisce resta in coda finché non riesce. */
+class Refused extends Error {}
+
+/** Progressi salvati dal server. Se il server non risponde il salvataggio resta in coda; se lo rifiuta, si scarta. */
 export function useProgress() {
   const [reply, setReply] = useState<ProgressReply | null>(null)
   const [offline, setOffline] = useState(false)
+  const [refused, setRefused] = useState(false)
   const queue = useRef<Update[]>([])
   const running = useRef(false)
 
@@ -13,6 +16,7 @@ export function useProgress() {
     const response = await fetch('/api/progress', update && {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(update),
     })
+    if (response.status >= 400 && response.status < 500) throw new Refused()
     if (!response.ok) throw new Error(`Risposta ${response.status}`)
     return response.json()
   }
@@ -23,9 +27,13 @@ export function useProgress() {
     try {
       if (queue.current.length === 0) setReply(await call())
       while (queue.current.length) {
-        const latest = await call(queue.current[0])
+        try {
+          setReply(await call(queue.current[0]))
+        } catch (error) {
+          if (!(error instanceof Refused)) throw error
+          setRefused(true)
+        }
         queue.current.shift()
-        setReply(latest)
       }
       setOffline(false)
     } catch {
@@ -34,11 +42,16 @@ export function useProgress() {
       running.current = false
     }
   }
-  useEffect(() => { void flush() }, [])
+  const refresh = () => void flush()
+  useEffect(() => {
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [])
 
   const save = (update: Update) => {
     queue.current.push(update)
     void flush()
   }
-  return { reply, offline, save, retry: () => void flush() }
+  return { reply, offline, refused, save, refresh }
 }
