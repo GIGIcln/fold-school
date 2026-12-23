@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState } from 'react'
+import { eventLine, madeHand, resultLines } from '../cli/testo.ts'
+import { describe, evaluate } from '../engine/evaluator.ts'
+import type { Action } from '../engine/hand.ts'
+import type { PlayerView } from '../engine/view.ts'
+import type { Settings } from '../server/progress.ts'
+import type { Speed } from '../table/controller.ts'
+import { betSizes, moveFacts } from '../table/facts.ts'
+import { BLINDS, BUY_IN } from '../table/session.ts'
+import { Felt } from './Felt.tsx'
+import type { Table } from './useTable.ts'
+
+const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
+export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+
+interface PlayProps {
+  table: Table
+  settings: Settings
+  saveSettings: (settings: Settings) => void
+}
+
+export function PlayPage({ table, settings, saveSettings }: PlayProps) {
+  if (!table.state) return <SitDown table={table} settings={settings} saveSettings={saveSettings} />
+  const { view, handNumber, sessionNet } = table.state
+  return (
+    <div className="play">
+      <section>
+        <header className="bar">
+          <h1>Mano {handNumber}</h1>
+          <p>In questa sessione: <b>{signed(sessionNet)}</b> fiches</p>
+          <label>Velocità{' '}
+            <select value={settings.speed} onChange={(event) => {
+              const speed = event.target.value as Speed
+              saveSettings({ ...settings, speed })
+              table.send({ type: 'speed', speed })
+            }}>{SPEEDS.map((speed) => <option key={speed}>{speed}</option>)}</select>
+          </label>
+          <button type="button" className="quiet" onClick={table.leave}>Alzati dal tavolo</button>
+        </header>
+        <Felt view={view} positions live />
+        {table.unsaved > 0 && <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano non è stata salvata' : `${table.unsaved} mani non sono state salvate`}. Controlla che LearnPoker sia ancora avviato nel terminale: riprovo alla fine della prossima mano.</p>}
+        {table.error && <p className="notice" role="alert">{table.error}</p>}
+        <Controls key={view.log.length} table={table} view={view} />
+      </section>
+      <SidePanel view={view} />
+    </div>
+  )
+}
+
+function SitDown({ table, settings, saveSettings }: PlayProps) {
+  const choose = <K extends keyof Settings>(key: K, value: Settings[K]) => saveSettings({ ...settings, [key]: value })
+  return (
+    <div className="column">
+      <header className="placard">
+        <h1>Tavolo</h1>
+        <p>Cash game, bui {BLINDS.smallBlind}/{BLINDS.bigBlind}, {BUY_IN} fiches finte a testa.</p>
+      </header>
+      <p>I bot giocano in modo semplice: vedono solo le loro carte e quelle comuni, come te.</p>
+      <fieldset>
+        <legend>Quanti posti, compreso il tuo?</legend>
+        <div className="choices">
+          {[2, 3, 4, 5, 6, 7, 8, 9].map((seats) => (
+            <button key={seats} type="button" aria-pressed={settings.seats === seats} onClick={() => choose('seats', seats)}>{seats}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>A che velocità giocano i bot?</legend>
+        <div className="choices">
+          {SPEEDS.map((speed) => (
+            <button key={speed} type="button" aria-pressed={settings.speed === speed} onClick={() => choose('speed', speed)}>{speed}</button>
+          ))}
+        </div>
+      </fieldset>
+      <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed)}>Siediti al tavolo</button>
+    </div>
+  )
+}
+
+/** Le mosse. Chi la usa le dà una `key` che cambia a ogni mossa, così l'importo riparte dal minimo. */
+function Controls({ table, view }: { table: Table; view: PlayerView }) {
+  const { legal } = view
+  const raise = legal?.raise
+  const [amount, setAmount] = useState(String(raise?.min ?? ''))
+  const field = useRef<HTMLInputElement>(null)
+  const me = view.seats[view.seat]
+  const to = Number(amount)
+  const validAmount = raise && /^\d+$/.test(amount) && to >= raise.min && to <= raise.max
+  const broke = view.result !== null && me.stack === 0
+
+  const act = (action: Action) => { if (!table.waiting) table.request({ type: 'act', action }) }
+  const goOn = () => { if (!table.waiting) table.request({ type: broke ? 'rebuy' : 'next' }) }
+  const fold = () => act({ type: 'fold' })
+  const stay = () => act({ type: legal!.canCheck ? 'check' : 'call' })
+  const increase = () => { if (raise && validAmount) act({ type: raise.type, to }) }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.target instanceof HTMLSelectElement) return
+      if (event.target instanceof HTMLInputElement) return
+      const key = event.key.toLowerCase()
+      if (legal && key === 'f' && !legal.canCheck) fold()
+      else if (legal && key === 'c') stay()
+      else if (raise && key === 'r') field.current?.select()
+      else if (view.result && key === 'n') goOn()
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  if (view.result) {
+    return (
+      <div className="controls">
+        {broke && <p>Hai finito le fiches. Puoi ricomprarne {BUY_IN} o alzarti dal tavolo.</p>}
+        <button type="button" className="primary" disabled={table.waiting} onClick={goOn}>{broke ? `Ricompra ${BUY_IN} fiches` : 'Prossima mano'} <kbd>N</kbd></button>
+      </div>
+    )
+  }
+  if (!legal) {
+    const out = me.folded || me.allIn
+    return (
+      <div className="controls">
+        <p>{me.folded ? 'Hai fatto fold. ' : me.allIn ? 'Sei all-in: non devi più decidere niente. ' : ''}{view.toAct !== null ? `Tocca a ${view.seats[view.toAct].id}.` : ''}</p>
+        {out && <button type="button" className="quiet" onClick={() => table.send({ type: 'finish' })}>Vai alla fine della mano</button>}
+      </div>
+    )
+  }
+  return (
+    <div className="controls">
+      <div className="moves">
+        {!legal.canCheck && <button type="button" disabled={table.waiting} onClick={fold}>Fold <kbd>F</kbd></button>}
+        <button type="button" disabled={table.waiting} onClick={stay}>{legal.canCheck ? 'Check' : `Call ${legal.callAmount}`} <kbd>C</kbd></button>
+        {raise && (
+          <form onSubmit={(event) => { event.preventDefault(); increase() }}>
+            <button type="submit" disabled={table.waiting || !validAmount}>{raise.type === 'bet' ? 'Bet' : 'Raise a'} {validAmount ? to : ''}{to === raise.max ? ' (all-in)' : ''}</button>
+            <input ref={field} inputMode="numeric" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value.trim())}
+              aria-label={`Importo, da ${raise.min} a ${raise.max}`} aria-invalid={!validAmount} />
+            <kbd>R</kbd>
+          </form>
+        )}
+      </div>
+      {raise && (
+        <div className="choices">
+          {betSizes(view).map(({ label, to: size }) => (
+            <button key={label} type="button" aria-pressed={to === size} onClick={() => setAmount(String(size))}>{label} <b>{size}</b></button>
+          ))}
+        </div>
+      )}
+      {raise && !validAmount && <p role="alert">Scrivi un numero intero da {raise.min} a {raise.max}.</p>}
+    </div>
+  )
+}
+
+function SidePanel({ view }: { view: PlayerView }) {
+  const me = view.seats[view.seat]
+  const log = useRef<HTMLOListElement>(null)
+  useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight) }, [view.log.length, view.result])
+  const point = view.board.length ? madeHand(me.hole!, view.board) : describe(evaluate(me.hole!))
+  const folded = me.folded
+
+  return (
+    <aside className="panel">
+      <section>
+        <h2>Il tuo punto</h2>
+        <p>{folded ? 'Hai lasciato la mano.' : `${point[0].toUpperCase()}${point.slice(1)}.`}</p>
+      </section>
+      {view.result ? (
+        <section aria-live="polite">
+          <h2>Com’è finita</h2>
+          {view.result.shown.length === 0 && <p>Tutti gli altri hanno fatto fold: nessuno mostra le carte.</p>}
+          {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
+        </section>
+      ) : view.legal && (
+        <section aria-live="polite">
+          <h2>Tocca a te</h2>
+          <ul>{moveFacts(view).map((fact) => <li key={fact}>{fact}</li>)}</ul>
+        </section>
+      )}
+      <section>
+        <h2>Svolgimento</h2>
+        <HandLog view={view} listRef={log} />
+      </section>
+    </aside>
+  )
+}
+
+export function HandLog({ view, listRef }: { view: PlayerView; listRef?: React.Ref<HTMLOListElement> }) {
+  return (
+    <ol className="log" ref={listRef}>
+      {view.log.map((event, i) => <li key={i} className={event.type === 'street' ? 'street' : undefined}>{eventLine(event, view).trim()}</li>)}
+    </ol>
+  )
+}

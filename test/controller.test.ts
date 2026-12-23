@@ -97,3 +97,29 @@ test('se il salvataggio fallisce lo dice e riprova alla mano dopo', async () => 
   assert.deepEqual(updates.at(-1), { type: 'unsaved', count: 0 })
   assert.deepEqual(saved.map((r) => r.id), ['m0', 'm1'])
 })
+
+test('si passa alla mano dopo anche mentre la precedente si sta ancora salvando', async () => {
+  const release: (() => void)[] = []
+  const { table, saved, view, updates } = harness(2, 'lento', () => new Promise<void>((resolve) => { release.push(resolve) }))
+  const tick = () => new Promise((r) => setImmediate(r))
+  const finishHand = async () => {
+    while (!view().result) {
+      // Senza aspettare la mossa: la sua promessa si chiude solo a salvataggio finito.
+      if (view().legal) void table.act(view().legal!.canCheck ? { type: 'check' } : { type: 'fold' })
+      await tick()
+    }
+    await tick()
+  }
+  void table.next()
+  await finishHand()
+  const next = table.next()
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(updates.filter((u) => u.type === 'view').at(-1)!.handNumber, 2)
+  await finishHand()
+  while (saved.length < 2) {
+    release.shift()?.()
+    await tick()
+  }
+  await next
+  assert.deepEqual(saved.map((r) => r.id), ['m0', 'm1'])
+})

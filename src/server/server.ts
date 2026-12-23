@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
-import { viewFor, type PlayerView } from '../engine/view.ts'
+import { viewFor } from '../engine/view.ts'
 import { HERO, replay, type HandRecord } from '../table/session.ts'
-import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, type Progress } from './progress.ts'
+import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate } from './progress.ts'
+import type { HandsReply, PlayedHand, ProgressReply } from './replies.ts'
 import { openStore } from './store.ts'
 
 export const APP_NAME = 'learnpoker'
@@ -11,27 +12,6 @@ const MAX_BODY = 64 * 1024
 const HANDS_SHOWN = 100
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-}
-
-export interface ProgressReply {
-  progress: Progress
-  /** Esercizi da ripassare oggi. */
-  due: string[]
-  notices: string[]
-}
-
-export interface PlayedHand {
-  id: string
-  at: string
-  /** Fiches vinte o perse nella mano. */
-  net: number
-  view: PlayerView
-}
-
-export interface HandsReply {
-  total: number
-  /** Le più recenti, dalla più nuova. */
-  hands: PlayedHand[]
 }
 
 export interface AppOptions {

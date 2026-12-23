@@ -55,7 +55,7 @@ test('side pot, restituzione e piatto diviso si leggono senza ambiguità', () =>
     stacks: [25, 51, 80], blinds: [5, 10], button: 2, holes: ['Qs 8d', 'Ad Kc', 'As Kd'], board: '2c 7d 9h Js 3c',
   }), 'r80 c c')
   assert.deepEqual(resultLines(viewFor(state, 0)).slice(-3), [
-    'P2 riprende 29 non chiamati',
+    'P2 riprende 29 fiches non chiamate',
     'Main pot (75), diviso: P1 vince 38, P2 vince 37',
     'Side pot 1 (52), diviso: P1 vince 26, P2 vince 26',
   ])
@@ -70,7 +70,7 @@ test('gli eventi dicono importo totale, all-in e persona giusta', () => {
   assert.equal(lines(play(state, 'c r10 r1000')).at(-1), 'Tu: raise a 1000 (all-in)')
   const won = play(setup({ stacks: [1000, 1000] }), 'r300 f')
   won.seats[0].id = 'Tu'
-  assert.deepEqual(resultLines(viewFor(won, 0)), ['Tu riprendi 200 non chiamati', 'Piatto (200): Tu vinci 200'])
+  assert.deepEqual(resultLines(viewFor(won, 0)), ['Tu riprendi 200 fiches non chiamate', 'Piatto (200): Tu vinci 200'])
 })
 
 test('capisce i comandi e rifiuta quelli ambigui', () => {

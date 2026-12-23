@@ -37,13 +37,14 @@ export function moveFacts(view: PlayerView): string[] {
 
   if (canCheck) facts.push('Check: passi la parola senza mettere fiches.')
   else {
-    facts.push(me.total
-      ? `Fold: lasci la mano. Le ${me.total} fiches che hai già messo restano nel piatto.`
-      : 'Fold: lasci la mano. Non hai messo fiches, quindi non perdi niente.')
+    facts.push(`Fold: lasci la mano. ${
+      me.total === 0 ? 'Non hai messo fiches, quindi non perdi niente.'
+      : me.total === 1 ? 'La fiche che hai già messo resta nel piatto.'
+      : `Le ${me.total} fiches che hai già messo restano nel piatto.`}`)
     const { pot, call } = callTerms(view.seats, view.seat, callAmount)
     facts.push([
       `Call: aggiungi ${callAmount}${callAmount === me.stack ? ' e sei all-in' : ''}.`,
-      pot < view.pot && `In palio per te ci sono ${pot} fiches su ${view.pot}, più le tue ${call}.`,
+      pot < view.pot && `In palio per te ci sono ${pot} fiches su ${view.pot}, oltre a quelle che aggiungi.`,
       call < callAmount && `Rischi solo ${call}, il resto ti torna indietro.`,
     ].filter(Boolean).join(' '))
   }

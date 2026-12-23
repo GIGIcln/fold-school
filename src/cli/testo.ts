@@ -50,7 +50,7 @@ export function resultLines(view: PlayerView): string[] {
       if (!s.folded && !shown.includes(seat)) lines.push(`${says(seat, 'scarti', 'scarta')} senza mostrare`)
     })
   }
-  if (refund) lines.push(`${says(refund.seat, 'riprendi', 'riprende')} ${refund.amount} non chiamati`)
+  if (refund) lines.push(`${says(refund.seat, 'riprendi', 'riprende')} ${refund.amount === 1 ? '1 fiche non chiamata' : `${refund.amount} fiches non chiamate`}`)
   pots.forEach((pot, i) => {
     const label = pots.length === 1 ? 'Piatto' : i === 0 ? 'Main pot' : `Side pot ${i}`
     const split = pot.winners.length > 1 ? ', diviso' : ''

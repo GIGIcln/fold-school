@@ -70,7 +70,7 @@ test('se non ho messo niente, foldare non costa', () => {
 test('call all-in per meno: spiega cosa è in palio', () => {
   const state = play(setup({ stacks: [150, 1000], button: 1 }), 'r600')
   assert.deepEqual(facts(state).slice(1), [
-    'Call: aggiungi 50 e sei all-in. In palio per te ci sono 250 fiches su 700, più le tue 50.',
+    'Call: aggiungi 50 e sei all-in. In palio per te ci sono 250 fiches su 700, oltre a quelle che aggiungi.',
     'Raise non possibile: le tue fiches non superano la puntata da chiamare.',
   ])
 })
@@ -89,4 +89,9 @@ test('un call non coperto dice cosa torna indietro', () => {
     'Call: aggiungi 100. Rischi solo 50, il resto ti torna indietro.',
     'Raise non possibile: nessun altro ha fiches per rispondere.',
   ])
+})
+
+test('una fiche sola è al singolare', () => {
+  const state = setup({ stacks: [200, 200], button: 0, blinds: [1, 2] })
+  assert.equal(facts(state)[0], 'Fold: lasci la mano. La fiche che hai già messo resta nel piatto.')
 })

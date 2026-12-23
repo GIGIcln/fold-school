@@ -3,7 +3,7 @@ import type { Action } from '../engine/hand.ts'
 import { createRng } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
 import { revealSteps } from './reveal.ts'
-import { act, BUY_IN, createSession, HERO, nextHand, rebuy, record, type HandRecord, type Session } from './session.ts'
+import { act, BUY_IN, createSession, HERO, nextHand, rebuy, record, type HandRecord } from './session.ts'
 
 export type Speed = 'lenta' | 'normale' | 'veloce'
 const PAUSE: Record<Speed, number> = { lenta: 1800, normale: 900, veloce: 300 }
@@ -32,6 +32,7 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
   let busy = false
   let skip = false
   const unsaved: HandRecord[] = []
+  let saving: Promise<void> = Promise.resolve()
 
   const view = () => viewFor(session.hand!, HERO)
   const pause = () => wait(skip ? 0 : PAUSE[speed])
@@ -55,11 +56,15 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
       await pause()
       await move(simpleBot(viewFor(session.hand!, session.hand!.toAct), rng))
     }
-    if (session.hand!.result) await store(session)
+    if (session.hand!.result) {
+      const finished = record(session, newId(), now())
+      saving = saving.then(() => store(finished))
+    }
   }
 
-  async function store(finished: Session) {
-    unsaved.push(record(finished, newId(), now()))
+  /** Salva fuori dal turno dei comandi: la mano dopo non aspetta il disco. */
+  async function store(finished: HandRecord) {
+    unsaved.push(finished)
     const wasLate = unsaved.length > 1
     try {
       while (unsaved.length) {
@@ -83,6 +88,7 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
     } finally {
       busy = false
     }
+    await saving
   }
 
   return {
