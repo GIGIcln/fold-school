@@ -36,7 +36,7 @@ export interface Seat {
 }
 
 export type HandEvent =
-  | { type: 'blind'; seat: number; blind: 'small' | 'big'; amount: number }
+  | { type: 'blind'; seat: number; blind: 'small' | 'big'; amount: number; allIn: boolean }
   | { type: 'action'; seat: number; street: Street; action: Action['type']; amount: number; to: number; allIn: boolean }
   | { type: 'street'; street: Street; cards: Card[] }
 
@@ -106,7 +106,7 @@ export function createHand(config: HandConfig): HandState {
   for (const [seat, blind, size] of [[small, 'small', smallBlind], [big, 'big', bigBlind]] as const) {
     const amount = Math.min(size, state.seats[seat].stack)
     pay(state.seats[seat], amount)
-    state.log.push({ type: 'blind', seat, blind, amount })
+    state.log.push({ type: 'blind', seat, blind, amount, allIn: state.seats[seat].allIn })
   }
   advance(state, big)
   return state

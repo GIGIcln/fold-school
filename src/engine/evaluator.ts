@@ -1,4 +1,4 @@
-import type { Card } from './cards.ts'
+import { rankOf, type Card } from './cards.ts'
 
 /**
  * Punteggio di una mano: più alto è meglio, uguale è pareggio.
@@ -87,7 +87,7 @@ export function evaluate(cards: readonly Card[]): Score {
 
 export const categoryOf = (score: Score): number => score >> 20
 
-/** Le cinque carte che compongono il punto. */
+/** Le cinque carte che compongono il punto, dalla più importante. */
 export function bestFive(cards: readonly Card[]): Card[] {
   const target = evaluate(cards)
   const pick = (start: number, chosen: Card[]): Card[] | null => {
@@ -98,7 +98,12 @@ export function bestFive(cards: readonly Card[]): Card[] {
     }
     return null
   }
-  return pick(0, [])!
+  const five = pick(0, [])!
+  const copies = (card: Card) => five.filter((other) => rankOf(other) === rankOf(card)).length
+  // Nella scala A-2-3-4-5 l'asso è la carta più bassa.
+  const wheel = [CATEGORY.straight, CATEGORY.straightFlush].some((c) => c === categoryOf(target)) && ((target >> 16) & 15) === 5
+  const height = (card: Card) => (wheel && rankOf(card) === 14 ? 1 : rankOf(card))
+  return five.sort((a, b) => copies(b) - copies(a) || height(b) - height(a))
 }
 
 const rankLabel = (rank: number) => ({ 14: 'A', 13: 'K', 12: 'Q', 11: 'J' })[rank] ?? String(rank)

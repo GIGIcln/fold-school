@@ -29,13 +29,19 @@ export const impliedOddsNeeded = (equity: number, pot: number, call: number): nu
 
 /**
  * Quanto rischio davvero con un call e quanto posso vincere.
- * `totals` sono le fiches messe da ognuno nella mano. Se vado all-in per meno, l'eccedenza degli
- * altri non è in palio per me; se nessuno copre il mio call, la mia eccedenza mi torna indietro.
- * Presuppone che chi deve ancora parlare non aggiunga fiches.
+ * `total` sono le fiches messe da ognuno nella mano. Se vado all-in per meno, l'eccedenza degli
+ * altri non è in palio per me; se nessuno può più coprire il mio call, l'eccedenza mi torna indietro.
+ * Il piatto è quello di adesso: chi deve ancora parlare potrebbe aggiungere fiches.
  */
-export function callTerms(totals: number[], seat: number, callAmount: number): { pot: number; call: number } {
-  const others = totals.filter((_, i) => i !== seat)
-  const mine = Math.min(totals[seat] + callAmount, Math.max(...others))
-  const pot = totals[seat] + others.reduce((sum, total) => sum + Math.min(total, mine), 0)
-  return { pot, call: Math.max(0, mine - totals[seat]) }
+export function callTerms(
+  seats: { total: number; folded: boolean; allIn: boolean }[], seat: number, callAmount: number,
+): { pot: number; call: number } {
+  const mine = seats[seat].total
+  const others = seats.filter((_, i) => i !== seat)
+  const canStillMatch = others.some((s) => !s.folded && !s.allIn && s.total < mine + callAmount)
+  const matched = canStillMatch
+    ? mine + callAmount
+    : Math.min(mine + callAmount, Math.max(...others.map((s) => s.total)))
+  const pot = mine + others.reduce((sum, s) => sum + Math.min(s.total, matched), 0)
+  return { pot, call: Math.max(0, matched - mine) }
 }

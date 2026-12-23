@@ -43,18 +43,23 @@ test('implied odds: vincite future necessarie per pareggiare', () => {
   assert.equal(impliedOddsNeeded(0, 100, 50), Infinity)
 })
 
+const seat = (total: number, more = {}) => ({ total, folded: false, allIn: false, ...more })
+
 test('call all-in per meno: conta solo il piatto che posso vincere', () => {
   // 50 a testa già nel piatto, l'avversario punta 500 e a me restano 100.
-  assert.deepEqual(callTerms([50, 550], 0, 100), { pot: 200, call: 100 })
-  const { pot, call } = callTerms([50, 550], 0, 100)
+  assert.deepEqual(callTerms([seat(50), seat(550)], 0, 100), { pot: 200, call: 100 })
+  const { pot, call } = callTerms([seat(50), seat(550)], 0, 100)
   assert.equal(requiredEquity(pot, call), 1 / 3)
 })
 
 test('call normale: il piatto è quello che si vede', () => {
-  assert.deepEqual(callTerms([50, 150, 20], 0, 100), { pot: 220, call: 100 })
+  assert.deepEqual(callTerms([seat(50), seat(150), seat(20)], 0, 100), { pot: 220, call: 100 })
 })
 
 test('big blind corto: la parte che tornerebbe indietro non è rischiata', () => {
   // Chiamo 100, ma il big blind ha solo 30 e lo small blind ha foldato 20.
-  assert.deepEqual(callTerms([0, 20, 30], 0, 100), { pot: 50, call: 30 })
+  const shortBlind = seat(30, { allIn: true })
+  assert.deepEqual(callTerms([seat(0), seat(20, { folded: true }), shortBlind], 0, 100), { pot: 50, call: 30 })
+  // Se invece lo small blind può ancora chiamare, rischio tutto il call.
+  assert.deepEqual(callTerms([seat(0), seat(20), shortBlind], 0, 100), { pot: 50, call: 100 })
 })

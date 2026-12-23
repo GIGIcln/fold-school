@@ -72,6 +72,13 @@ test('bestFive restituisce le cinque carte che fanno il punto', () => {
   assert.equal(names('As Ad Ks Kd Qs Qd 2h').split(' ').length, 5)
 })
 
+test('bestFive mette prima le carte più importanti', () => {
+  const names = (text: string) => bestFive(parseCards(text)).map(cardName).join(' ')
+  assert.equal(names('9c Kd 2s Ah 2h 5h 3c'), '2s 2h Ah Kd 9c')
+  assert.equal(names('5s Kd As 2d 3h 4c Kh'), '5s 4c 3h 2d As')
+  assert.equal(names('2c 2s Kd Ks Kh 7d 8d'), 'Kd Ks Kh 2c 2s')
+})
+
 test('la descrizione in italiano nomina punto e carte', () => {
   assert.equal(describe(score('As Ks Qs Js Ts')), 'scala reale')
   assert.equal(describe(score('As 2d 3h 4c 5s')), 'scala al 5')
@@ -79,6 +86,7 @@ test('la descrizione in italiano nomina punto e carte', () => {
   assert.equal(describe(score('8s 7d 6h 5c 4s')), "scala all'8")
   assert.equal(describe(score('Ks Kd Kh 2c 2s')), 'full di K con 2')
   assert.equal(describe(score('Ks Kd 4h 4c 2s')), 'doppia coppia, K e 4')
+  assert.equal(describe(score('7s 7d 7h Ac 2s')), 'tris di 7')
   assert.equal(describe(score('Ks Kd 9h 4c 2s')), 'coppia di K')
   assert.equal(describe(score('As Kd 9h 4c 2s')), 'carta alta A')
 })
