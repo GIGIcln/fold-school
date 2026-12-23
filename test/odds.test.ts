@@ -1,0 +1,44 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { callEv, combinations, hitProbability, impliedOddsNeeded, requiredEquity, ruleOfTwoAndFour } from '../src/math/odds.ts'
+
+const near = (actual: number, expected: number, tolerance = 5e-5) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} invece di ${expected}`)
+
+test('combinazioni', () => {
+  assert.equal(combinations(52, 2), 1326)
+  assert.equal(combinations(48, 5), 1_712_304)
+  assert.equal(combinations(3, 5), 0)
+})
+
+test('equity richiesta: chiamare 50 in un piatto da 150 chiede il 25%', () => {
+  assert.equal(requiredEquity(150, 50), 0.25)
+  assert.equal(requiredEquity(200, 100), 1 / 3)
+})
+
+test('EV del call: zero al pareggio, positivo sopra, negativo sotto', () => {
+  near(callEv(0.25, 150, 50), 0)
+  near(callEv(0.4, 150, 50), 30)
+  near(callEv(0.1, 150, 50), -30)
+})
+
+test('probabilità esatta di centrare un out', () => {
+  near(hitProbability(9, 47, 1), 9 / 47)
+  near(hitProbability(9, 46, 1), 9 / 46)
+  near(hitProbability(9, 47, 2), 1 - (38 / 47) * (37 / 46))
+  assert.equal(hitProbability(0, 47, 2), 0)
+})
+
+test('la regola del 2 e del 4 è una stima: vicina con pochi outs, alta con tanti', () => {
+  near(ruleOfTwoAndFour(9, 1), 0.18)
+  near(ruleOfTwoAndFour(9, 2), 0.36)
+  assert.ok(Math.abs(ruleOfTwoAndFour(9, 2) - hitProbability(9, 47, 2)) < 0.02)
+  assert.ok(ruleOfTwoAndFour(15, 2) - hitProbability(15, 47, 2) > 0.05)
+})
+
+test('implied odds: vincite future necessarie per pareggiare', () => {
+  // 20% di equity, 50 da chiamare in 100: servono altri 100.
+  near(impliedOddsNeeded(0.2, 100, 50), 100)
+  assert.equal(impliedOddsNeeded(0.5, 100, 50), 0)
+  assert.equal(impliedOddsNeeded(0, 100, 50), Infinity)
+})

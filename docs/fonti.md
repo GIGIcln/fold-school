@@ -13,5 +13,6 @@ TDA è un regolamento per tornei. Le regole del cash nei casinò italiani vanno 
 
 - [Wikipedia, Poker probability](https://en.wikipedia.org/wiki/Poker_probability): frequenze delle mani da 5 e 7 carte.
 - [Deuces Cracked, Preflop Poker Equity Matchups](https://www.deucescracked.com/blog/preflop-poker-equity-matchups-exact-data): equity preflop per enumerazione di 1.712.304 board.
+- [Deuces Cracked, Equity vs Random Opponents](https://www.deucescracked.com/blog/texas-holdem-equity-vs-random-opponents-by-hand-data): equity contro 1-9 mani a caso, simulata con 180.000 prove (errore dichiarato 0,12 punti).
 
 Le fonti servono solo da controllo nei test: l'app mostra i valori calcolati dal codice.
