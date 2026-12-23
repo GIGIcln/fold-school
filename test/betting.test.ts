@@ -198,3 +198,9 @@ test('all-in da 300 dopo il flop con big blind 800: si chiama 300 o si rilancia 
   assert.equal(legalActions(facing).callAmount, 300)
   assert.equal(legalActions(facing).raise!.min, 1100)
 })
+
+test('a ogni street la puntata minima torna a un big blind', () => {
+  const flop = play(setup({ stacks: deep(2) }), 'r1000 c')
+  assert.equal(legalActions(flop).raise!.min, 100)
+  assert.equal(legalActions(play(flop, 'b100')).raise!.min, 200)
+})

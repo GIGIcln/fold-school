@@ -114,3 +114,10 @@ test('una mano con due volte la stessa carta è un errore', () => {
   const spot = { hero: combo('2c 2d'), opponents: [[[2, 2] as Combo]], board: [] as Card[] }
   assert.throws(() => equity(spot, { rng: createRng('x') }))
 })
+
+test('un pareggio a tre vale un terzo del piatto', () => {
+  const spot = { hero: combo('2c 3d'), opponents: [[combo('4h 4d')], [combo('5h 5d')]], board: parseCards('Ts Js Qs Ks As') }
+  const result = equity(spot, { rng: createRng('x'), samples: 300 })
+  assert.equal(result.tie, 1)
+  assert.ok(Math.abs(result.equity - 1 / 3) < 1e-9)
+})
