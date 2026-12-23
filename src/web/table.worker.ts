@@ -5,10 +5,12 @@ import { createTable, type Speed, type TableUpdate } from '../table/controller.t
 export type TableCommand =
   | { type: 'start'; seats: number; speed: Speed }
   | { type: 'act'; action: Action }
-  | { type: 'next' | 'rebuy' | 'finish' }
+  | { type: 'next' | 'rebuy' | 'finish' | 'close' }
   | { type: 'speed'; speed: Speed }
 
-const scope = self as unknown as { onmessage: (event: MessageEvent<TableCommand>) => void; postMessage(update: TableUpdate): void }
+export type TableReply = TableUpdate | { type: 'closed'; unsaved: number }
+
+const scope = self as unknown as { onmessage: (event: MessageEvent<TableCommand>) => void; postMessage(reply: TableReply): void }
 let table: ReturnType<typeof createTable>
 
 scope.onmessage = async ({ data }) => {
@@ -36,6 +38,7 @@ scope.onmessage = async ({ data }) => {
       await table.rebuy()
       return table.next()
     case 'finish': return table.finish()
+    case 'close': return scope.postMessage({ type: 'closed', unsaved: await table.close() })
     case 'speed': return table.setSpeed(data.speed)
   }
 }

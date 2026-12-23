@@ -31,8 +31,9 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
   const rng = createRng(`${seed}/bot`)
   let busy = false
   let skip = false
-  const unsaved: HandRecord[] = []
+  let unsaved: HandRecord[] = []
   let saving: Promise<void> = Promise.resolve()
+  let running: Promise<void> = Promise.resolve()
 
   const view = () => viewFor(session.hand!, HERO)
   const pause = () => wait(skip ? 0 : PAUSE[speed])
@@ -60,36 +61,27 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
     }
     if (session.hand!.result) {
       const finished = record(session, newId(), now())
-      saving = saving.then(() => store(finished))
+      saving = saving.then(() => store([...unsaved, finished]))
     }
   }
 
   /** Salva fuori dal turno dei comandi: la mano dopo non aspetta il disco. */
-  async function store(finished: HandRecord) {
-    unsaved.push(finished)
-    const wasLate = unsaved.length > 1
-    try {
-      while (unsaved.length) {
-        await save(unsaved[0])
-        unsaved.shift()
-      }
-      if (wasLate) emit({ type: 'unsaved', count: 0 })
-    } catch {
-      emit({ type: 'unsaved', count: unsaved.length })
-    }
+  async function store(hands: HandRecord[]) {
+    const wasLate = unsaved.length > 0
+    const failed: HandRecord[] = []
+    for (const hand of hands) await save(hand).catch(() => failed.push(hand))
+    unsaved = failed
+    if (wasLate || failed.length) emit({ type: 'unsaved', count: failed.length })
   }
 
   /** Un comando alla volta: quelli arrivati nel frattempo si ignorano. */
   async function exclusive(command: () => Promise<void>) {
     if (busy) return
     busy = true
-    try {
-      await command()
-    } catch (error) {
-      emit({ type: 'error', message: (error as Error).message })
-    } finally {
-      busy = false
-    }
+    running = command()
+      .catch((error: Error) => emit({ type: 'error', message: error.message }))
+      .finally(() => { busy = false })
+    await running
     await saving
   }
 
@@ -111,5 +103,13 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
     /** Salta le attese fino alla fine della mano. */
     finish() { skip = true },
     setSpeed(next: Speed) { speed = next },
+    /** Prima di alzarsi: finisce la mano se non dipende più da me, ritenta i salvataggi e dice quante mani mancano. */
+    async close(): Promise<number> {
+      skip = true
+      await running
+      saving = saving.then(() => store(unsaved))
+      await saving
+      return unsaved.length
+    },
   }
 }

@@ -133,3 +133,41 @@ test('il saldo della sessione non conta come perse le fiches ancora in gioco', a
   assert.ok(views.slice(0, -1).every((u) => u.sessionNet === 0), 'durante la prima mano il saldo è zero')
   assert.equal(last.sessionNet, last.view.seats[0].stack - 200)
 })
+
+test('alzandosi si finisce la mano già lasciata e si salva quello che manca', async () => {
+  const { table, saved, view } = harness(6, 'salto')
+  await table.next()
+  assert.ok(view().legal && !view().legal!.canCheck)
+  const folding = table.act({ type: 'fold' })
+  assert.equal(await table.close(), 0)
+  await folding
+  assert.equal(saved.length, 1)
+})
+
+test('alzandosi dice quante mani finite non riesce a salvare, e si può riprovare', async () => {
+  let broken = true
+  const { table, saved, view } = harness(2, 'disco', async () => { if (broken) throw new Error('server spento') })
+  await table.next()
+  while (!view().result) await table.act(view().legal!.canCheck ? { type: 'check' } : { type: 'fold' })
+  assert.equal(await table.close(), 1)
+  broken = false
+  assert.equal(await table.close(), 0)
+  assert.equal(saved.length, 1)
+})
+
+test('alzandosi a metà mano, con le carte ancora in gioco, non resta in attesa', async () => {
+  const { table, saved } = harness(6, 'salto')
+  await table.next()
+  assert.equal(await table.close(), 0)
+  assert.equal(saved.length, 0)
+})
+
+test('una mano rifiutata non blocca il salvataggio delle altre', async () => {
+  const { table, updates, saved, view } = harness(2, 'disco', async (r) => { if (r.id === 'm0') throw new Error('rifiutata') })
+  for (let i = 0; i < 2; i++) {
+    await table.next()
+    while (!view().result) await table.act(view().legal!.canCheck ? { type: 'check' } : { type: 'fold' })
+  }
+  assert.deepEqual(saved.map((r) => r.id), ['m1'])
+  assert.deepEqual(updates.at(-1), { type: 'unsaved', count: 1 })
+})

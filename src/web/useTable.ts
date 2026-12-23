@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PlayerView } from '../engine/view.ts'
-import type { Speed, TableUpdate } from '../table/controller.ts'
-import type { TableCommand } from './table.worker.ts'
+import type { Speed } from '../table/controller.ts'
+import type { TableCommand, TableReply } from './table.worker.ts'
 
 export interface TableState {
   view: PlayerView
@@ -18,37 +18,53 @@ export function useTable() {
   /** Vero dopo una mia mossa, finché il tavolo non risponde: evita i doppi clic. */
   const [waiting, setWaiting] = useState(false)
 
-  const leave = () => {
+  /** Sto chiudendo la sessione: 'bloccato' se restano mani finite che non riesco a salvare. */
+  const [leaving, setLeaving] = useState<'no' | 'attesa' | 'bloccato'>('no')
+
+  const drop = () => {
     worker.current?.terminate()
     worker.current = null
     setState(null)
     setWaiting(false)
     setUnsaved(0)
     setError(null)
+    setLeaving('no')
   }
-  useEffect(() => leave, [])
+  useEffect(() => drop, [])
 
   const send = (command: TableCommand) => worker.current?.postMessage(command)
   const request = (command: TableCommand) => {
     setWaiting(true)
     setError(null)
+    setLeaving('no')
     send(command)
   }
 
+  const leave = () => {
+    if (!worker.current) return drop()
+    setLeaving('attesa')
+    send({ type: 'close' })
+  }
+
   function sit(seats: number, speed: Speed) {
-    leave()
+    drop()
     worker.current = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
-    worker.current.onmessage = ({ data }: MessageEvent<TableUpdate>) => {
+    worker.current.onmessage = ({ data }: MessageEvent<TableReply>) => {
+      if (data.type === 'closed') return data.unsaved ? setLeaving('bloccato') : drop()
       if (data.type === 'unsaved') return setUnsaved(data.count)
       setWaiting(false)
       if (data.type === 'error') setError(data.message)
       else setState(data)
     }
-    worker.current.onerror = () => setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')
+    worker.current.onerror = () => {
+      worker.current?.terminate()
+      worker.current = null
+      setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')
+    }
     request({ type: 'start', seats, speed })
   }
 
-  return { state, unsaved, error, waiting, sit, leave, send, request }
+  return { state, unsaved, error, waiting, leaving, sit, leave, drop, send, request }
 }
 
 export type Table = ReturnType<typeof useTable>
