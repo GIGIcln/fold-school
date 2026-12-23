@@ -33,6 +33,10 @@
       "icons/icon.icns",
       "icons/icon.png"
     ],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../LICENZE-TERZI.txt": "LICENZE-TERZI.txt"
+    },
     "macOS": {
       "signingIdentity": "-",
       "minimumSystemVersion": "15.0"
