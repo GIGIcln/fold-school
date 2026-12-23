@@ -168,19 +168,19 @@ Ognuno: test che fallisce, codice minimo, verifica, commit.
 
 | Misura (app finale presa dal `.dmg`) | Valore |
 |---|---|
-| `LearnPoker.app` / `.dmg` | 3,3 MB / 1,3 MB |
-| RAM pagina Corso, con i 3 processi WebKit | 66 MB (prova minima: 80) |
-| RAM al tavolo a 6 posti | 88 MB |
+| `LearnPoker.app` / `.dmg` | 3,3 MB / 1,2 MB |
+| RAM al tavolo a 6 posti, con i 3 processi WebKit | 88 MB (prova minima: 80-100) |
+| RAM pagina Corso, 5 secondi dopo un avvio in secondo piano | 66 MB; non confrontabile con gli 80 della prova minima, presi dopo più uso |
 | Porte o connessioni aperte (`lsof`) | nessuna |
 
 `npm run verifica`: 209 test su 209. `npm run test:rust`: 8 su 8. I test sono meno dei 220 di prima della pulizia perché quelli del server sono andati via con lui.
 
-**Provato nell'app finale:** riavvio con i dati presenti, esportazione riletta e identica ai file, finestra "Salva" in italiano, pulsante rosso mentre i bot finiscono la mano (mano salvata), uscita con l'evento di "Esci" del Dock (file integri), file dei progressi rovinato (messo da parte, mani intatte).
+**Provato nell'app finale:** una risposta sbagliata in lezione e il suo ripasso, una mano a 2 posti e una a 9, Revisione, "Esci" dal menu, riavvio con i dati presenti, esportazione riletta e identica ai file, finestra "Salva" in italiano, pulsante rosso mentre i bot finiscono la mano (mano salvata), uscita con l'evento di "Esci" del Dock (file integri), file dei progressi rovinato (messo da parte, mani intatte).
 
 **Provato in release prima dell'ultima build** (differenze: lingua dichiarata, commenti, server tolto): "Esci" durante un all-in, "Chiudi" con la cartella non scrivibile e "Riprova a uscire", seconda copia.
 
 **Provato in una build di debug, con uno script che clicca i comandi veri:** lezioni 1-2 complete con verifica superata, ripasso, 15 mani a 6 posti, 5 a 2 e 5 a 9, tutte rigiocate dal motore; Revisione; chiusura subito dopo una risposta.
 
-**Diverso dal piano:** se LearnPoker è già aperto, la seconda copia non si chiude da sola: mostra un avviso e non carica né salva niente. Chiusa la prima, "Riprova" funziona.
+**Diverso dal piano:** se LearnPoker è già aperto, la seconda copia non si chiude da sola: mostra un avviso e non carica né salva niente. Chiusa la prima, "Riprova" funziona. Da confermare con l'utente.
 
-**Non verificato:** uso con la rete spenta davvero (l'interfaccia è dentro l'app e non apre connessioni); macOS dalla 15 alla 27.2; primo avvio della build finale scaricata da un browser (fatto solo con la prova minima); "Esci" con la scorciatoia ⌘Q e ⌘W dalla tastiera (provate le voci di menu).
+**Non verificato:** le due lezioni per intero nella build finale (lo sono in quella di debug, con la stessa interfaccia); uso con la rete spenta davvero (l'interfaccia è dentro l'app e non apre connessioni); macOS dalla 15 alla 27.2; primo avvio della build finale scaricata da un browser (fatto solo con la prova minima); "Esci" con la scorciatoia ⌘Q e ⌘W dalla tastiera (provate le voci di menu).

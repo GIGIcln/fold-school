@@ -9,8 +9,8 @@ Un estraneo scarica LearnPoker da GitHub, la installa e la usa seguendo solo il 
 ## Stato di partenza
 
 - Branch `app-mac`, non ancora unito a `main`. Ultimo commit di codice: `9bbd445`. Nessun remote.
-- Verificato il 23/12/2026: 209 test su 209, 8 test Rust su 8, app da 3,3 MB, 66 MB di RAM, nessuna porta aperta. Prove nell'app e pesi: "Esito della migrazione" nel piano.
-- Non verificato: uso con la rete spenta, macOS prima della 27.3, primo avvio della build finale scaricata da un browser, scorciatoie ⌘Q e ⌘W dalla tastiera.
+- Verificato il 23/12/2026: 209 test su 209, 8 test Rust su 8, app da 3,3 MB, 88 MB di RAM al tavolo, nessuna porta aperta. Prove nell'app e pesi: "Esito della migrazione" nel piano.
+- Non verificato: le lezioni per intero nella build finale (lo sono in quella di debug), uso con la rete spenta, macOS prima della 27.3, primo avvio della build finale scaricata da un browser, scorciatoie ⌘Q e ⌘W dalla tastiera.
 
 ## Da leggere
 
@@ -27,6 +27,7 @@ Un estraneo scarica LearnPoker da GitHub, la installa e la usa seguendo solo il 
 ## Da chiedere all'utente
 
 - Unire `app-mac` a `main`, e quando.
+- Se va bene che una seconda copia aperta mostri un avviso e non salvi, invece di chiudersi come diceva il piano.
 - Nome della repo.
 - Se rendere pubblici `CLAUDE.md`, `PROMPT.md`, `docs/prompt-f3.md` e `skills-lock.json`. I primi tre sono già nella storia git: toglierli dall'ultima versione non li nasconde.
 - Un ok separato per ciascuno: installare gitleaks, creare la repo, primo push, pubblicare la release.
@@ -47,6 +48,10 @@ Un estraneo scarica LearnPoker da GitHub, la installa e la usa seguendo solo il 
 - Rust non è nel PATH: `. ~/.cargo/env`. `src-tauri/target` occupa oltre 3 GB e si può cancellare.
 - Il push su `main` è bloccato dalle regole di auto mode: lo lancia l'utente.
 - Prove sempre con `open -n --env LEARNPOKER_DATI=/cartella/di/prova <app>`: controlla la cartella in Progressi prima di giocare.
+
+## Difetti noti, già in F2
+
+- Al tavolo, il posto o la velocità scelti diventano bianco su bianco mentre il puntatore ci sta sopra: in `style.css` la regola `button:hover` vince su `.choices [aria-pressed='true']`.
 
 ## Skill
 
