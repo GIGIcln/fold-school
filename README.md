@@ -2,16 +2,17 @@
 
 App per Mac che insegna il Texas Hold'em No-Limit da zero. Funziona offline, solo con fiches finte.
 
-**Stato:** F2. Ci sono le lezioni "Basi" e "La mano", il glossario, il ripasso degli errori e un tavolo cash da 2 a 9 posti contro bot semplici. Coach, statistiche e altre lezioni arrivano con F3.
+Per ora ci sono le lezioni "Basi" e "La mano", il glossario, il ripasso degli errori e un tavolo cash da 2 a 9 posti contro bot semplici. Coach, statistiche e altre lezioni arriveranno.
 
 ## Installazione
 
 Serve un Mac con Apple Silicon e macOS 15 o successivo. È provata solo su macOS 27.3.
 
-1. Apri il file `.dmg` e trascina LearnPoker su "Applications".
-2. Apri LearnPoker da Applicazioni. La prima volta macOS la blocca, perché l'app non è registrata presso Apple. Chiudi l'avviso senza spostarla nel Cestino.
-3. Vai in Impostazioni di Sistema → "Privacy e sicurezza", scorri in fondo e premi "Apri comunque".
-4. Conferma con la password del Mac.
+1. Scarica il file `.dmg` dall'[ultima versione](https://github.com/GIGIcln/learnpoker/releases/latest).
+2. Aprilo e trascina LearnPoker su "Applications".
+3. Apri LearnPoker da Applicazioni. La prima volta macOS la blocca, perché l'app non è registrata presso Apple. Chiudi l'avviso senza spostarla nel Cestino.
+4. Vai in Impostazioni di Sistema → "Privacy e sicurezza", scorri in fondo e premi "Apri comunque".
+5. Conferma con la password del Mac.
 
 Dalla volta dopo si apre normalmente.
 
@@ -34,6 +35,8 @@ open --env LEARNPOKER_DATI=/percorso/cartella /Applications/LearnPoker.app
 Servono Node 24 o successivo, [Rust](https://www.rust-lang.org/tools/install) e gli strumenti da riga di comando di Xcode (`xcode-select --install`).
 
 ```bash
+git clone https://github.com/GIGIcln/learnpoker.git
+cd learnpoker
 npm ci
 npm run app:build
 ```
@@ -45,9 +48,16 @@ App e `.dmg` finiscono in `src-tauri/target/release/bundle/`. L'app compilata su
 - `npm run app` apre l'app e la aggiorna a ogni modifica dell'interfaccia.
 - `npm run verifica` controlla i tipi, esegue i test e compila l'interfaccia.
 - `npm run test:rust` prova lettura e scrittura dei file.
-- `npm run gioca` apre la partita da terminale di F1.
+- `npm run gioca` apre una partita nel terminale.
+- `npm run licenze` aggiorna `LICENZE-TERZI.txt`: va lanciato quando cambiano le dipendenze.
 
 Il codice: `src/engine` regole, `src/table` tavolo, `src/course` lezioni, `src/data` progressi e mani, `src/web` interfaccia, `src-tauri` finestra e file.
 
 - Piani: [F1](docs/plans/2026-12-23-f1-motore.md), [F2](docs/plans/2026-12-23-f2-lezioni-e-tavolo.md), [app Mac](docs/plans/2026-12-23-app-mac-tauri.md)
 - Fonti di regole e probabilità: [docs/fonti.md](docs/fonti.md)
+
+Errori e proposte: apri una [segnalazione](https://github.com/GIGIcln/learnpoker/issues).
+
+## Licenza
+
+[MIT](LICENSE). I componenti di altri autori e le loro licenze sono in [LICENZE-TERZI.txt](LICENZE-TERZI.txt), che si trova anche dentro l'app.
