@@ -157,7 +157,7 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .bet { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0.35em; color: #fff; font-weight: 700; font-size: max(0.8rem, 2.2cqw); }
 .bet::before { content: ''; width: 1.15em; height: 1.15em; border-radius: 50%; background: #dfe8ec; border: 0.2em dashed var(--panno); outline: 1.5px solid #dfe8ec; }
 .bet.mine::before { background: var(--fiche); outline-color: var(--fiche); }
-.dealer { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 3.6cqw; height: 3.6cqw; min-width: 1.2rem; min-height: 1.2rem; border-radius: 50%; background: #fff; border: 1.5px solid var(--inchiostro); font: 800 max(0.75rem, 2cqw) / 1 var(--titoli); color: var(--inchiostro); }
+.dealer { position: absolute; left: 0; bottom: 0; transform: translate(-60%, 35%); display: grid; place-items: center; width: 3.6cqw; height: 3.6cqw; min-width: 1.2rem; min-height: 1.2rem; border-radius: 50%; background: #fff; border: 1.5px solid var(--inchiostro); font: 800 max(0.75rem, 2cqw) / 1 var(--titoli); color: var(--inchiostro); }
 
 .play { display: grid; grid-template-columns: minmax(0, 1fr) clamp(15rem, 24vw, 19rem); gap: clamp(1rem, 2.5vw, 2rem); align-items: start; }
 .play > section { display: grid; gap: 1rem; }

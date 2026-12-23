@@ -47,9 +47,6 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, right, d
   const face = (card: Card) => <CardFace key={card} card={card} lit={lit.has(card)} dim={lit.size > 0 && !lit.has(card)} />
   const won = new Set(view.result?.pots.flatMap((pot) => pot.winners.map((w) => w.seat)))
 
-  // Accanto al suo giocatore, non a metà col seguente. Le mie carte sono più grandi: lì sta un po' più in là.
-  const dealerGap = view.button === view.seat ? count * 0.055 : Math.min(count * 0.055, 0.25)
-
   return (
     <div className={`table seats-${count}`}>
       <div className="felt oval" />
@@ -70,6 +67,7 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, right, d
               <span className="who">{s.id}{positions && <em>{positionName(seat, view.button, count)}</em>}</span>
               <span className="stack">{hideBets ? s.stack + s.committed : s.stack}</span>
               {move && <span className="move">{move}</span>}
+              {seat === view.button && <span className="dealer" title="Dealer button" role="img" aria-label={`Bottone: ${s.id}`}>D</span>}
             </span>
           </>
         )
@@ -81,7 +79,6 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, right, d
       {!hideBets && view.seats.map((s, seat) => s.committed > 0 && !view.result && (
         <span key={`bet${seat}`} className={`bet${seat === view.seat ? ' mine' : ''}`} style={spot(seat, count, 0.5)}>{s.committed}</span>
       ))}
-      <span className="dealer" style={spot(view.button + dealerGap, count, 0.6)} title="Dealer button" role="img" aria-label={`Bottone: ${view.seats[view.button].id}`}>D</span>
     </div>
   )
 }
