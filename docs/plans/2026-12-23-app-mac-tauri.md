@@ -1,6 +1,6 @@
 # App Mac con Tauri: migrazione
 
-**Stato:** approvato dall'utente il 23/12/2026, con tutte le proposte della tabella delle decisioni.
+**Stato:** approvato dall'utente il 23/12/2026, con tutte le proposte della tabella delle decisioni. Passi 1-10 eseguiti lo stesso giorno: vedi "Esito della migrazione" in fondo.
 
 **Obiettivo:** LearnPoker gira in una finestra propria, senza Node, server o porte. Salva negli stessi file di prima e con le stesse garanzie. Regole, lezioni e grafica non cambiano.
 
@@ -40,7 +40,7 @@ Primo avvio su macOS 27.3, `.dmg` scaricato con Safari: l'app viene bloccata; in
 
 ## Fatti che guidano il progetto
 
-Letti nei sorgenti di Tauri 2.13.1 e nella sua documentazione, **non ancora provati in esecuzione**. I primi due si provano all'inizio dei passi 5 e 6; se uno è falso, ci si ferma e si rivede il passo.
+Letti nei sorgenti di Tauri 2.13.1 e nella sua documentazione, poi provati in esecuzione i primi due: nel worker `__TAURI_INTERNALS__` non esiste, e la voce "Quit" predefinita fa scattare solo `RunEvent::Exit`.
 
 - **I comandi Tauri non si chiamano dal worker.** Lo script che li abilita è un `WKUserScript`, che gira nella pagina e non nei worker, e la chiave che li autorizza resta lì dentro (`scripts/ipc-protocol.js`). Il worker passa quindi la mano finita alla pagina, che la salva.
 - **⌘Q non avvisa la pagina.** La voce "Esci" predefinita chiama `terminate:`, che porta a `RunEvent::Exit` senza passare da `CloseRequested`. Serve una voce nostra, che chiuda la finestra per la via normale.
@@ -163,3 +163,24 @@ Ognuno: test che fallisce, codice minimo, verifica, commit.
 - `lsof` mostra che l'app non apre porte. Una seconda copia non parte.
 - Tabella dei pesi aggiornata con l'app finale, sotto i 15 MB.
 - La cartella dei progressi veri è rimasta come prima delle prove.
+
+## Esito della migrazione (23/12/2026, codice al commit `9bbd445`)
+
+| Misura (app finale presa dal `.dmg`) | Valore |
+|---|---|
+| `LearnPoker.app` / `.dmg` | 3,3 MB / 1,3 MB |
+| RAM pagina Corso, con i 3 processi WebKit | 66 MB (prova minima: 80) |
+| RAM al tavolo a 6 posti | 88 MB |
+| Porte o connessioni aperte (`lsof`) | nessuna |
+
+`npm run verifica`: 209 test su 209. `npm run test:rust`: 8 su 8. I test sono meno dei 220 di prima della pulizia perché quelli del server sono andati via con lui.
+
+**Provato nell'app finale:** riavvio con i dati presenti, esportazione riletta e identica ai file, finestra "Salva" in italiano, pulsante rosso mentre i bot finiscono la mano (mano salvata), uscita con l'evento di "Esci" del Dock (file integri), file dei progressi rovinato (messo da parte, mani intatte).
+
+**Provato in release prima dell'ultima build** (differenze: lingua dichiarata, commenti, server tolto): "Esci" durante un all-in, "Chiudi" con la cartella non scrivibile e "Riprova a uscire", seconda copia.
+
+**Provato in una build di debug, con uno script che clicca i comandi veri:** lezioni 1-2 complete con verifica superata, ripasso, 15 mani a 6 posti, 5 a 2 e 5 a 9, tutte rigiocate dal motore; Revisione; chiusura subito dopo una risposta.
+
+**Diverso dal piano:** se LearnPoker è già aperto, la seconda copia non si chiude da sola: mostra un avviso e non carica né salva niente. Chiusa la prima, "Riprova" funziona.
+
+**Non verificato:** uso con la rete spenta davvero (l'interfaccia è dentro l'app e non apre connessioni); macOS dalla 15 alla 27.2; primo avvio della build finale scaricata da un browser (fatto solo con la prova minima); "Esci" con la scorciatoia ⌘Q e ⌘W dalla tastiera (provate le voci di menu).
