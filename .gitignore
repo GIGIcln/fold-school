@@ -6,3 +6,7 @@ src-tauri/target/
 src-tauri/gen/
 .claude/
 tmp/
+CLAUDE.md
+PROMPT.md
+docs/prompt-f3.md
+skills-lock.json
