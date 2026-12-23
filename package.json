@@ -7,7 +7,6 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node scripts/avvia.mjs",
     "gioca": "node src/cli/gioca.ts",
     "app": "tauri dev",
     "app:build": "tauri build",

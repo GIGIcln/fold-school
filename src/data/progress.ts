@@ -76,7 +76,7 @@ const isInt = (value: unknown, min: number, max: number): value is number =>
 const isSettings = (value: unknown): value is Settings =>
   isObject(value) && isInt(value.seats, 2, 9) && SPEEDS.includes(value.speed as Speed)
 
-/** Controlla un aggiornamento arrivato dal browser. */
+/** Controlla un aggiornamento prima di salvarlo. */
 export function parseUpdate(value: unknown, known: { exercises: Set<string>; steps: Record<string, number> }): Update {
   if (isObject(value)) {
     const { type, lesson, step, exercise, correct, score, settings } = value
