@@ -1,5 +1,14 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+/** Dove finiscono i file: Rust nell'app, la memoria nei test. */
+export interface Disk {
+  /** Cartella dei dati, da mostrare all'utente. */
+  readonly dir: string
+  /** Null se il file non c'è. */
+  read(file: string): Promise<string | null>
+  /** Tutto o niente: se fallisce resta il file di prima. */
+  write(file: string, text: string): Promise<void>
+  /** Rinomina un file illeggibile e restituisce il nome nuovo. */
+  setAside(file: string): Promise<string>
+}
 
 export interface Store<T> {
   readonly value: T
@@ -8,25 +17,19 @@ export interface Store<T> {
   update(change: (value: T) => T): Promise<T>
 }
 
-/** Un valore JSON su disco. Le scritture vanno una alla volta e non lasciano mai un file a metà. */
-export async function openStore<T>(dir: string, file: string, isValid: (value: unknown) => value is T, empty: T): Promise<Store<T>> {
-  const path = join(dir, file)
-  await mkdir(dir, { recursive: true })
+/** Un valore JSON su disco. Le scritture vanno una alla volta. */
+export async function openStore<T>(disk: Disk, file: string, isValid: (value: unknown) => value is T, empty: T): Promise<Store<T>> {
   let value = empty
   let setAside: string | null = null
 
-  const text = await readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') return null
-    throw error
-  })
+  const text = await disk.read(file)
   if (text !== null) {
     try {
       const parsed: unknown = JSON.parse(text)
       if (!isValid(parsed)) throw new Error('contenuto non riconosciuto')
       value = parsed
     } catch {
-      setAside = `${file}.illeggibile-${Date.now()}`
-      await rename(path, join(dir, setAside))
+      setAside = await disk.setAside(file)
     }
   }
 
@@ -37,8 +40,7 @@ export async function openStore<T>(dir: string, file: string, isValid: (value: u
     update(change) {
       const next = queue.then(async () => {
         const changed = change(value)
-        await writeFile(`${path}.tmp`, JSON.stringify(changed), { mode: 0o600 })
-        await rename(`${path}.tmp`, path)
+        await disk.write(file, JSON.stringify(changed))
         return (value = changed)
       })
       queue = next.catch(() => {})

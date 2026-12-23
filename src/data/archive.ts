@@ -1,0 +1,88 @@
+import { viewFor } from '../engine/view.ts'
+import { HERO, replay, type HandRecord } from '../table/session.ts'
+import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, type Update } from './progress.ts'
+import type { HandsReply, PlayedHand, ProgressReply } from './replies.ts'
+import { openStore, type Disk } from './store.ts'
+
+const HANDS_SHOWN = 100
+
+/** Dati che nessun nuovo tentativo può far accettare. Ogni altro errore viene dal disco e conviene riprovare. */
+export class Invalid extends Error {}
+
+export interface Archive {
+  progress(): ProgressReply
+  update(value: unknown): Promise<ProgressReply>
+  hands(): HandsReply
+  /** Falso se il motore non la rigioca fino in fondo. */
+  addHand(value: unknown): Promise<boolean>
+  /** Progressi e mani in un testo solo, come stanno nei file. */
+  exportText(): string
+}
+
+const isHands = (value: unknown): value is HandRecord[] =>
+  Array.isArray(value) && value.every((hand) => typeof hand?.id === 'string')
+
+function played(hand: HandRecord): PlayedHand {
+  const view = viewFor(replay(hand), HERO)
+  return { id: hand.id, at: hand.at, net: view.seats[HERO].stack - hand.players[HERO].stack, view }
+}
+
+/** Una mano è valida se il motore la rigioca fino in fondo. */
+function parseHand(value: unknown): HandRecord | null {
+  try {
+    const { id, at, players, button, smallBlind, bigBlind, deck, actions } = value as HandRecord
+    if (typeof id !== 'string' || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null
+    const hand = { id, at, players: players.map(({ id: name, stack }) => ({ id: String(name), stack })), button, smallBlind, bigBlind, deck, actions }
+    played(hand)
+    return hand
+  } catch {
+    return null
+  }
+}
+
+/** Progressi e mani dell'utente: controlla ciò che arriva, salva e prepara ciò che si mostra. */
+export async function openArchive(disk: Disk, known: Parameters<typeof parseUpdate>[1], now = () => new Date()): Promise<Archive> {
+  const progress = await openStore(disk, 'progressi.json', isProgress, emptyProgress())
+  const hands = await openStore<HandRecord[]>(disk, 'mani.json', isHands, [])
+  const notices = [progress, hands].flatMap(({ setAside }) => (setAside
+    ? [`Un file dei progressi era illeggibile. L’ho messo da parte come ${setAside} e sono ripartito da zero per quei dati.`]
+    : []))
+
+  const reply = (): ProgressReply => {
+    // Un esercizio tolto o rinominato non si può più ripassare: resta solo nel file.
+    const review = Object.fromEntries(Object.entries(progress.value.review).filter(([id]) => known.exercises.has(id)))
+    const shown = { ...progress.value, review }
+    return { progress: shown, due: dueToday(shown, now()), notices, dataDir: disk.dir }
+  }
+
+  return {
+    progress: reply,
+    async update(value) {
+      let update: Update
+      try {
+        update = parseUpdate(value, known)
+      } catch (error) {
+        throw new Invalid((error as Error).message)
+      }
+      await progress.update((current) => applyUpdate(current, update, now()))
+      return reply()
+    },
+    hands: () => ({
+      total: hands.value.length,
+      hands: hands.value.slice(-HANDS_SHOWN).reverse().flatMap((hand) => {
+        try {
+          return [played(hand)]
+        } catch {
+          return [] // registrata con regole che il motore non accetta più: resta nel file e nell'esportazione
+        }
+      }),
+    }),
+    async addHand(value) {
+      const hand = parseHand(value)
+      if (!hand) return false
+      await hands.update((list) => (list.some(({ id }) => id === hand.id) ? list : [...list, hand]))
+      return true
+    },
+    exportText: () => JSON.stringify({ progress: progress.value, hands: hands.value }),
+  }
+}

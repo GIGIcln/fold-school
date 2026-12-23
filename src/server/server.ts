@@ -1,15 +1,12 @@
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
-import { viewFor } from '../engine/view.ts'
-import { HERO, replay, type HandRecord } from '../table/session.ts'
-import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate } from '../data/progress.ts'
-import type { HandsReply, PlayedHand, ProgressReply } from '../data/replies.ts'
-import { openStore } from '../data/store.ts'
+import { Invalid, openArchive } from '../data/archive.ts'
+import type { parseUpdate } from '../data/progress.ts'
+import type { Disk } from '../data/store.ts'
 
 export const APP_NAME = 'learnpoker'
 const MAX_BODY = 64 * 1024
-const HANDS_SHOWN = 100
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
 }
@@ -28,52 +25,39 @@ class HttpError extends Error {
   }
 }
 
-const isHands = (value: unknown): value is HandRecord[] =>
-  Array.isArray(value) && value.every((hand) => typeof hand?.id === 'string')
-
-function played(hand: HandRecord): PlayedHand {
-  const view = viewFor(replay(hand), HERO)
-  return { id: hand.id, at: hand.at, net: view.seats[HERO].stack - hand.players[HERO].stack, view }
+/** Disco su Node, finché il server resta in piedi. */
+async function nodeDisk(dir: string): Promise<Disk> {
+  await mkdir(dir, { recursive: true })
+  return {
+    dir,
+    read: (file) => readFile(join(dir, file), 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    }),
+    async write(file, text) {
+      await writeFile(join(dir, `${file}.tmp`), text, { mode: 0o600 })
+      await rename(join(dir, `${file}.tmp`), join(dir, file))
+    },
+    async setAside(file) {
+      const name = `${file}.illeggibile-${Date.now()}`
+      await rename(join(dir, file), join(dir, name))
+      return name
+    },
+  }
 }
 
 export async function createApp({ dataDir, staticDir, known }: AppOptions): Promise<Server> {
-  const progress = await openStore(dataDir, 'progressi.json', isProgress, emptyProgress())
-  const hands = await openStore<HandRecord[]>(dataDir, 'mani.json', isHands, [])
-  const notices = [progress, hands].flatMap(({ setAside }) => (setAside
-    ? [`Un file dei progressi era illeggibile. L’ho messo da parte come ${setAside} e sono ripartito da zero per quei dati.`]
-    : []))
-
-  const progressReply = (): ProgressReply => {
-    // Un esercizio tolto o rinominato non si può più ripassare: resta solo nel file.
-    const review = Object.fromEntries(Object.entries(progress.value.review).filter(([id]) => known.exercises.has(id)))
-    const shown = { ...progress.value, review }
-    return { progress: shown, due: dueToday(shown, new Date()), notices, dataDir }
-  }
-
+  const archive = await openArchive(await nodeDisk(dataDir), known)
   const routes: Record<string, (req: IncomingMessage) => unknown> = {
     'GET /api/ping': () => ({ app: APP_NAME }),
-    'GET /api/progress': progressReply,
-    'POST /api/progress': async (req) => {
-      const update = valid(await readJson(req), (value) => parseUpdate(value, known))
-      await progress.update((value) => applyUpdate(value, update, new Date()))
-      return progressReply()
-    },
-    'GET /api/hands': (): HandsReply => ({
-      total: hands.value.length,
-      hands: hands.value.slice(-HANDS_SHOWN).reverse().flatMap((hand) => {
-        try {
-          return [played(hand)]
-        } catch {
-          return [] // registrata con regole che il motore non accetta più: resta nel file e nell'esportazione
-        }
-      }),
-    }),
+    'GET /api/progress': archive.progress,
+    'POST /api/progress': async (req) => archive.update(await readJson(req)),
+    'GET /api/hands': archive.hands,
     'POST /api/hands': async (req) => {
-      const hand = valid(await readJson(req), parseHand)
-      await hands.update((list) => (list.some(({ id }) => id === hand.id) ? list : [...list, hand]))
+      if (!await archive.addHand(await readJson(req))) throw new HttpError(400, 'Mano non valida')
       return { ok: true }
     },
-    'GET /api/export': () => ({ progress: progress.value, hands: hands.value }),
+    'GET /api/export': () => JSON.parse(archive.exportText()),
   }
 
   return createServer(async (req, res) => {
@@ -85,7 +69,7 @@ export async function createApp({ dataDir, staticDir, known }: AppOptions): Prom
       if (req.method !== 'GET' || path.startsWith('/api/')) throw new HttpError(404, 'Non trovato')
       await sendFile(res, staticDir, path)
     } catch (error) {
-      const status = error instanceof HttpError ? error.status : 500
+      const status = error instanceof HttpError ? error.status : error instanceof Invalid ? 400 : 500
       if (status === 500) console.error(error)
       sendJson(res, status, { error: (error as Error).message })
     }
@@ -122,15 +106,6 @@ function valid<In, Out>(value: In, parse: (value: In) => Out): Out {
   } catch (error) {
     throw new HttpError(400, (error as Error).message)
   }
-}
-
-/** Una mano è valida se il motore la rigioca fino in fondo. */
-function parseHand(value: unknown): HandRecord {
-  const { id, at, players, button, smallBlind, bigBlind, deck, actions } = value as HandRecord
-  if (typeof id !== 'string' || typeof at !== 'string' || Number.isNaN(Date.parse(at))) throw new Error('Mano non valida')
-  const hand = { id, at, players: players.map(({ id: name, stack }) => ({ id: String(name), stack })), button, smallBlind, bigBlind, deck, actions }
-  played(hand)
-  return hand
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
