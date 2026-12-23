@@ -6,6 +6,8 @@ Consultate il 23/12/2026.
 
 - [Poker TDA Rules 2026, v1.1](https://www.pokertda.com/view-poker-tda-rules/): regole 17-18 (showdown), 21 e 23 (fiche dispari, side pot), 36-C (heads-up), 45 (rilanci), 49 (riapertura delle puntate).
 - [Poker TDA Rules 2019, Illustration Addendum](https://ris.dls.virginia.gov/uploads/11VAC20/dibr/Poker%20Tournament%20Directors%20Assoc_2019%20Rules-20221228170122.pdf): esempi numerici sulle regole 43 e 47, che nel 2026 sono 45 e 49. I test di `betting.test.ts` li riproducono. L'addendum 2026 non è stato letto.
+- [Forum TDA, Big blind all-in for less](https://www.pokertda.com/forum/index.php?msg=9072): risposta di un amministratore del 2014, con esempi su big blind corto e apertura all-in sotto il minimo.
+- [Robert's Rules of Poker](https://www.pagat.com/docs/RobsPkrRulesHome.pdf), sezione 14: regole no-limit per cash e tornei; la regola 3 copre gli all-in incompleti dopo un check o un call.
 
 TDA è un regolamento per tornei. Le regole del cash nei casinò italiani vanno verificate in F3.
 

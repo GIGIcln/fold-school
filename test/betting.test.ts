@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyAction, createHand, legalActions } from '../src/engine/hand.ts'
+import { fullDeck } from '../src/engine/cards.ts'
 import { shuffledDeck } from '../src/engine/rng.ts'
 import { play, setup, stacksOf } from './helpers.ts'
 
@@ -173,4 +174,27 @@ test('dopo un check, un all-in sotto la puntata minima non riapre i rilanci', ()
   assert.equal(legalActions(facing).raise, null)
   // Chi non ha ancora agito invece può rilanciare, di almeno un big blind in più.
   assert.equal(legalActions(play(flop, 'k b60')).raise!.min, 160)
+})
+
+test('rifiuta un mazzo con carte doppie, mancanti o inesistenti', () => {
+  const players = [{ id: 'a', stack: 100 }, { id: 'b', stack: 100 }]
+  const start = (deck: number[]) => () => createHand({ players, button: 0, smallBlind: 1, bigBlind: 2, deck })
+  assert.throws(start([0, ...fullDeck()]))
+  assert.throws(start(fullDeck().slice(1)))
+  assert.throws(start(fullDeck().map((card) => card + 1)))
+  assert.doesNotThrow(start(fullDeck()))
+})
+
+// Esempio del forum TDA, bui 400/800: https://www.pokertda.com/forum/index.php?msg=9072
+test('big blind all-in per 300 con bui 400/800: si chiamano 800 e si rilancia almeno a 1600', () => {
+  const state = setup({ stacks: [10_000, 10_000, 300], blinds: [400, 800], button: 0 })
+  assert.equal(legalActions(state).callAmount, 800)
+  assert.equal(legalActions(state).raise!.min, 1600)
+})
+
+test('all-in da 300 dopo il flop con big blind 800: si chiama 300 o si rilancia almeno a 1100', () => {
+  const flop = play(setup({ stacks: [10_000, 1100, 10_000], blinds: [400, 800], button: 0 }), 'c c k')
+  const facing = play(flop, 'b300')
+  assert.equal(legalActions(facing).callAmount, 300)
+  assert.equal(legalActions(facing).raise!.min, 1100)
 })
