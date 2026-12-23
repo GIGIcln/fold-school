@@ -56,7 +56,7 @@ const groups = new Map()
 for (const item of packages) for (const text of item.found) groups.set(text, [...(groups.get(text) ?? []), item])
 const line = '='.repeat(80)
 const body = [...groups].map(([text, items]) => `${line}\n${items.map(({ name, version, license, url }) => `${name} ${version} (${license})\n  ${url}`).join('\n')}\n\n${text}\n`)
-writeFileSync('LICENZE-TERZI.txt', `LearnPoker contiene i componenti elencati qui sotto, ognuno con la sua licenza.
+writeFileSync('LICENZE-TERZI.txt', `Fold School contiene i componenti elencati qui sotto, ognuno con la sua licenza.
 Quelli con licenza MPL-2.0 non sono stati modificati: il sorgente è all'indirizzo indicato.
 
 ${body.join('\n')}`)

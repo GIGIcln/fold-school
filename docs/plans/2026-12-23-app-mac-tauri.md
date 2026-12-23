@@ -1,5 +1,7 @@
 # App Mac con Tauri: migrazione
 
+> Scritto quando l'app si chiamava LearnPoker. Dal 23/12/2026 si chiama Fold School: cambiano l'identificatore (`io.github.gigicln.foldschool`), la cartella dei dati (`Fold School`) e la variabile `FOLDSCHOOL_DATI`.
+
 **Stato:** approvato dall'utente il 23/12/2026, con tutte le proposte della tabella delle decisioni. Passi 1-10 eseguiti lo stesso giorno: vedi "Esito della migrazione" in fondo.
 
 **Obiettivo:** LearnPoker gira in una finestra propria, senza Node, server o porte. Salva negli stessi file di prima e con le stesse garanzie. Regole, lezioni e grafica non cambiano.

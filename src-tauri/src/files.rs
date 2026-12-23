@@ -25,11 +25,11 @@ impl DataFile {
     }
 }
 
-/// La cartella di sempre, o quella in `LEARNPOKER_DATI`.
+/// La cartella di sempre, o quella in `FOLDSCHOOL_DATI`.
 pub fn data_dir() -> PathBuf {
-    match std::env::var_os("LEARNPOKER_DATI") {
+    match std::env::var_os("FOLDSCHOOL_DATI") {
         Some(dir) => dir.into(),
-        None => Path::new(&std::env::var_os("HOME").expect("HOME manca")).join("Library/Application Support/LearnPoker"),
+        None => Path::new(&std::env::var_os("HOME").expect("HOME manca")).join("Library/Application Support/Fold School"),
     }
 }
 
@@ -78,7 +78,7 @@ mod tests {
     fn temp() -> PathBuf {
         static N: AtomicU32 = AtomicU32::new(0);
         let n = N.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("learnpoker-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fold-school-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }

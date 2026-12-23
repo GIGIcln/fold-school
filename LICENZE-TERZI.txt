@@ -1,4 +1,4 @@
-LearnPoker contiene i componenti elencati qui sotto, ognuno con la sua licenza.
+Fold School contiene i componenti elencati qui sotto, ognuno con la sua licenza.
 Quelli con licenza MPL-2.0 non sono stati modificati: il sorgente è all'indirizzo indicato.
 
 ================================================================================

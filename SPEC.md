@@ -1,4 +1,4 @@
-# Prompt: LearnPoker
+# Prompt: Fold School
 
 ## Obiettivo
 

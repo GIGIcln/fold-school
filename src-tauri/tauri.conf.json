@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LearnPoker",
+  "productName": "Fold School",
   "version": "0.2.0",
-  "identifier": "io.github.gigicln.learnpoker",
+  "identifier": "io.github.gigicln.foldschool",
   "build": {
     "beforeDevCommand": "vite",
     "devUrl": "http://localhost:5173",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "LearnPoker",
+        "title": "Fold School",
         "width": 1280,
         "height": 860
       }

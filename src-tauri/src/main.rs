@@ -26,7 +26,7 @@ fn open_data(data: State<Data>) -> Result<String, String> {
     let mut held = data.lock.lock().unwrap();
     if held.is_none() {
         *held = Some(files::lock(&data.dir).map_err(|error| match error.kind() {
-            io::ErrorKind::WouldBlock => "LearnPoker è già aperto in un’altra finestra: usa quella e chiudi questa.".into(),
+            io::ErrorKind::WouldBlock => "Fold School è già aperto in un’altra finestra: usa quella e chiudi questa.".into(),
             _ => data.problem("scrivere", error),
         })?);
     }
@@ -51,7 +51,7 @@ fn set_aside(data: State<Data>, file: DataFile) -> Result<String, String> {
 /// Falso se l'utente annulla. È `async` perché la finestra Salva bloccherebbe il thread principale.
 #[tauri::command]
 async fn export_data(window: WebviewWindow, text: String) -> Result<bool, String> {
-    let dialog = window.dialog().file().set_parent(&window).set_file_name("learnpoker.json");
+    let dialog = window.dialog().file().set_parent(&window).set_file_name("fold-school.json");
     let Some(chosen) = dialog.blocking_save_file() else { return Ok(false) };
     let path = chosen.into_path().map_err(|error| error.to_string())?;
     fs::write(&path, text).map_err(|error| format!("Non riesco a scrivere {} ({error}).", path.display()))?;
@@ -62,13 +62,13 @@ const QUIT: &str = "esci";
 
 /// Il menu predefinito uscirebbe senza avvisare la pagina, che può avere ancora qualcosa da salvare.
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let quit = MenuItem::with_id(app, QUIT, "Esci da LearnPoker", true, Some("CmdOrCtrl+Q"))?;
+    let quit = MenuItem::with_id(app, QUIT, "Esci da Fold School", true, Some("CmdOrCtrl+Q"))?;
     MenuBuilder::new(app)
         .item(
-            &SubmenuBuilder::new(app, "LearnPoker")
-                .about_with_text("Informazioni su LearnPoker", Some(AboutMetadata::default()))
+            &SubmenuBuilder::new(app, "Fold School")
+                .about_with_text("Informazioni su Fold School", Some(AboutMetadata::default()))
                 .separator()
-                .hide_with_text("Nascondi LearnPoker")
+                .hide_with_text("Nascondi Fold School")
                 .hide_others_with_text("Nascondi altre")
                 .show_all_with_text("Mostra tutte")
                 .separator()
@@ -109,5 +109,5 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![open_data, read_file, write_file, set_aside, export_data])
         .run(tauri::generate_context!())
-        .expect("LearnPoker non parte");
+        .expect("Fold School non parte");
 }

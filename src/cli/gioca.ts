@@ -46,7 +46,7 @@ async function askHero(state: HandState): Promise<HandState | null> {
   }
 }
 
-console.log(`LearnPoker, prova del motore. Bui 1/2, seed "${seed}".\n${HELP}`)
+console.log(`Fold School, prova del motore. Bui 1/2, seed "${seed}".\n${HELP}`)
 const rng = createRng(`${seed}/bot`)
 let players = Array.from({ length: seatCount }, (_, i) => ({ id: i === HERO ? 'Tu' : `Bot${i}`, stack: BUY_IN }))
 

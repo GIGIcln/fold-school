@@ -43,7 +43,7 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
             <button type="button" onClick={table.leave}>Riprova</button>{' '}
             <button type="button" className="quiet" onClick={table.drop}>Alzati lo stesso</button></p>
         ) : table.unsaved > 0 && <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano non è stata salvata' : `${table.unsaved} mani non sono state salvate`}. Controlla lo spazio sul disco: riprovo alla fine della prossima mano.</p>}
-        {table.refused && <p className="notice" role="alert">Una mano non è stata accettata per un errore di LearnPoker e non comparirà in Revisione.</p>}
+        {table.refused && <p className="notice" role="alert">Una mano non è stata accettata per un errore di Fold School e non comparirà in Revisione.</p>}
         {table.error && <p className="notice" role="alert">{table.error}</p>}
         <Controls key={view.log.length} table={table} view={view} />
       </section>
@@ -77,7 +77,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
           ))}
         </div>
       </fieldset>
-      {table.error && <p className="notice" role="alert">Il tavolo non si apre. Riprova; se succede ancora, chiudi e riapri LearnPoker.</p>}
+      {table.error && <p className="notice" role="alert">Il tavolo non si apre. Riprova; se succede ancora, chiudi e riapri Fold School.</p>}
       <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed)}>Siediti al tavolo</button>
     </div>
   )

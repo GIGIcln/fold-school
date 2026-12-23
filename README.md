@@ -1,6 +1,6 @@
-# LearnPoker
+# Fold School
 
-App per Mac che insegna il Texas Hold'em No-Limit da zero. Funziona offline, solo con fiches finte.
+App per Mac, in italiano, che insegna il Texas Hold'em No-Limit da zero. Funziona offline, solo con fiches finte.
 
 Per ora ci sono le lezioni "Basi" e "La mano", il glossario, il ripasso degli errori e un tavolo cash da 2 a 9 posti contro bot semplici. Coach, statistiche e altre lezioni arriveranno.
 
@@ -8,9 +8,9 @@ Per ora ci sono le lezioni "Basi" e "La mano", il glossario, il ripasso degli er
 
 Serve un Mac con Apple Silicon e macOS 15 o successivo. È provata solo su macOS 27.3.
 
-1. Scarica il file `.dmg` dall'[ultima versione](https://github.com/GIGIcln/learnpoker/releases/latest).
-2. Aprilo e trascina LearnPoker su "Applications".
-3. Apri LearnPoker da Applicazioni. La prima volta macOS la blocca, perché l'app non è registrata presso Apple. Chiudi l'avviso senza spostarla nel Cestino.
+1. Scarica il file `.dmg` dall'[ultima versione](https://github.com/GIGIcln/fold-school/releases/latest).
+2. Aprilo e trascina Fold School su "Applications".
+3. Apri Fold School da Applicazioni. La prima volta macOS la blocca, perché l'app non è registrata presso Apple. Chiudi l'avviso senza spostarla nel Cestino.
 4. Vai in Impostazioni di Sistema → "Privacy e sicurezza", scorri in fondo e premi "Apri comunque".
 5. Conferma con la password del Mac.
 
@@ -18,12 +18,12 @@ Dalla volta dopo si apre normalmente.
 
 ## Dati
 
-Progressi e mani giocate stanno in `~/Library/Application Support/LearnPoker/`, nei file `progressi.json` e `mani.json`. Dalla pagina Progressi si esportano in un file solo. Cancellare l'app non cancella questa cartella.
+Progressi e mani giocate stanno in `~/Library/Application Support/Fold School/`, nei file `progressi.json` e `mani.json`. Dalla pagina Progressi si esportano in un file solo. Cancellare l'app non cancella questa cartella.
 
 Per usare un'altra cartella, apri l'app dal terminale:
 
 ```bash
-open --env LEARNPOKER_DATI=/percorso/cartella /Applications/LearnPoker.app
+open --env FOLDSCHOOL_DATI=/percorso/cartella "/Applications/Fold School.app"
 ```
 
 ## Tastiera al tavolo
@@ -35,8 +35,8 @@ open --env LEARNPOKER_DATI=/percorso/cartella /Applications/LearnPoker.app
 Servono Node 24 o successivo, [Rust](https://www.rust-lang.org/tools/install) e gli strumenti da riga di comando di Xcode (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/GIGIcln/learnpoker.git
-cd learnpoker
+git clone https://github.com/GIGIcln/fold-school.git
+cd fold-school
 npm ci
 npm run app:build
 ```
@@ -56,7 +56,7 @@ Il codice: `src/engine` regole, `src/table` tavolo, `src/course` lezioni, `src/d
 - Piani: [F1](docs/plans/2026-12-23-f1-motore.md), [F2](docs/plans/2026-12-23-f2-lezioni-e-tavolo.md), [app Mac](docs/plans/2026-12-23-app-mac-tauri.md)
 - Fonti di regole e probabilità: [docs/fonti.md](docs/fonti.md)
 
-Errori e proposte: apri una [segnalazione](https://github.com/GIGIcln/learnpoker/issues).
+Errori e proposte: apri una [segnalazione](https://github.com/GIGIcln/fold-school/issues).
 
 ## Licenza
 

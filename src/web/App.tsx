@@ -62,7 +62,7 @@ export function App() {
     <OpenGlossary value={openGlossary}>
       <div className={`app${glossary ? ' with-glossary' : ''}`}>
         <nav className="sections" aria-label="Sezioni">
-          <p className="logo">LearnPoker</p>
+          <p className="logo">Fold School</p>
           <ul>
             {SECTIONS.map(([id, label]) => (
               <li key={id}>
@@ -86,7 +86,7 @@ export function App() {
                 <button type="button" onClick={() => { setStuck(false); void getCurrentWindow().close() }}>Riprova a uscire</button>{' '}
                 <button type="button" className="quiet" onClick={() => void getCurrentWindow().destroy()}>Esci lo stesso</button></p>
             )}
-            {refused && <p className="notice" role="alert">Una risposta non è stata salvata per un errore di LearnPoker. Quelle dopo si salvano normalmente.</p>}
+            {refused && <p className="notice" role="alert">Una risposta non è stata salvata per un errore di Fold School. Quelle dopo si salvano normalmente.</p>}
           </div>
           {reply?.notices.map((notice) => <p key={notice} className="notice" role="alert">{notice}</p>)}
           {page()}

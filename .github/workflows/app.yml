@@ -44,6 +44,6 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./src-tauri/tauri.conf.json').version")"
       - run: npm ci
       - run: npm run app:build
-      - run: gh release create "$GITHUB_REF_NAME" src-tauri/target/release/bundle/dmg/*.dmg --draft --verify-tag --title "LearnPoker $GITHUB_REF_NAME" --notes "Per installarla segui il README."
+      - run: gh release create "$GITHUB_REF_NAME" src-tauri/target/release/bundle/dmg/*.dmg --draft --verify-tag --title "Fold School $GITHUB_REF_NAME" --notes "Per installarla segui il README."
         env:
           GH_TOKEN: ${{ github.token }}
