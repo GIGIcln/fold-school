@@ -32,7 +32,6 @@ export function App() {
   const [section, lessonId] = hash.split('/')
   const lesson = LESSONS.find(({ id }) => id === lessonId)
 
-  // Il ripasso cambia da un giorno all'altro, anche a pagina aperta.
   useEffect(() => { if (section === 'allenamento') refresh() }, [section])
 
   function page() {
@@ -64,11 +63,13 @@ export function App() {
           <button type="button" className="quiet" aria-expanded={glossary !== null} onClick={() => (glossary ? closeGlossary() : openGlossary())}>Glossario</button>
         </nav>
         <main>
-          {offline && (
-            <p className="notice" role="alert">LearnPoker non risponde, quindi non sto salvando. Riavvialo dal terminale con <code>npm start</code>, poi riprova.{' '}
-              <button type="button" onClick={refresh}>Riprova</button></p>
-          )}
-          {refused && <p className="notice" role="alert">L’ultima risposta non è stata salvata: LearnPoker è stato aggiornato mentre questa pagina era aperta. Ricarica la pagina.</p>}
+          <div className="notices">
+            {offline && (
+              <p className="notice" role="alert">LearnPoker non risponde, quindi non sto salvando. Riavvialo dal terminale con <code>npm start</code>, poi riprova.{' '}
+                <button type="button" onClick={refresh}>Riprova</button></p>
+            )}
+            {refused && <p className="notice" role="alert">Una risposta non è stata salvata: LearnPoker è stato aggiornato mentre questa pagina era aperta. Ricarica la pagina.</p>}
+          </div>
           {reply?.notices.map((notice) => <p key={notice} className="notice" role="alert">{notice}</p>)}
           {page()}
         </main>

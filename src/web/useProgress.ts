@@ -13,10 +13,12 @@ export function useProgress() {
   const running = useRef(false)
 
   async function call(update?: Update): Promise<ProgressReply> {
-    const response = await fetch('/api/progress', update && {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(update),
+    const response = await fetch('/api/progress', {
+      signal: AbortSignal.timeout(5000),
+      ...(update && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(update) }),
     })
-    if (response.status >= 400 && response.status < 500) throw new Refused()
+    // Solo 400: un altro programma sulla stessa porta risponderebbe 404 e la risposta andrebbe persa.
+    if (response.status === 400) throw new Refused()
     if (!response.ok) throw new Error(`Risposta ${response.status}`)
     return response.json()
   }
@@ -45,8 +47,13 @@ export function useProgress() {
   const refresh = () => void flush()
   useEffect(() => {
     refresh()
+    // Il ripasso cambia da un giorno all'altro, anche a pagina aperta.
+    const timer = setInterval(refresh, 60_000)
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
   }, [])
 
   const save = (update: Update) => {
