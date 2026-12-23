@@ -61,3 +61,13 @@ test('senza puntate al river mostra per primo chi è a sinistra del bottone', ()
   const base = setup({ stacks: [5000, 5000], button: 0, holes: ['As Ad', 'Kh Qd'], board: DRY })
   assert.deepEqual(play(base, 'c k k k k k k k').result!.shown, [1, 0])
 })
+
+test('se al river tutti fanno check, chi aveva puntato prima non mostra per primo', () => {
+  const base = setup({ stacks: [5000, 5000], button: 0, holes: ['As Ad', 'Kh Qd'], board: DRY })
+  assert.deepEqual(play(base, 'c k k k k b200 c k k').result!.shown, [1, 0])
+})
+
+test('chi divide il piatto mostra sempre', () => {
+  const base = setup({ stacks: [5000, 5000], button: 0, holes: ['As Kd', 'Ad Kc'], board: DRY })
+  assert.deepEqual(play(base, 'c k k k k k k k').result!.shown, [1, 0])
+})

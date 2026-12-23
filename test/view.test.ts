@@ -29,6 +29,13 @@ test('le azioni legali compaiono solo nel mio turno', () => {
 test('a fine mano si vedono solo le carte mostrate', () => {
   const folded = viewFor(play(a, 'r300 c f k b300 f'), 2)
   assert.deepEqual(folded.seats.map((s) => s.hole === null), [true, true, false])
+  const oneFolded = viewFor(play(a, 'c f k k k k k k k'), 0)
+  assert.equal(oneFolded.seats[1].hole, null)
   const shown = viewFor(play(a, 'r5000 c f'), 2)
   assert.deepEqual(shown.seats.map((s) => s.hole === null), [false, false, false])
+})
+
+test('il piatto comprende le puntate della street in corso', () => {
+  assert.equal(viewFor(a, 0).pot, 150)
+  assert.equal(viewFor(play(a, 'r300 c c b500'), 0).pot, 1400)
 })
