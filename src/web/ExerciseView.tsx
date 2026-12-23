@@ -40,18 +40,18 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
 
   useEffect(() => { if (done) nextButton.current?.focus() }, [done])
   useEffect(() => {
-    if (exercise.kind !== 'choice' || done) return
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' && event.repeat) return event.preventDefault() // tenuto premuto, salterebbe la spiegazione
+      if (done || event.target instanceof HTMLInputElement || !(event.target instanceof HTMLElement)) return
       const index = Number(event.key) - 1
-      if (event.target instanceof HTMLInputElement) return
-      if (index >= 0 && index < exercise.options.length) {
+      if (exercise.kind === 'choice' && index >= 0 && index < exercise.options.length) {
         setPicked(index)
         // Se il fuoco restasse su un'altra opzione cliccata prima, Invio la risceglierebbe.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-      } else if (event.key === 'Enter' && !event.repeat) {
-        // Su un pulsante Invio lo preme, tranne sull'opzione già scelta: lì conferma.
-        const button = event.target instanceof HTMLButtonElement ? event.target : null
-        if (answer === null || (button && button.getAttribute('aria-pressed') !== 'true')) return
+      } else if (event.key === 'Enter') {
+        // Conferma dalla pagina o da una voce già scelta. Su link e altri pulsanti Invio fa il suo.
+        const chosen = event.target.closest('.exercise') && event.target.getAttribute('aria-pressed') === 'true'
+        if (event.target !== document.body && !chosen) return
         event.preventDefault() // altrimenti lo stesso Invio preme anche "Avanti", che prende il fuoco
         check()
       }
