@@ -156,10 +156,13 @@ test('alzandosi dice quante mani finite non riesce a salvare, e si può riprovar
 })
 
 test('alzandosi a metà mano, con le carte ancora in gioco, non resta in attesa', async () => {
-  const { table, saved } = harness(6, 'salto')
+  const { table, saved, waits } = harness(6, 'salto')
   await table.next()
   assert.equal(await table.close(), 0)
   assert.equal(saved.length, 0)
+  waits.length = 0
+  await table.act({ type: 'fold' })
+  assert.ok(waits.length > 0 && !waits.includes(0), 'se resto e continuo, tornano le pause')
 })
 
 test('una mano rifiutata non blocca il salvataggio delle altre', async () => {

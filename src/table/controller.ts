@@ -94,6 +94,7 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
     }),
     act: (action: Action) => exclusive(async () => {
       if (session.hand?.toAct !== HERO) return
+      skip = false
       await move(action)
       await playBots()
     }),
