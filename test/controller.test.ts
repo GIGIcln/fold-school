@@ -5,7 +5,7 @@ import type { PlayerView } from '../src/engine/view.ts'
 import { createTable, type TableUpdate } from '../src/table/controller.ts'
 import { replay, type HandRecord } from '../src/table/session.ts'
 
-function harness(seats: number, seed = 'tavolo', save: (r: HandRecord) => Promise<void> = async () => {}) {
+function harness(seats: number, seed = 'tavolo', save: (r: HandRecord) => Promise<void | false> = async () => {}) {
   const updates: TableUpdate[] = []
   const saved: HandRecord[] = []
   const waits: number[] = []
@@ -14,7 +14,11 @@ function harness(seats: number, seed = 'tavolo', save: (r: HandRecord) => Promis
     seed, seats, speed: 'normale',
     emit: (update) => updates.push(structuredClone(update)),
     wait: async (ms) => { waits.push(ms) },
-    save: async (r) => { await save(r); saved.push(r) },
+    save: async (r) => {
+      if (await save(r) === false) return false
+      saved.push(r)
+      return true
+    },
     newId: () => `m${ids++}`,
     now: () => '2026-12-23T10:00:00.000Z',
   })
@@ -165,12 +169,26 @@ test('alzandosi a metà mano, con le carte ancora in gioco, non resta in attesa'
   assert.ok(waits.length > 0 && !waits.includes(0), 'se resto e continuo, tornano le pause')
 })
 
-test('una mano rifiutata non blocca il salvataggio delle altre', async () => {
-  const { table, updates, saved, view } = harness(2, 'disco', async (r) => { if (r.id === 'm0') throw new Error('rifiutata') })
+test('una mano rifiutata si segnala, non si ritenta e non blocca le altre', async () => {
+  const { table, updates, saved, view } = harness(2, 'disco', async (r) => (r.id === 'm0' ? false : undefined))
   for (let i = 0; i < 2; i++) {
     await table.next()
     while (!view().result) await table.act(view().legal!.canCheck ? { type: 'check' } : { type: 'fold' })
   }
   assert.deepEqual(saved.map((r) => r.id), ['m1'])
-  assert.deepEqual(updates.at(-1), { type: 'unsaved', count: 1 })
+  assert.equal(updates.filter((u) => u.type === 'refused').length, 1)
+  assert.ok(!updates.some((u) => u.type === 'unsaved'))
+  assert.equal(await table.close(), 0)
+})
+
+test('con il server fermo si fa un solo tentativo, non uno per ogni mano in attesa', async () => {
+  let attempts = 0
+  const { table, view } = harness(2, 'disco', async () => { attempts++; throw new Error('server fermo') })
+  for (let i = 0; i < 3; i++) {
+    await table.next()
+    while (!view().result) await table.act(view().legal!.canCheck ? { type: 'check' } : { type: 'fold' })
+  }
+  attempts = 0
+  assert.equal(await table.close(), 3)
+  assert.equal(attempts, 1)
 })

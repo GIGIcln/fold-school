@@ -14,6 +14,7 @@ export function useTable() {
   const worker = useRef<Worker | null>(null)
   const [state, setState] = useState<TableState | null>(null)
   const [unsaved, setUnsaved] = useState(0)
+  const [refused, setRefused] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** Vero dopo una mia mossa, finché il tavolo non risponde: evita i doppi clic. */
   const [waiting, setWaiting] = useState(false)
@@ -21,14 +22,22 @@ export function useTable() {
   /** Sto chiudendo la sessione: 'bloccato' se restano mani finite che non riesco a salvare. */
   const [leaving, setLeaving] = useState<'no' | 'attesa' | 'bloccato'>('no')
 
+  /** Se intanto continuo a giocare, la chiusura che arriva in ritardo non vale più. */
+  const closing = useRef(false)
+  const stopLeaving = () => {
+    closing.current = false
+    setLeaving('no')
+  }
+
   const drop = () => {
     worker.current?.terminate()
     worker.current = null
     setState(null)
     setWaiting(false)
     setUnsaved(0)
+    setRefused(false)
     setError(null)
-    setLeaving('no')
+    stopLeaving()
   }
   useEffect(() => drop, [])
 
@@ -36,12 +45,13 @@ export function useTable() {
   const request = (command: TableCommand) => {
     setWaiting(true)
     setError(null)
-    setLeaving('no')
+    stopLeaving()
     send(command)
   }
 
   const leave = () => {
     if (!worker.current) return drop()
+    closing.current = true
     setLeaving('attesa')
     send({ type: 'close' })
   }
@@ -50,7 +60,11 @@ export function useTable() {
     drop()
     worker.current = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
     worker.current.onmessage = ({ data }: MessageEvent<TableReply>) => {
-      if (data.type === 'closed') return data.unsaved ? setLeaving('bloccato') : drop()
+      if (data.type === 'closed') {
+        if (!closing.current) return
+        return data.unsaved ? setLeaving('bloccato') : drop()
+      }
+      if (data.type === 'refused') return setRefused(true)
       if (data.type === 'unsaved') return setUnsaved(data.count)
       setWaiting(false)
       if (data.type === 'error') setError(data.message)
@@ -59,12 +73,13 @@ export function useTable() {
     worker.current.onerror = () => {
       worker.current?.terminate()
       worker.current = null
+      stopLeaving()
       setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')
     }
     request({ type: 'start', seats, speed })
   }
 
-  return { state, unsaved, error, waiting, leaving, sit, leave, drop, send, request }
+  return { state, unsaved, refused, error, waiting, leaving, sit, leave, drop, send, request }
 }
 
 export type Table = ReturnType<typeof useTable>

@@ -35,7 +35,7 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
               table.send({ type: 'speed', speed })
             }}>{SPEEDS.map((speed) => <option key={speed}>{speed}</option>)}</select>
           </label>
-          <button type="button" className="quiet" disabled={table.leaving === 'attesa'} onClick={table.leave}>Alzati dal tavolo</button>
+          <button type="button" className="quiet" disabled={table.leaving === 'attesa'} onClick={table.leave}>{table.leaving === 'attesa' ? 'Salvo…' : 'Alzati dal tavolo'}</button>
         </header>
         <Felt view={view} positions live />
         {table.leaving === 'bloccato' ? (
@@ -43,6 +43,7 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
             <button type="button" onClick={table.leave}>Riprova</button>{' '}
             <button type="button" className="quiet" onClick={table.drop}>Alzati lo stesso</button></p>
         ) : table.unsaved > 0 && <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano non è stata salvata' : `${table.unsaved} mani non sono state salvate`}. Controlla che LearnPoker sia ancora avviato nel terminale: riprovo alla fine della prossima mano.</p>}
+        {table.refused && <p className="notice" role="alert">Una mano non è stata accettata e non comparirà in Revisione: LearnPoker è stato aggiornato mentre questa pagina era aperta. Ricarica la pagina.</p>}
         {table.error && <p className="notice" role="alert">{table.error}</p>}
         <Controls key={view.log.length} table={table} view={view} />
       </section>

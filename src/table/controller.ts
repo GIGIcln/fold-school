@@ -12,6 +12,7 @@ const PAUSE: Record<Speed, number> = { lenta: 1800, normale: 900, veloce: 300 }
 export type TableUpdate =
   | { type: 'view'; view: PlayerView; handNumber: number; sessionNet: number }
   | { type: 'unsaved'; count: number }
+  | { type: 'refused' }
   | { type: 'error'; message: string }
 
 export interface TableOptions {
@@ -20,7 +21,8 @@ export interface TableOptions {
   speed: Speed
   emit(update: TableUpdate): void
   wait(ms: number): Promise<void>
-  save(record: HandRecord): Promise<void>
+  /** Falso se la mano è rifiutata e riprovare non serve; un errore se conviene riprovare. */
+  save(record: HandRecord): Promise<boolean>
   newId(): string
   now(): string
 }
@@ -69,7 +71,12 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
   async function store(hands: HandRecord[]) {
     const wasLate = unsaved.length > 0
     const failed: HandRecord[] = []
-    for (const hand of hands) await save(hand).catch(() => failed.push(hand))
+    for (const hand of hands) {
+      // Dopo il primo errore le altre non si tentano: con il server fermo ogni tentativo può durare secondi.
+      const accepted = failed.length ? null : await save(hand).catch(() => null)
+      if (accepted === null) failed.push(hand)
+      else if (!accepted) emit({ type: 'refused' })
+    }
     unsaved = failed
     if (wasLate || failed.length) emit({ type: 'unsaved', count: failed.length })
   }
