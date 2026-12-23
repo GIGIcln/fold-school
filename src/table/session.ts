@@ -1,0 +1,91 @@
+import type { Card } from '../engine/cards.ts'
+import { applyAction, createHand, type Action, type HandState } from '../engine/hand.ts'
+import { createRng, shuffledDeck } from '../engine/rng.ts'
+
+export const HERO = 0
+export const BUY_IN = 200
+export const BLINDS = { smallBlind: 1, bigBlind: 2 }
+const BOT_NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gina', 'Ugo']
+
+/** Una sessione cash: quello che resta tra una mano e l'altra e la mano in corso. */
+export interface Session {
+  seed: string
+  players: { id: string; stack: number }[]
+  /** Bottone della prossima mano. */
+  nextButton: number
+  handNumber: number
+  /** Quante volte ho comprato fiches, compresa la prima. */
+  buyIns: number
+  hand: HandState | null
+  actions: Action[]
+}
+
+/** Tutto quello che serve per rigiocare una mano identica. */
+export interface HandRecord {
+  id: string
+  at: string
+  players: { id: string; stack: number }[]
+  button: number
+  smallBlind: number
+  bigBlind: number
+  deck: Card[]
+  actions: Action[]
+}
+
+export function createSession(seed: string, seats: number): Session {
+  if (!Number.isInteger(seats) || seats < 2 || seats > 9) throw new Error('Servono da 2 a 9 posti')
+  return {
+    seed,
+    players: ['Tu', ...BOT_NAMES.slice(0, seats - 1)].map((id) => ({ id, stack: BUY_IN })),
+    nextButton: createRng(`${seed}/bottone`).int(seats),
+    handNumber: 0,
+    buyIns: 1,
+    hand: null,
+    actions: [],
+  }
+}
+
+const inProgress = (session: Session) => session.hand !== null && session.hand.toAct !== null
+
+/** Distribuisce la mano successiva. I bot rimasti senza fiches ricomprano da soli. */
+export function nextHand(session: Session): Session {
+  if (inProgress(session)) throw new Error('La mano non è ancora finita')
+  if (session.players[HERO].stack === 0) throw new Error('Hai finito le fiches: ricompra per continuare')
+  const players = session.players.map((p) => ({ ...p, stack: p.stack || BUY_IN }))
+  const button = session.nextButton
+  const hand = createHand({ players, button, ...BLINDS, deck: shuffledDeck(`${session.seed}/${session.handNumber}`) })
+  return settle({
+    ...session, players, hand, actions: [], nextButton: (button + 1) % players.length, handNumber: session.handNumber + 1,
+  })
+}
+
+export function act(session: Session, action: Action): Session {
+  return settle({ ...session, hand: applyAction(session.hand!, action), actions: [...session.actions, action] })
+}
+
+export function rebuy(session: Session): Session {
+  if (inProgress(session) || session.players[HERO].stack > 0) throw new Error('Puoi ricomprare solo quando hai finito le fiches')
+  return {
+    ...session,
+    buyIns: session.buyIns + 1,
+    players: session.players.map((p, seat) => (seat === HERO ? { ...p, stack: BUY_IN } : p)),
+  }
+}
+
+/** A mano finita riporta gli stack ai giocatori. */
+function settle(session: Session): Session {
+  if (inProgress(session)) return session
+  return { ...session, players: session.hand!.seats.map(({ id, stack }) => ({ id, stack })) }
+}
+
+export function record(session: Session, id: string, at: string): HandRecord {
+  if (!session.hand?.result) throw new Error('La mano non è ancora finita')
+  return { id, at, ...session.hand.config, actions: session.actions }
+}
+
+/** Rigioca una mano registrata; errore se non è valida o non arriva alla fine. */
+export function replay({ players, button, smallBlind, bigBlind, deck, actions }: HandRecord): HandState {
+  const hand = actions.reduce(applyAction, createHand({ players, button, smallBlind, bigBlind, deck }))
+  if (!hand.result) throw new Error('La mano registrata non è completa')
+  return hand
+}

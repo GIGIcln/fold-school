@@ -1,0 +1,107 @@
+import { simpleBot } from '../bots/simple.ts'
+import type { Action } from '../engine/hand.ts'
+import { createRng } from '../engine/rng.ts'
+import { viewFor, type PlayerView } from '../engine/view.ts'
+import { revealSteps } from './reveal.ts'
+import { act, BUY_IN, createSession, HERO, nextHand, rebuy, record, type HandRecord, type Session } from './session.ts'
+
+export type Speed = 'lenta' | 'normale' | 'veloce'
+const PAUSE: Record<Speed, number> = { lenta: 1800, normale: 900, veloce: 300 }
+
+/** Quello che il tavolo manda all'interfaccia. Il mazzo e le carte coperte altrui non ci sono mai. */
+export type TableUpdate =
+  | { type: 'view'; view: PlayerView; handNumber: number; sessionNet: number }
+  | { type: 'unsaved'; count: number }
+  | { type: 'error'; message: string }
+
+export interface TableOptions {
+  seed: string
+  seats: number
+  speed: Speed
+  emit(update: TableUpdate): void
+  wait(ms: number): Promise<void>
+  save(record: HandRecord): Promise<void>
+  newId(): string
+  now(): string
+}
+
+/** Conduce la sessione: fa giocare i bot con le pause, si ferma quando tocca a me, salva le mani finite. */
+export function createTable({ seed, seats, speed, emit, wait, save, newId, now }: TableOptions) {
+  let session = createSession(seed, seats)
+  const rng = createRng(`${seed}/bot`)
+  let busy = false
+  let skip = false
+  const unsaved: HandRecord[] = []
+
+  const view = () => viewFor(session.hand!, HERO)
+  const pause = () => wait(skip ? 0 : PAUSE[speed])
+  const show = (shown: PlayerView) => emit({
+    type: 'view', view: shown, handNumber: session.handNumber,
+    sessionNet: shown.seats[HERO].stack - session.buyIns * BUY_IN,
+  })
+
+  async function move(action: Action) {
+    const before = view()
+    session = act(session, action)
+    const steps = revealSteps(before, view())
+    for (const [i, step] of steps.entries()) {
+      if (i > 0) await pause()
+      show(step)
+    }
+  }
+
+  async function playBots() {
+    while (session.hand!.toAct !== null && session.hand!.toAct !== HERO) {
+      await pause()
+      await move(simpleBot(viewFor(session.hand!, session.hand!.toAct), rng))
+    }
+    if (session.hand!.result) await store(session)
+  }
+
+  async function store(finished: Session) {
+    unsaved.push(record(finished, newId(), now()))
+    const wasLate = unsaved.length > 1
+    try {
+      while (unsaved.length) {
+        await save(unsaved[0])
+        unsaved.shift()
+      }
+      if (wasLate) emit({ type: 'unsaved', count: 0 })
+    } catch {
+      emit({ type: 'unsaved', count: unsaved.length })
+    }
+  }
+
+  /** Un comando alla volta: quelli arrivati nel frattempo si ignorano. */
+  async function exclusive(command: () => Promise<void>) {
+    if (busy) return
+    busy = true
+    try {
+      await command()
+    } catch (error) {
+      emit({ type: 'error', message: (error as Error).message })
+    } finally {
+      busy = false
+    }
+  }
+
+  return {
+    next: () => exclusive(async () => {
+      session = nextHand(session)
+      skip = false
+      show(view())
+      await playBots()
+    }),
+    act: (action: Action) => exclusive(async () => {
+      if (session.hand?.toAct !== HERO) return
+      await move(action)
+      await playBots()
+    }),
+    rebuy: () => exclusive(async () => {
+      session = rebuy(session)
+    }),
+    /** Salta le attese fino alla fine della mano. */
+    finish() { skip = true },
+    setSpeed(next: Speed) { speed = next },
+  }
+}

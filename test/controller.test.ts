@@ -1,0 +1,99 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import type { Action } from '../src/engine/hand.ts'
+import type { PlayerView } from '../src/engine/view.ts'
+import { createTable, type TableUpdate } from '../src/table/controller.ts'
+import { replay, type HandRecord } from '../src/table/session.ts'
+
+function harness(seats: number, seed = 'tavolo', save: (r: HandRecord) => Promise<void> = async () => {}) {
+  const updates: TableUpdate[] = []
+  const saved: HandRecord[] = []
+  const waits: number[] = []
+  let ids = 0
+  const table = createTable({
+    seed, seats, speed: 'normale',
+    emit: (update) => updates.push(structuredClone(update)),
+    wait: async (ms) => { waits.push(ms) },
+    save: async (r) => { await save(r); saved.push(r) },
+    newId: () => `m${ids++}`,
+    now: () => '2026-12-23T10:00:00.000Z',
+  })
+  const view = () => updates.filter((u) => u.type === 'view').at(-1)!.view
+  return { table, updates, saved, waits, view }
+}
+
+const passive = (view: PlayerView): Action => (view.legal!.canCheck ? { type: 'check' } : { type: 'call' })
+
+test('gioca più mani a 2, 6 e 9 posti e salva ogni mano una volta sola', async () => {
+  for (const seats of [2, 6, 9]) {
+    const { table, saved, view } = harness(seats)
+    await table.next()
+    for (let hand = 0; hand < 10; hand++) {
+      while (!view().result) {
+        assert.equal(view().toAct, 0, 'si ferma solo quando tocca a me')
+        await table.act(passive(view()))
+      }
+      assert.equal(saved.length, hand + 1)
+      assert.deepEqual(replay(saved[hand]).result, view().result)
+      if (view().seats[0].stack === 0) await table.rebuy()
+      await table.next()
+    }
+    assert.equal(new Set(saved.map((r) => r.id)).size, 10)
+  }
+})
+
+test('nessun messaggio contiene carte altrui prima dello showdown', async () => {
+  const { table, updates, view } = harness(6, 'segreto')
+  await table.next()
+  while (!view().result) await table.act(passive(view()))
+  for (const update of updates) {
+    if (update.type !== 'view') continue
+    const { seats, result } = update.view
+    seats.forEach((s, seat) => assert.ok(seat === 0 || s.hole === null || result?.shown.includes(seat)))
+    assert.ok(!('deck' in update.view) && !JSON.stringify(update).includes('deck'))
+  }
+})
+
+test('dopo il mio fold posso saltare le attese', async () => {
+  const { table, waits, view } = harness(6, 'salto')
+  await table.next()
+  assert.ok(!view().result && view().legal && !view().legal!.canCheck)
+  const before = waits.length
+  const playing = table.act({ type: 'fold' })
+  table.finish()
+  await playing
+  assert.ok(view().result)
+  assert.deepEqual(new Set(waits.slice(before)), new Set([0]))
+  await table.next()
+  assert.ok(waits.slice(-1)[0] !== 0 || view().toAct === 0, 'la mano dopo torna al ritmo scelto')
+})
+
+test('un doppio clic non fa due mosse e una mossa illegale non rompe la mano', async () => {
+  const { table, updates, view } = harness(2, 'doppio')
+  await table.next()
+  while (view().toAct !== 0) await table.next()
+  await table.act({ type: 'raise', to: 999_999 })
+  assert.equal(updates.at(-1)!.type, 'error')
+  assert.equal(view().toAct, 0)
+  const own = () => view().log.filter((e) => e.type === 'action' && e.seat === 0).length
+  const count = own()
+  const action = passive(view())
+  await Promise.all([table.act(action), table.act(action)])
+  assert.equal(own(), count + 1)
+})
+
+test('se il salvataggio fallisce lo dice e riprova alla mano dopo', async () => {
+  let broken = true
+  const { table, updates, saved, view } = harness(2, 'disco', async () => { if (broken) throw new Error('server spento') })
+  const playHand = async () => {
+    await table.next()
+    while (!view().result) await table.act(view().legal!.canCheck ? { type: 'check' } : { type: 'fold' })
+  }
+  await playHand()
+  assert.deepEqual(updates.at(-1), { type: 'unsaved', count: 1 })
+  assert.ok(view().result, 'la mano resta visibile')
+  broken = false
+  await playHand()
+  assert.deepEqual(updates.at(-1), { type: 'unsaved', count: 0 })
+  assert.deepEqual(saved.map((r) => r.id), ['m0', 'm1'])
+})
