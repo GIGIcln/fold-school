@@ -1,4 +1,4 @@
-import type { Card } from './cards.ts'
+import { fullDeck, type Card } from './cards.ts'
 import { evaluate } from './evaluator.ts'
 import { buildPots, refundUncalled, splitPot, type Pot, type Share } from './pots.ts'
 
@@ -80,7 +80,7 @@ export function createHand(config: HandConfig): HandState {
   if (!Number.isInteger(smallBlind) || !Number.isInteger(bigBlind) || smallBlind < 1 || bigBlind < smallBlind) {
     throw new Error('Bui non validi')
   }
-  if (new Set(deck).size !== 52) throw new Error('Il mazzo deve avere 52 carte diverse')
+  if (deck.length !== 52 || !fullDeck().every((card) => deck.includes(card))) throw new Error('Il mazzo deve avere 52 carte diverse')
 
   const state: HandState = {
     config: structuredClone(config),

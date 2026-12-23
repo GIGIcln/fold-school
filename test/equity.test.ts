@@ -109,3 +109,8 @@ test('allCombos esclude le carte già viste', () => {
   assert.equal(allCombos([]).length, 1326)
   assert.equal(allCombos(parseCards('As Ad')).length, 1225)
 })
+
+test('una mano con due volte la stessa carta è un errore', () => {
+  const spot = { hero: combo('2c 2d'), opponents: [[[2, 2] as Combo]], board: [] as Card[] }
+  assert.throws(() => equity(spot, { rng: createRng('x') }))
+})
