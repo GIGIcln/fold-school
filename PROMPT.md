@@ -14,9 +14,10 @@ L'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro bot
 
 ## Stato di partenza
 
-- Ultimo commit di codice: `f00e6a9`. `npm run verifica`: 195 test su 195, tipi e build senza errori.
-- Provati nel browser, in gran parte con uno script che clicca i comandi veri: lezioni 1-2 complete, ripasso, 11 mani a 2, 6 e 9 posti, riavvio, server spento a metà. A occhio solo alcune schermate.
-- Non verificati: rilettura indipendente dei testi delle lezioni, ripasso su due giorni veri (solo nei test), Safari e altri browser, Node diverso dalla 26, regole cash dei casinò italiani.
+- Ultimo commit di codice: `f54146b`. 202 test su 202, tipi e build senza errori.
+- Provati nel browser, in gran parte con uno script che clicca i comandi veri: lezioni 1-2 complete, ripasso, 11 mani a 2, 6 e 9 posti, riavvio, server spento a metà.
+- Un revisore Claude indipendente ha riletto tutti i testi, visto a occhio i 16 passi e 12 domande su 35 e provato primo avvio, esportazione, uso offline e ripasso su due giorni (orologio spostato). Errori confermati corretti; restano rifiniture minori.
+- Non verificati: Safari e Firefox, Node 24 e 25, lettore di schermo, regole cash dei casinò italiani.
 - F2 va approvata dall'utente prima di partire.
 
 ## Decisioni già prese
@@ -40,7 +41,7 @@ L'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro bot
 - Ogni termine inglese ha il rimando al glossario alla prima comparsa (`course.test.ts`).
 - Con un side pot una sola percentuale non basta. `improvingOuts` dice cosa migliora, non cosa vince. Prezzo di un call: `callTerms`.
 - `mani.json` conserva mazzo e azioni: `replay` ricostruisce ogni decisione. Se cambi il motore, le mani vecchie devono restare rigiocabili.
-- Un esercizio rinominato lascia un id orfano nel ripasso dell'utente.
+- Un esercizio rinominato sparisce dal ripasso dell'utente (resta solo nel file): non cambiare gli id senza motivo.
 - Prova sempre con `LEARNPOKER_DATI` su una cartella a parte: i progressi veri sono dell'utente.
 
 ## Come lavorare
