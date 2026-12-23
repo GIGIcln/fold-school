@@ -172,7 +172,7 @@ export const LA_MANO: Lesson = {
           `**Bet:** almeno un big blind. Al nostro tavolo, ${BIG} fiches.`,
           '**Raise:** l’aumento deve essere almeno pari all’ultima puntata o all’ultimo aumento della stessa street.',
         ] },
-        { p: `Un esempio. Qualcuno punta 10: il raise minimo porta a 20. Se invece rilancia a 30, l’aumento è di 20, e il raise minimo successivo porta a ${minimum(reraise)}.` },
+        { p: `Un esempio. Bruno punta 10: il raise minimo porta a 20. Se Carla fa raise a 30, il suo aumento è di 20, e il raise minimo successivo porta a ${minimum(reraise)}.` },
         { p: 'Nell’app l’importo di un raise è sempre il **totale** della tua puntata in quella street, non l’aggiunta.' },
         { p: 'Se le tue fiches non arrivano al minimo, puoi comunque metterle tutte.' },
       ],

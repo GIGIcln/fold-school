@@ -40,7 +40,7 @@ L'ante si spiega nella lezione 2 ma al tavolo non c'è: era già rimandato a F4 
 
 | File | Interfaccia pubblica | Test |
 |---|---|---|
-| `src/table/session.ts` | `createSession`, `startHand`, `act`, `endHand`, `rebuy`, `record`, `replay` | `session.test.ts` |
+| `src/table/session.ts` | `createSession`, `nextHand`, `act`, `rebuy`, `record`, `replay` | `session.test.ts` |
 | `src/table/reveal.ts` | `revealSteps(before, after)`: viste intermedie tra due azioni | `reveal.test.ts` |
 | `src/table/controller.ts` | `createTable({ emit, wait, save, ... })`, messaggi `TableCommand` e `TableUpdate` | `controller.test.ts` |
 | `src/table/facts.ts` | `positionName`, `betSizes`, `moveFacts` | `facts.test.ts` |
@@ -48,8 +48,8 @@ L'ante si spiega nella lezione 2 ma al tavolo non c'è: era già rimandato a F4 
 | `src/course/exercises.ts` | tipi `Exercise`, `Answer`; `grade`, `solution`, `pickQuiz` | `exercises.test.ts` |
 | `src/course/basi.ts`, `la-mano.ts`, `glossary.ts`, `index.ts` | contenuti come dati | `course.test.ts` |
 | `src/server/progress.ts` | `emptyProgress`, `parseUpdate`, `applyUpdate`, `dueToday` | `progress.test.ts` |
-| `src/server/store.ts` | `openStore(dir)`: lettura, scrittura atomica, file illeggibili | `store.test.ts` |
-| `src/server/server.ts` | `createApp({ store, staticDir })` | `server.test.ts` |
+| `src/server/store.ts` | `openStore(dir, file, isValid, empty)`: lettura, scrittura atomica, file illeggibili | `store.test.ts` |
+| `src/server/server.ts` | `createApp({ dataDir, staticDir, known })`; tipi delle risposte in `replies.ts` | `server.test.ts` |
 | `scripts/avvia.mjs` | `npm start` | prova manuale |
 | `src/web/` | React: Corso, Tavolo, Allenamento, Revisione, Progressi, glossario; worker del tavolo | browser |
 
