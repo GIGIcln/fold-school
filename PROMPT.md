@@ -14,9 +14,9 @@ L'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro bot
 
 ## Stato di partenza
 
-- Ultimo commit di codice: `41ab0a7`. `npm run verifica`: 195 test su 195, tipi e build senza errori.
-- Provati nel browser: lezioni 1-2 complete, ripasso, 11 mani a 2, 6 e 9 posti, riavvio, server spento a metà.
-- Non verificati: ripasso su due giorni veri (solo nei test), Safari e altri browser, Node diverso dalla 26, regole cash dei casinò italiani.
+- Ultimo commit di codice: `f00e6a9`. `npm run verifica`: 195 test su 195, tipi e build senza errori.
+- Provati nel browser, in gran parte con uno script che clicca i comandi veri: lezioni 1-2 complete, ripasso, 11 mani a 2, 6 e 9 posti, riavvio, server spento a metà. A occhio solo alcune schermate.
+- Non verificati: rilettura indipendente dei testi delle lezioni, ripasso su due giorni veri (solo nei test), Safari e altri browser, Node diverso dalla 26, regole cash dei casinò italiani.
 - F2 va approvata dall'utente prima di partire.
 
 ## Decisioni già prese
