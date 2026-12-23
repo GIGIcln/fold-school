@@ -44,8 +44,11 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
     const onKey = (event: KeyboardEvent) => {
       const index = Number(event.key) - 1
       if (event.target instanceof HTMLInputElement) return
-      if (index >= 0 && index < exercise.options.length) setPicked(index)
-      else if (event.key === 'Enter' && !event.repeat) {
+      if (index >= 0 && index < exercise.options.length) {
+        setPicked(index)
+        // Se il fuoco restasse su un'altra opzione cliccata prima, Invio la risceglierebbe.
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      } else if (event.key === 'Enter' && !event.repeat) {
         // Su un pulsante Invio lo preme, tranne sull'opzione già scelta: lì conferma.
         const button = event.target instanceof HTMLButtonElement ? event.target : null
         if (answer === null || (button && button.getAttribute('aria-pressed') !== 'true')) return
