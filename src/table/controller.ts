@@ -36,10 +36,12 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
 
   const view = () => viewFor(session.hand!, HERO)
   const pause = () => wait(skip ? 0 : PAUSE[speed])
-  const show = (shown: PlayerView) => emit({
-    type: 'view', view: shown, handNumber: session.handNumber,
-    sessionNet: shown.seats[HERO].stack - session.buyIns * BUY_IN,
-  })
+  const show = (shown: PlayerView) => {
+    const { stack, total } = shown.seats[HERO]
+    // Le fiches nel piatto non sono perse finché la mano non è finita.
+    const mine = shown.result ? stack : stack + total
+    emit({ type: 'view', view: shown, handNumber: session.handNumber, sessionNet: mine - session.buyIns * BUY_IN })
+  }
 
   async function move(action: Action) {
     const before = view()

@@ -76,7 +76,7 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, disabled
       {!hideBets && view.seats.map((s, seat) => s.committed > 0 && !view.result && (
         <span key={`bet${seat}`} className={`bet${seat === view.seat ? ' mine' : ''}`} style={spot(seat, count, 0.5)}>{s.committed}</span>
       ))}
-      <span className="dealer" style={spot(view.button + count * 0.05, count, 0.62)} title="Dealer button" role="img" aria-label={`Bottone: ${view.seats[view.button].id}`}>D</span>
+      <span className="dealer" style={spot(view.button + count * 0.055, count, 0.6)} title="Dealer button" role="img" aria-label={`Bottone: ${view.seats[view.button].id}`}>D</span>
     </div>
   )
 }

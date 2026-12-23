@@ -123,3 +123,13 @@ test('si passa alla mano dopo anche mentre la precedente si sta ancora salvando'
   await next
   assert.deepEqual(saved.map((r) => r.id), ['m0', 'm1'])
 })
+
+test('il saldo della sessione non conta come perse le fiches ancora in gioco', async () => {
+  const { table, updates, view } = harness(2, 'saldo')
+  await table.next()
+  while (!view().result) await table.act(passive(view()))
+  const views = updates.filter((u) => u.type === 'view')
+  const last = views.at(-1)!
+  assert.ok(views.slice(0, -1).every((u) => u.sessionNet === 0), 'durante la prima mano il saldo è zero')
+  assert.equal(last.sessionNet, last.view.seats[0].stack - 200)
+})

@@ -11,6 +11,13 @@ Consultate il 23/12/2026.
 
 TDA è un regolamento per tornei. Le regole del cash nei casinò italiani vanno verificate in F3.
 
+## Nomi e convenzioni delle lezioni (F2)
+
+Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.
+
+- Posizioni al tavolo (UTG, LJ, HJ, CO, BTN): [Deuces Cracked](https://www.deucescracked.com/learn/positions), [PokerListings](https://www.pokerlistings.com/poker-guides/poker-positions). Le guide non concordano sulle sigle dei posti centrali, e la lezione lo dice.
+- Poker all'italiana, dove il colore batte il full e i semi spareggiano: [Sisal, Texas Hold'em e poker all'italiana](https://www.sisal.it/news/texas-holdem-e-poker-allitaliana-origini-e-differenze), [Pagat, Italian Poker](https://pagat.com/poker/variants/italian.html).
+
 ## Probabilità
 
 - [Wikipedia, Poker probability](https://en.wikipedia.org/wiki/Poker_probability): frequenze delle mani da 5 e 7 carte.
