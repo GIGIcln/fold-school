@@ -6,7 +6,7 @@ Costruisci in questa cartella un programma/gioco che mi porti da **zero assoluto
 
 ## Scelte già fatte
 
-- App web che gira in locale sul mio Mac, nel browser.
+- App per Mac con Tauri: finestra propria, tutto in locale, il più leggera possibile. Interfaccia web dentro l'app.
 - Interfaccia e spiegazioni in italiano. I termini del tavolo restano in inglese (fold, call, raise, flop, pot odds…), spiegati alla prima comparsa e raccolti in un glossario consultabile ovunque.
 - Due parti collegate: un **corso a livelli** con esercizi e un **tavolo di gioco contro bot** con coach.
 - Prima il **cash game**, poi un modulo **tornei**.
@@ -61,7 +61,7 @@ Prima di scegliere modello o API, leggi la skill `claude-api` e la documentazion
    - **F3** lezioni 3-8, coach a calcoli, bot con profili, statistiche;
    - **F4** tornei;
    - **F5** coach IA.
-3. A fine fase: dimmi cosa hai verificato e come, cosa no, come provarla, e aspetta il mio ok. Prova l'interfaccia nel browser, non solo con i test.
+3. A fine fase: dimmi cosa hai verificato e come, cosa no, come provarla, e aspetta il mio ok. Prova l'interfaccia nell'app vera, non solo con i test.
 4. Spiega il layout a parole; bozzetti solo se te li chiedo.
 
 ## Skill da usare
@@ -75,4 +75,4 @@ Prima di scegliere modello o API, leggi la skill `claude-api` e la documentazion
 
 ## Finito quando
 
-Partendo da zero riesco a completare il corso, giocare una sessione cash e un torneo contro i bot, capire ogni consiglio del coach e avviare l'app con un solo comando documentato nel README.
+Partendo da zero riesco a completare il corso, giocare una sessione cash e un torneo contro i bot, capire ogni consiglio del coach e installare e aprire l'app seguendo il README.
