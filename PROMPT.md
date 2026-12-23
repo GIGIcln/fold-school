@@ -14,10 +14,11 @@ L'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro bot
 
 ## Stato di partenza
 
-- Ultimo commit di codice: `22562de`. 202 test su 202, tipi e build senza errori.
+- Ultimo commit di codice: `27a7c93`. 202 test su 202, tipi e build senza errori.
 - Provati nel browser, in gran parte con uno script che clicca i comandi veri: lezioni 1-2 complete, ripasso, 11 mani a 2, 6 e 9 posti, riavvio, server spento a metà.
-- Un revisore Claude indipendente ha riletto tutti i testi, visto a occhio i 16 passi e 12 domande su 35 e provato primo avvio, esportazione, uso offline e ripasso su due giorni (orologio spostato). Errori confermati corretti; restano rifiniture minori.
-- Non verificati: Safari e Firefox, Node 24 e 25, lettore di schermo, regole cash dei casinò italiani.
+- Un revisore Claude indipendente ha riletto tutti i testi di `ea5da5f`, visto a occhio i 16 passi e 12 domande su 35 e provato primo avvio, esportazione, uso offline e ripasso su due giorni (orologio spostato). Errori confermati corretti.
+- Aperti, minori: una mano rifiutata dal server resta segnata come non salvata; ricaricare la pagina a metà mano o a metà verifica le fa ricominciare; dopo "Avanti" il fuoco torna in cima; una virgola può andare a capo dopo un termine del glossario; 9 posti non stanno in 375 px.
+- Non verificati: i testi cambiati dopo la revisione (`fc7c192..27a7c93`, riletti solo da chi li ha scritti), il cambio di giorno a pagina aperta dopo la correzione, Safari e Firefox, Node 24 e 25, lettore di schermo, regole cash dei casinò italiani.
 - F2 va approvata dall'utente prima di partire.
 
 ## Decisioni già prese
