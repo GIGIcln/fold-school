@@ -42,6 +42,8 @@ function parseHand(value: unknown): HandRecord | null {
 
 /** Progressi e mani dell'utente: controlla ciò che arriva, salva e prepara ciò che si mostra. */
 export async function openArchive(disk: Disk, known: Parameters<typeof parseUpdate>[1], now = () => new Date()): Promise<Archive> {
+  // Se uno dei due non si legge, l'altro non si tocca: al tentativo dopo si perderebbe l'avviso.
+  await Promise.all([disk.read('progressi.json'), disk.read('mani.json')])
   const progress = await openStore(disk, 'progressi.json', isProgress, emptyProgress())
   const hands = await openStore<HandRecord[]>(disk, 'mani.json', isHands, [])
   const notices = [progress, hands].flatMap(({ setAside }) => (setAside

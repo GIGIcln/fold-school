@@ -100,7 +100,7 @@ test('esporta progressi e mani in un testo solo', async () => {
   })
 })
 
-test('un esercizio che non esiste più non torna nel ripasso, ma resta nel file', async () => {
+test('un esercizio che non esiste più non torna nel ripasso, ma resta nel file e nell’esportazione', async () => {
   const disk = memoryDisk()
   await (await openArchive(disk, known)).update(wrong)
   const stored = JSON.parse(disk.files['progressi.json'])
@@ -109,10 +109,20 @@ test('un esercizio che non esiste più non torna nel ripasso, ma resta nel file'
   const { due, progress } = await archive.update({ type: 'settings', settings: { seats: 2, speed: 'veloce' } })
   assert.deepEqual([due, Object.keys(progress.review)], [['basi-kicker'], ['basi-kicker']])
   assert.ok('sparito' in JSON.parse(disk.files['progressi.json']).review)
+  assert.ok('sparito' in JSON.parse(archive.exportText()).progress.review)
 })
 
 test('avvisa se un file era illeggibile', async () => {
   const { notices } = (await openArchive(memoryDisk({ 'progressi.json': 'rotto' }), known)).progress()
   assert.equal(notices.length, 1)
   assert.match(notices[0], /progressi\.json\.illeggibile-\d+/)
+})
+
+test('se un file non si legge, quello rovinato si mette da parte solo al tentativo riuscito, con l’avviso', async () => {
+  const disk = memoryDisk({ 'progressi.json': 'rotto' })
+  const read = disk.read
+  disk.read = async (file) => { if (file === 'mani.json') throw new Error('disco'); return read(file) }
+  await assert.rejects(openArchive(disk, known), /disco/)
+  disk.read = read
+  assert.equal((await openArchive(disk, known)).progress().notices.length, 1)
 })

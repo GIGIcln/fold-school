@@ -43,3 +43,11 @@ test('se la scrittura fallisce il valore resta quello su disco', async () => {
   await store.update((list) => [...list, 2])
   assert.deepEqual([store.value, disk.files['dati.json']], [[1, 2], '[1,2]'])
 })
+
+test('se è la modifica a fallire, il valore resta quello di prima e la coda va avanti', async () => {
+  const disk = memoryDisk()
+  const store = await openStore(disk, 'dati.json', isList, [1])
+  await assert.rejects(store.update(() => { throw new Error('modifica') }), /modifica/)
+  assert.deepEqual(store.value, [1])
+  assert.deepEqual(await store.update((list) => [...list, 2]), [1, 2])
+})
