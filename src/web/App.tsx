@@ -40,12 +40,14 @@ export function App() {
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
     const listening = getCurrentWindow().onCloseRequested(async (event) => {
-      if (await allSaved([settle(), table.settle()], new Promise((done) => setTimeout(done, 5000)))) return
+      if (await allSaved([table.settle, settle], new Promise((done) => setTimeout(done, 5000)))) return
       event.preventDefault()
       setStuck(true)
     })
     return () => { void listening.then((stop) => stop()) }
   }, [])
+  // Salvato tutto dopo un nuovo tentativo: l'avviso non è più vero.
+  useEffect(() => { if (!problem && !table.unsaved) setStuck(false) }, [problem, table.unsaved])
 
   function page() {
     if (!reply) return problem ? null : <p>Carico i progressi…</p>

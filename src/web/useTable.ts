@@ -54,7 +54,8 @@ export function useTable() {
   const settling = useRef<((unsaved: number) => void) | null>(null)
   const settle = () => new Promise<number>((done) => {
     if (!worker.current) return done(0)
-    settling.current = done
+    const before = settling.current // due uscite di fila: una risposta sola vale per tutte
+    settling.current = (unsaved) => { before?.(unsaved); done(unsaved) }
     send({ type: 'close' })
   })
 
