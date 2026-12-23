@@ -20,7 +20,7 @@ const openBrowser = () => {
 if (Number(process.versions.node.split('.')[0]) < 24) stop(`Serve Node 24 o successivo. Questa è la versione ${process.versions.node}.`)
 process.chdir(root)
 
-const alive = await fetch(`${url}/api/ping`).then((r) => r.json(), () => null)
+const alive = await fetch(`${url}/api/ping`).then((r) => r.json()).catch(() => null)
 if (alive?.app === 'learnpoker') {
   console.log(`LearnPoker è già avviato: ${url}`)
   openBrowser()
@@ -32,7 +32,7 @@ const installed = at('node_modules', '.learnpoker-lock')
 if (!existsSync(installed) || readFileSync(installed, 'utf8') !== lock) {
   console.log('Installo i componenti (serve Internet solo questa volta)…')
   try {
-    execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { stdio: 'inherit' })
+    execFileSync('npm', ['ci', '--include=dev', '--no-audit', '--no-fund'], { stdio: 'inherit' })
   } catch {
     stop('Installazione non riuscita. Controlla la connessione e riprova con: npm start')
   }
