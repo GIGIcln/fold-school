@@ -15,7 +15,7 @@ function fiveKey(cards: Card[]): number[] {
   return [category, ...groups.map((g) => g[1])]
 }
 
-function compareKeys(a: number[], b: number[]): number {
+export function compareKeys(a: number[], b: number[]): number {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return Math.sign(a[i] - b[i])
   return 0
 }
@@ -26,6 +26,6 @@ function choose(cards: Card[], k: number): Card[][] {
   return [...choose(cards.slice(1), k - 1).map((rest) => [cards[0], ...rest]), ...choose(cards.slice(1), k)]
 }
 
-const bestKey = (cards: Card[]) => choose(cards, 5).map(fiveKey).reduce((a, b) => (compareKeys(a, b) >= 0 ? a : b))
+export const bestKey = (cards: Card[]) => choose(cards, 5).map(fiveKey).reduce((a, b) => (compareKeys(a, b) >= 0 ? a : b))
 
 export const naiveCompare = (a: Card[], b: Card[]) => compareKeys(bestKey(a), bestKey(b))

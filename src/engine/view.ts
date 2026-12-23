@@ -1,0 +1,58 @@
+import type { Card } from './cards.ts'
+import { legalActions, type HandEvent, type HandResult, type HandState, type LegalActions, type Street } from './hand.ts'
+
+/** Tutto e solo quello che un giocatore vede dal suo posto. È l'unico ingresso di bot e coach. */
+export interface PlayerView {
+  seat: number
+  button: number
+  smallBlind: number
+  bigBlind: number
+  street: Street
+  board: Card[]
+  pot: number
+  currentBet: number
+  minRaise: number
+  toAct: number | null
+  seats: {
+    id: string
+    stack: number
+    committed: number
+    total: number
+    folded: boolean
+    allIn: boolean
+    /** Le mie carte, o quelle mostrate allo showdown. */
+    hole: Card[] | null
+  }[]
+  /** Solo quando tocca a me. */
+  legal: LegalActions | null
+  log: HandEvent[]
+  result: HandResult | null
+}
+
+export function viewFor(state: HandState, seat: number): PlayerView {
+  const { config, street, board, currentBet, minRaise, toAct, log, result } = state
+  return structuredClone({
+    seat,
+    button: config.button,
+    smallBlind: config.smallBlind,
+    bigBlind: config.bigBlind,
+    street,
+    board,
+    pot: state.seats.reduce((sum, s) => sum + s.total, 0),
+    currentBet,
+    minRaise,
+    toAct,
+    seats: state.seats.map((s, i) => ({
+      id: s.id,
+      stack: s.stack,
+      committed: s.committed,
+      total: s.total,
+      folded: s.folded,
+      allIn: s.allIn,
+      hole: i === seat || result?.shown.includes(i) ? s.hole : null,
+    })),
+    legal: toAct === seat ? legalActions(state) : null,
+    log,
+    result,
+  })
+}
