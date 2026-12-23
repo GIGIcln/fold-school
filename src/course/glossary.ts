@@ -40,11 +40,12 @@ export const GLOSSARY: Term[] = [
   { term: 'poker', also: ['quads', 'four of a kind'], meaning: 'Oltre al nome del gioco, il punto con quattro carte dello stesso valore.' },
   { term: 'posizione', also: ['position'], meaning: 'Il tuo posto rispetto al bottone. Essere “in posizione” su un avversario vuol dire parlare dopo di lui dal [[flop]] in poi.' },
   { term: 'preflop', meaning: 'La prima fase: hai solo le tue due carte e il board è vuoto.' },
-  { term: 'raise', also: ['rilancio', 'rilanciare'], meaning: 'Aumentare una puntata già fatta. L’aumento deve essere almeno pari alla puntata o all’aumento più grande già fatto in quella [[street]], salvo che tu vada [[all-in]] con meno. Un all-in così piccolo, da solo, non permette di rilanciare di nuovo a chi aveva già parlato.' },
+  { term: 'raise', also: ['rilancio', 'rilanciare'], meaning: 'Aumentare una puntata già fatta. L’aumento, cioè quanto superi la puntata da pareggiare, deve essere almeno pari al più grande già fatto in quella [[street]], contando anche la prima puntata, e mai meno di un [[big blind]]. Puoi stare sotto solo andando [[all-in]]. Dopo un all-in così piccolo, chi aveva già parlato può rilanciare di nuovo solo se da allora la puntata è salita in tutto almeno quanto un raise minimo.' },
   { term: 'ricompra', also: ['rebuy'], meaning: 'Comprare altre fiches per continuare a giocare. Al tavolo di questa app è possibile quando le finisci.' },
   { term: 'river', meaning: 'La quinta e ultima carta comune, e l’ultimo giro di puntate.' },
   { term: 'scala', also: ['straight'], meaning: 'Cinque valori in fila, di semi qualsiasi. L’asso può stare in cima (10-J-Q-K-A) o in fondo (A-2-3-4-5).' },
-  { term: 'scala colore', also: ['straight flush'], meaning: 'Cinque carte in fila e dello stesso seme. È il punto più forte: se arriva all’asso si chiama scala reale.' },
+  { term: 'scala colore', also: ['straight flush'], meaning: 'Cinque carte in fila e dello stesso seme. È il punto più forte: se arriva all’asso si chiama [[scala reale]].' },
+  { term: 'scala reale', also: ['royal flush'], meaning: 'La [[scala colore]] che arriva all’asso: 10-J-Q-K-A dello stesso seme. Non si può battere.' },
   { term: 'showdown', meaning: 'Il confronto finale: chi è ancora in gioco dopo l’ultimo giro di puntate scopre le carte e vince il punto migliore.' },
   { term: 'side pot', also: ['piatto laterale'], meaning: 'Il piatto separato con le fiches che chi è [[all-in]] non ha potuto coprire. Se lo giocano solo gli altri.' },
   { term: 'small blind', also: ['SB', 'piccolo buio'], meaning: 'La prima e più piccola delle due puntate obbligatorie, subito dopo il bottone. Se si gioca in due la mette il bottone.' },
@@ -54,7 +55,7 @@ export const GLOSSARY: Term[] = [
   { term: 'tris', also: ['three of a kind', 'set', 'trips'], meaning: 'Tre carte dello stesso valore. Si chiama set se due sono le tue coperte, trips se due sono sul board.' },
   { term: 'turn', meaning: 'La quarta carta comune e il giro di puntate che segue.' },
   { term: 'UTG', also: ['under the gun'], meaning: 'Il posto subito dopo il [[big blind]]: parla per primo [[preflop]].' },
-  { term: 'UTG+1 e UTG+2', meaning: 'I posti subito dopo [[UTG]] ai tavoli grandi: UTG+1 da 8 giocatori in su, UTG+2 in 9.' },
+  { term: 'UTG+1 e UTG+2', meaning: 'I posti subito dopo [[UTG]] ai tavoli grandi. In questa app UTG+1 c’è da 8 giocatori in su, UTG+2 solo in 9. Altrove i nomi possono cambiare.' },
 ]
 
 /** Cerca una voce per nome o per sinonimo. */

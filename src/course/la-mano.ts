@@ -170,7 +170,7 @@ export const LA_MANO: Lesson = {
         { p: 'Il gioco si chiama [[no-limit]] perché non c’è un massimo: puoi mettere tutto il tuo [[stack]], cioè le fiches che hai davanti. C’è però un minimo.' },
         { list: [
           `**Bet:** almeno un big blind. Al nostro tavolo, ${BIG} fiches.`,
-          '**Raise:** l’aumento deve essere almeno pari alla puntata o all’aumento più grande già fatto in quella street.',
+          '**Raise:** l’aumento è quanto superi la puntata da pareggiare. Deve essere almeno pari all’aumento più grande già fatto in quella street, contando anche la prima puntata, e mai meno di un big blind.',
         ] },
         { p: `Un esempio. Bruno punta 10: il raise minimo porta a 20. Se Carla fa raise a 30, il suo aumento è di 20, e il raise minimo successivo porta a ${minimum(reraise)}.` },
         { p: 'Nell’app l’importo di un raise è sempre il **totale** della tua puntata in quella street, non l’aggiunta.' },
@@ -188,7 +188,7 @@ export const LA_MANO: Lesson = {
       body: [
         { p: 'Puoi giocare solo con le fiches che avevi davanti all’inizio della mano: non puoi aggiungerne a metà, e nessuno può buttarti fuori perché ne ha di più.' },
         { p: 'Se una puntata supera il tuo stack, puoi chiamare con tutto quello che hai: sei [[all-in]]. Da quel momento non devi più decidere niente e resti in gioco fino allo showdown.' },
-        { p: 'Un all-in può anche aumentare la puntata di meno del raise minimo. Da solo non basta a riaprire i rilanci: chi aveva già parlato può solo chiamare o foldare.' },
+        { p: 'Un all-in può anche aumentare la puntata di meno del raise minimo. Chi in quella street non aveva ancora parlato può rilanciare lo stesso. Chi aveva già parlato può farlo solo se, da allora, la puntata è salita in tutto almeno quanto un raise minimo. Altrimenti può solo chiamare o foldare.' },
         { p: 'Il limite vale in tutti e due i sensi: **da ogni avversario puoi vincere al massimo quanto hai messo tu.** La parte di una puntata che nessuno può o vuole pareggiare torna a chi l’ha fatta.' },
       ],
       exercise: {
