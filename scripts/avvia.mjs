@@ -20,7 +20,7 @@ const openBrowser = () => {
 if (Number(process.versions.node.split('.')[0]) < 24) stop(`Serve Node 24 o successivo. Questa è la versione ${process.versions.node}.`)
 process.chdir(root)
 
-const alive = await fetch(`${url}/api/ping`).then((r) => r.json()).catch(() => null)
+const alive = await fetch(`${url}/api/ping`, { signal: AbortSignal.timeout(3000) }).then((r) => r.json()).catch(() => null)
 if (alive?.app === 'learnpoker') {
   console.log(`LearnPoker è già avviato: ${url}`)
   openBrowser()
