@@ -19,7 +19,7 @@ L'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro bot
 - Un revisore Claude indipendente ha riletto tutti i testi di `ea5da5f`, visto a occhio i 16 passi e 12 domande su 35 e provato primo avvio, esportazione, uso offline e ripasso su due giorni (orologio spostato). Un secondo revisore ha ricontrollato le correzioni fino a `2cb3661` e guardato le altre 23 domande. Errori confermati corretti.
 - Aperti, minori: ricaricare la pagina a metà mano o a metà verifica le fa ricominciare; dopo "Avanti" il fuoco torna in cima; una virgola può andare a capo dopo un termine del glossario; 9 posti non stanno in 375 px.
 - Non verificati: le correzioni dopo la seconda revisione (`2cb3661..21ddbdd`) le ha provate solo chi le ha scritte, Safari e Firefox, Node 24 e 25, lettore di schermo, regole cash dei casinò italiani.
-- F2 va approvata dall'utente prima di partire.
+- F2 approvata dall'utente il 23/12/2026. F3 parte solo con il suo ok.
 
 ## Decisioni già prese
 
