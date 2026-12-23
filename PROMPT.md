@@ -1,54 +1,56 @@
-# Prossimo passaggio: F2, lezioni 1-2 e tavolo nel browser
+# Prossimo passaggio: F3, lezioni 3-8, coach e bot con profili
 
-Consigliati: Opus 5.6, effort alto. Lavora in questa cartella.
+Consigliati: Opus 5.6, effort alto. Lavora in questa cartella. È una fase grande: il piano può dividerla in più consegne.
 
 ## Obiettivo
 
-Un principiante assoluto apre l'app con `npm start`, completa le lezioni "Basi" e "La mano" e gioca una sessione cash contro bot semplici. Tutto offline, in italiano, con i progressi salvati.
+L'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro bot riconoscibili e riceve dal coach consigli con i numeri. Le statistiche rimandano alla lezione giusta. Tutto offline, in italiano.
 
 ## Da leggere prima
 
-1. `SPEC.md`: la specifica. Le scelte di prodotto sono già decise.
-2. `docs/plans/2026-12-23-f1-motore.md` e `docs/fonti.md`: regole adottate e fonti.
-3. `src/engine/hand.ts`, `src/engine/view.ts`, `src/cli/gioca.ts`: come si usa il motore.
+1. `SPEC.md`: scelte di prodotto già decise.
+2. `docs/plans/2026-12-23-f2-lezioni-e-tavolo.md`: decisioni e architettura di F2. `docs/fonti.md`: fonti usate.
+3. `src/course/exercises.ts`, `la-mano.ts`: come si scrive una lezione. `src/table/controller.ts`, `src/bots/simple.ts`: dove entrano coach e bot.
 
 ## Stato di partenza
 
-- F1 approvata dall'utente il 23/12/2026.
-- Ultimo commit di codice: `0afb1e5`. `npm run verifica`: 132 test su 132.
-- Pronti: motore, equity, outs, pot odds, bot elementare, partita da terminale (`npm run gioca`).
-- Due revisioni indipendenti: nessun errore in regole, piatti ed equity. Hanno trovato testi fuorvianti e outs mancanti, corretti. Quella di Codex si è interrotta prima del rapporto finale.
-- Non verificati: regole cash dei casinò italiani (F3), versioni di Node diverse dalla 26.
+- Ultimo commit di codice: `41ab0a7`. `npm run verifica`: 195 test su 195, tipi e build senza errori.
+- Provati nel browser: lezioni 1-2 complete, ripasso, 11 mani a 2, 6 e 9 posti, riavvio, server spento a metà.
+- Non verificati: ripasso su due giorni veri (solo nei test), Safari e altri browser, Node diverso dalla 26, regole cash dei casinò italiani.
+- F2 va approvata dall'utente prima di partire.
 
-## Decisioni già approvate
+## Decisioni già prese
 
-- TypeScript, React + Vite, server Node senza framework, solo su `127.0.0.1:4747`. `npm start` installa ciò che manca, compila e apre il browser.
-- Progressi in `~/Library/Application Support/LearnPoker/`: un JSON per progressi e impostazioni, uno per le mani. Pulsante per esportare.
-- Equity fuori dal thread dell'interfaccia.
-- Navigazione a sinistra: Corso, Tavolo, Allenamento, Revisione, Progressi. Glossario in un pannello laterale apribile ovunque. Tavolo ovale con l'utente in basso e coach a destra. Lezione a colonna singola.
-- Ripasso automatico degli esercizi sbagliati.
-- Git: piccoli commit locali, nessun push. Coach, statistiche e lezioni 3-8 sono F3.
+- Bui 1/2, 200 fiches; i bot ricomprano subito, l'utente sceglie; nessun posto vuoto. Dopo il riavvio la sessione al tavolo riparte da zero.
+- Verifica: 10 domande, superata con 8. Un errore esce dal ripasso dopo due risposte giuste in giorni diversi.
+- Grafica "sala da gioco, di giorno"; giallo solo per ciò che tocca all'utente. Coach a destra del tavolo.
+- Coach a tre modalità, come in `SPEC.md`. Tabelle preflop con fonte e chiamate "baseline semplificata".
+- Git: piccoli commit locali, nessun push.
+
+## Da chiedere all'utente
+
+- Rake al tavolo: se applicarlo e quanto, dopo averlo verificato su fonti.
+- Quali profili di bot, e se il tavolo li mostra o li fa indovinare.
 
 ## Trappole
 
-- Interfaccia, bot e coach leggono solo `PlayerView`, mai `HandState`: contiene mazzo e carte altrui.
-- Prezzo di un call: usa `callTerms`. Con un all-in per meno, il piatto visibile non è tutto in palio. Con un side pot una sola percentuale non basta: vale solo se l'equity è uguale in ogni piatto.
-- I testi per il principiante sbagliano più del motore: distingui il punto già sul board (`madeHand`), mostra le cinque carte allo showdown (`bestFive`), non promettere ciò che dipende da chi deve ancora parlare. Riusa `src/cli/testo.ts`.
-- `improvingOuts` dice cosa migliora la mano, non cosa vince.
-- `actedAt` e `minRaise` decidono chi può rilanciare: usa `legalActions`, non ricalcolarlo.
-- Bottone, posti vuoti e ricompra non sono nel motore: vanno gestiti dal tavolo.
-- Il server locale deve rifiutare richieste con Host o Origin diversi dal proprio.
-- L'utente usa clic e, se vuole, tastiera: niente gesti.
+- Partita, mazzo e bot vivono nel worker: a React arriva solo `PlayerView`. Anche il coach deve partire da lì.
+- Le risposte degli esercizi si calcolano con il motore. I testi vanno riletti uno per uno: i test non vedono una spiegazione sbagliata.
+- Una scena può svelare la risposta: in F2 lo facevano gli stack. Vedi `hideBets` e `positions`.
+- Ogni termine inglese ha il rimando al glossario alla prima comparsa (`course.test.ts`).
+- Con un side pot una sola percentuale non basta. `improvingOuts` dice cosa migliora, non cosa vince. Prezzo di un call: `callTerms`.
+- `mani.json` conserva mazzo e azioni: `replay` ricostruisce ogni decisione. Se cambi il motore, le mani vecchie devono restare rigiocabili.
+- Un esercizio rinominato lascia un id orfano nel ripasso dell'utente.
+- Prova sempre con `LEARNPOKER_DATI` su una cartella a parte: i progressi veri sono dell'utente.
 
 ## Come lavorare
 
-1. Usa `writing-plans` per il piano di F2 in `docs/plans/`. Se contiene decisioni nuove, chiedile prima di scrivere codice.
-2. Usa `frontend-design` per l'interfaccia; spiega il layout a parole, bozzetti solo su richiesta.
-3. TDD per logica di tavolo, salvataggi e correzione degli esercizi. Se `test-driven-development` e `verification-before-completion` non sono richiamabili, leggi i file in `~/.claude/skills/`.
+1. `writing-plans` per il piano in `docs/plans/`; decisioni nuove prima del codice.
+2. TDD per coach, bot e statistiche. Se `test-driven-development` e `verification-before-completion` non sono richiamabili, leggi i file in `~/.claude/skills/`.
+3. `frontend-design` per l'interfaccia. Proponi `verify-agent` per matematica e consigli del coach.
 
 ## Chiusura
 
-- `npm run verifica` e build senza errori.
-- Nel browser: lezioni 1-2 completate, almeno 10 mani giocate a 2, 6 e 9 posti, progressi ancora presenti dopo il riavvio.
-- README aggiornato, `PROMPT.md` riscritto per F3.
+- `npm run verifica` senza errori; lezioni, coach nelle tre modalità e statistiche provati nel browser.
+- README aggiornato, `PROMPT.md` riscritto per F4.
 - Riferisci cosa è verificato e cosa no, poi fermati per l'ok dell'utente.
