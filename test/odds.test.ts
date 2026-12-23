@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { callEv, combinations, hitProbability, impliedOddsNeeded, requiredEquity, ruleOfTwoAndFour } from '../src/math/odds.ts'
+import { callEv, callTerms, combinations, hitProbability, impliedOddsNeeded, requiredEquity, ruleOfTwoAndFour } from '../src/math/odds.ts'
 
 const near = (actual: number, expected: number, tolerance = 5e-5) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} invece di ${expected}`)
@@ -41,4 +41,20 @@ test('implied odds: vincite future necessarie per pareggiare', () => {
   near(impliedOddsNeeded(0.2, 100, 50), 100)
   assert.equal(impliedOddsNeeded(0.5, 100, 50), 0)
   assert.equal(impliedOddsNeeded(0, 100, 50), Infinity)
+})
+
+test('call all-in per meno: conta solo il piatto che posso vincere', () => {
+  // 50 a testa già nel piatto, l'avversario punta 500 e a me restano 100.
+  assert.deepEqual(callTerms([50, 550], 0, 100), { pot: 200, call: 100 })
+  const { pot, call } = callTerms([50, 550], 0, 100)
+  assert.equal(requiredEquity(pot, call), 1 / 3)
+})
+
+test('call normale: il piatto è quello che si vede', () => {
+  assert.deepEqual(callTerms([50, 150, 20], 0, 100), { pot: 220, call: 100 })
+})
+
+test('big blind corto: la parte che tornerebbe indietro non è rischiata', () => {
+  // Chiamo 100, ma il big blind ha solo 30 e lo small blind ha foldato 20.
+  assert.deepEqual(callTerms([0, 20, 30], 0, 100), { pot: 50, call: 30 })
 })

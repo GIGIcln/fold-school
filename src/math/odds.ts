@@ -26,3 +26,16 @@ export const ruleOfTwoAndFour = (outs: number, cards: 1 | 2): number => (outs * 
 /** Quanto bisogna vincere in media nelle street successive perché un call sia in pari. */
 export const impliedOddsNeeded = (equity: number, pot: number, call: number): number =>
   Math.max(0, (call * (1 - equity)) / equity - pot)
+
+/**
+ * Quanto rischio davvero con un call e quanto posso vincere.
+ * `totals` sono le fiches messe da ognuno nella mano. Se vado all-in per meno, l'eccedenza degli
+ * altri non è in palio per me; se nessuno copre il mio call, la mia eccedenza mi torna indietro.
+ * Presuppone che chi deve ancora parlare non aggiunga fiches.
+ */
+export function callTerms(totals: number[], seat: number, callAmount: number): { pot: number; call: number } {
+  const others = totals.filter((_, i) => i !== seat)
+  const mine = Math.min(totals[seat] + callAmount, Math.max(...others))
+  const pot = totals[seat] + others.reduce((sum, total) => sum + Math.min(total, mine), 0)
+  return { pot, call: Math.max(0, mine - totals[seat]) }
+}

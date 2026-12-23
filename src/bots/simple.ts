@@ -2,7 +2,7 @@ import type { Action } from '../engine/hand.ts'
 import type { Rng } from '../engine/rng.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { allCombos, equity, type Combo } from '../math/equity.ts'
-import { requiredEquity } from '../math/odds.ts'
+import { callTerms, requiredEquity } from '../math/odds.ts'
 
 /**
  * Avversario elementare: stima l'equity contro mani a caso, chiama se le pot odds tornano
@@ -26,5 +26,6 @@ export function simpleBot(view: PlayerView, rng: Rng): Action {
   }
   if (legal.canCheck) return { type: 'check' }
   // Chi punta ha in media più di una mano a caso: serve un margine sulle pot odds.
-  return mine > requiredEquity(view.pot, legal.callAmount) + 0.08 ? { type: 'call' } : { type: 'fold' }
+  const { pot, call } = callTerms(view.seats.map((s) => s.total), view.seat, legal.callAmount)
+  return mine > requiredEquity(pot, call) + 0.08 ? { type: 'call' } : { type: 'fold' }
 }

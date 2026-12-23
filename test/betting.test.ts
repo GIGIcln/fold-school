@@ -163,3 +163,14 @@ test('se tutti foldano, il piatto va all’ultimo rimasto senza mostrare', () =>
   assert.deepEqual(state.result!.refund, { seat: 0, amount: 200 })
   assert.throws(() => legalActions(state))
 })
+
+test('dopo un check, un all-in sotto la puntata minima non riapre i rilanci', () => {
+  // TDA 49-A: chi ha già agito e non fronteggia una puntata piena può solo chiamare o foldare.
+  const flop = play(setup({ stacks: [10_000, 10_000, 160], button: 0 }), 'c c k')
+  const facing = play(flop, 'k b60 f')
+  assert.equal(facing.toAct, 1)
+  assert.equal(legalActions(facing).callAmount, 60)
+  assert.equal(legalActions(facing).raise, null)
+  // Chi non ha ancora agito invece può rilanciare, di almeno un big blind in più.
+  assert.equal(legalActions(play(flop, 'k b60')).raise!.min, 160)
+})
