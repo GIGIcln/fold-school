@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PlayerView } from '../engine/view.ts'
 import type { Speed } from '../table/controller.ts'
+import { archive } from './archive.ts'
 import type { TableCommand, TableReply } from './table.worker.ts'
 
 export interface TableState {
@@ -58,8 +59,15 @@ export function useTable() {
 
   function sit(seats: number, speed: Speed) {
     drop()
-    worker.current = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
-    worker.current.onmessage = ({ data }: MessageEvent<TableReply>) => {
+    const mine = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
+    worker.current = mine
+    mine.onmessage = ({ data }: MessageEvent<TableReply>) => {
+      if (data.type === 'save') {
+        const { record } = data
+        const answer = (accepted: boolean | null) => mine.postMessage({ type: 'saved', id: record.id, accepted } satisfies TableCommand)
+        archive().then(({ addHand }) => addHand(record)).then(answer, () => answer(null))
+        return
+      }
       if (data.type === 'closed') {
         if (!closing.current) return
         return data.unsaved ? setLeaving('bloccato') : drop()
@@ -70,8 +78,8 @@ export function useTable() {
       if (data.type === 'error') setError(data.message)
       else setState(data)
     }
-    worker.current.onerror = () => {
-      worker.current?.terminate()
+    mine.onerror = () => {
+      mine.terminate()
       worker.current = null
       stopLeaving()
       setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')

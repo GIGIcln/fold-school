@@ -1,5 +1,7 @@
 import type { Action } from '../engine/hand.ts'
 import { createTable, type Speed, type TableUpdate } from '../table/controller.ts'
+import { createRelay } from '../table/relay.ts'
+import type { HandRecord } from '../table/session.ts'
 
 /** Comandi dell'interfaccia. Partita, mazzo e bot vivono solo qui dentro. */
 export type TableCommand =
@@ -7,10 +9,13 @@ export type TableCommand =
   | { type: 'act'; action: Action }
   | { type: 'next' | 'rebuy' | 'finish' | 'close' }
   | { type: 'speed'; speed: Speed }
+  | { type: 'saved'; id: string; accepted: boolean | null }
 
-export type TableReply = TableUpdate | { type: 'closed'; unsaved: number }
+/** `save` porta anche il mazzo di una mano già finita: va all'archivio, mai nello stato di React. */
+export type TableReply = TableUpdate | { type: 'closed'; unsaved: number } | { type: 'save'; record: HandRecord }
 
 const scope = self as unknown as { onmessage: (event: MessageEvent<TableCommand>) => void; postMessage(reply: TableReply): void }
+const relay = createRelay((record) => scope.postMessage({ type: 'save', record }))
 let table: ReturnType<typeof createTable>
 
 scope.onmessage = async ({ data }) => {
@@ -22,14 +27,7 @@ scope.onmessage = async ({ data }) => {
         speed: data.speed,
         emit: (update) => scope.postMessage(update),
         wait: (ms) => new Promise((done) => setTimeout(done, ms)),
-        async save(record) {
-          if (import.meta.env.MODE === 'prova') return true
-          const reply = await fetch('/api/hands', {
-            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(record), signal: AbortSignal.timeout(5000),
-          })
-          if (!reply.ok && reply.status !== 400) throw new Error(`Salvataggio non riuscito (${reply.status})`)
-          return reply.ok
-        },
+        save: relay.save,
         newId: () => crypto.randomUUID(),
         now: () => new Date().toISOString(),
       })
@@ -41,6 +39,7 @@ scope.onmessage = async ({ data }) => {
       return table.next()
     case 'finish': return table.finish()
     case 'close': return scope.postMessage({ type: 'closed', unsaved: await table.close() })
+    case 'saved': return relay.saved(data.id, data.accepted)
     case 'speed': return table.setSpeed(data.speed)
   }
 }
