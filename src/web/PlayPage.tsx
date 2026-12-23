@@ -35,10 +35,14 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
               table.send({ type: 'speed', speed })
             }}>{SPEEDS.map((speed) => <option key={speed}>{speed}</option>)}</select>
           </label>
-          <button type="button" className="quiet" onClick={table.leave}>Alzati dal tavolo</button>
+          <button type="button" className="quiet" disabled={table.leaving === 'attesa'} onClick={table.leave}>Alzati dal tavolo</button>
         </header>
         <Felt view={view} positions live />
-        {table.unsaved > 0 && <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano non è stata salvata' : `${table.unsaved} mani non sono state salvate`}. Controlla che LearnPoker sia ancora avviato nel terminale: riprovo alla fine della prossima mano.</p>}
+        {table.leaving === 'bloccato' ? (
+          <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano finita non è ancora salvata: se ti alzi ora la perdi' : `${table.unsaved} mani finite non sono ancora salvate: se ti alzi ora le perdi`}. Riavvia LearnPoker dal terminale con <code>npm start</code>, poi riprova.{' '}
+            <button type="button" onClick={table.leave}>Riprova</button>{' '}
+            <button type="button" className="quiet" onClick={table.drop}>Alzati lo stesso</button></p>
+        ) : table.unsaved > 0 && <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano non è stata salvata' : `${table.unsaved} mani non sono state salvate`}. Controlla che LearnPoker sia ancora avviato nel terminale: riprovo alla fine della prossima mano.</p>}
         {table.error && <p className="notice" role="alert">{table.error}</p>}
         <Controls key={view.log.length} table={table} view={view} />
       </section>
@@ -72,6 +76,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
           ))}
         </div>
       </fieldset>
+      {table.error && <p className="notice" role="alert">Il tavolo non si apre. Controlla che LearnPoker sia ancora avviato nel terminale, poi riprova.</p>}
       <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed)}>Siediti al tavolo</button>
     </div>
   )
@@ -169,7 +174,6 @@ function SidePanel({ view }: { view: PlayerView }) {
       {view.result ? (
         <section aria-live="polite">
           <h2>Com’è finita</h2>
-          {view.result.shown.length === 0 && <p>Tutti gli altri hanno fatto fold: nessuno mostra le carte.</p>}
           {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
         </section>
       ) : view.legal && (
