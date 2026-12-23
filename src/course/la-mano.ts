@@ -89,7 +89,7 @@ export const LA_MANO: Lesson = {
       title: 'L’ante',
       body: [
         { p: 'In alcune partite, soprattutto nei tornei, prima delle carte si mette anche una piccola quota fissa in più: l’[[ante]]. Può pagarla ogni giocatore, oppure il solo big blind per tutti.' },
-        { p: 'Il big blind vale come puntata: se nessuno rilancia, chi l’ha messo ha già pagato per restare. L’ante no: va nel piatto e basta.' },
+        { p: 'Il big blind vale come puntata: se nessuno punta di più, chi l’ha messo ha già pagato per restare. L’ante no: va nel piatto e basta.' },
         { p: '**Al tavolo di questa app l’ante non c’è.** Lo ritroverai nei tornei.' },
       ],
       exercise: {
@@ -151,7 +151,7 @@ export const LA_MANO: Lesson = {
         { p: '**Se c’è:**' },
         { list: [
           'Fold: lasci la mano. Perdi solo quello che hai già messo.',
-          '[[call|Call]]: pareggi la puntata e resti in gioco.',
+          '[[call|Call]]: pareggi la puntata e resti in gioco. In italiano si dice chiamare, o vedere.',
           '[[raise|Raise]]: la aumenti, e gli altri dovranno rispondere.',
         ] },
         { p: 'Il giro finisce quando tutti quelli rimasti hanno parlato e hanno messo la stessa cifra, oppure non hanno più fiches.' },
@@ -170,7 +170,7 @@ export const LA_MANO: Lesson = {
         { p: 'Il gioco si chiama [[no-limit]] perché non c’è un massimo: puoi mettere tutto il tuo [[stack]], cioè le fiches che hai davanti. C’è però un minimo.' },
         { list: [
           `**Bet:** almeno un big blind. Al nostro tavolo, ${BIG} fiches.`,
-          '**Raise:** l’aumento deve essere almeno pari all’ultima puntata o all’ultimo aumento della stessa street.',
+          '**Raise:** l’aumento deve essere almeno pari alla puntata o all’aumento più grande già fatto in quella street.',
         ] },
         { p: `Un esempio. Bruno punta 10: il raise minimo porta a 20. Se Carla fa raise a 30, il suo aumento è di 20, e il raise minimo successivo porta a ${minimum(reraise)}.` },
         { p: 'Nell’app l’importo di un raise è sempre il **totale** della tua puntata in quella street, non l’aggiunta.' },
@@ -188,6 +188,7 @@ export const LA_MANO: Lesson = {
       body: [
         { p: 'Puoi giocare solo con le fiches che avevi davanti all’inizio della mano: non puoi aggiungerne a metà, e nessuno può buttarti fuori perché ne ha di più.' },
         { p: 'Se una puntata supera il tuo stack, puoi chiamare con tutto quello che hai: sei [[all-in]]. Da quel momento non devi più decidere niente e resti in gioco fino allo showdown.' },
+        { p: 'Un all-in può anche aumentare la puntata di meno del raise minimo. Da solo non basta a riaprire i rilanci: chi aveva già parlato può solo chiamare o foldare.' },
         { p: 'Il limite vale in tutti e due i sensi: **da ogni avversario puoi vincere al massimo quanto hai messo tu.** La parte di una puntata che nessuno può o vuole pareggiare torna a chi l’ha fatta.' },
       ],
       exercise: {
@@ -228,7 +229,7 @@ export const LA_MANO: Lesson = {
         { p: 'Al nostro tavolo, se qualcuno è all-in si mostrano tutte le carte. È la regola dei tornei; nel [[cash game]] cambia da una sala all’altra.' },
       ],
       exercise: {
-        id: 'mano-es-showdown', kind: 'seat', prompt: 'Al river Bruno punta 10, tu chiami e chiama anche Ada. Clicca chi mostra le carte per primo.',
+        id: 'mano-es-showdown', kind: 'seat', prompt: 'Al river Bruno ha puntato 10 e tu hai chiamato. Ora chiama anche Ada. Clicca chi mostrerà le carte per primo.',
         view: see(riverBet), answer: riverShown[0],
         why: 'Bruno ha fatto l’ultima puntata al river. Tu e Ada avete pagato per vedere le sue carte.',
       },

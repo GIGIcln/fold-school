@@ -127,6 +127,7 @@ export const BASI: Lesson = {
           '**Full:** conta il tris; se è uguale, la coppia.',
           '**Scala:** vince quella che arriva più in alto. A-2-3-4-5 è la più bassa di tutte.',
           '**Colore:** conta la carta più alta; se è uguale, la seconda, poi la terza e così via.',
+          '**Carta alta:** come per il colore, dalla più alta in giù.',
         ] },
       ],
       exercise: whoWins('basi-es-stesso-punto', 'Ac 7h', 'Kd Qc', 'Ad 7s Kh Qs 2c',
