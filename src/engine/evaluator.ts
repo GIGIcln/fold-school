@@ -108,7 +108,7 @@ export function describe(score: Score): string {
   const first = (score >> 16) & 15
   const a = rankLabel(first)
   const b = rankLabel((score >> 12) & 15)
-  const upTo = first === 14 ? "all'asso" : first === 8 ? "all'8" : `al ${a}`
+  const upTo = first === 14 ? "all'asso" : first === 12 ? 'alla Q' : first === 8 ? "all'8" : `al ${a}`
   switch (categoryOf(score)) {
     case CATEGORY.straightFlush: return first === 14 ? 'scala reale' : `scala colore ${upTo}`
     case CATEGORY.quads: return `poker di ${a}`

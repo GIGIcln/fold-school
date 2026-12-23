@@ -75,6 +75,8 @@ test('bestFive restituisce le cinque carte che fanno il punto', () => {
 test('la descrizione in italiano nomina punto e carte', () => {
   assert.equal(describe(score('As Ks Qs Js Ts')), 'scala reale')
   assert.equal(describe(score('As 2d 3h 4c 5s')), 'scala al 5')
+  assert.equal(describe(score('8s Qd Jh Tc 9s')), 'scala alla Q')
+  assert.equal(describe(score('8s 7d 6h 5c 4s')), "scala all'8")
   assert.equal(describe(score('Ks Kd Kh 2c 2s')), 'full di K con 2')
   assert.equal(describe(score('Ks Kd 4h 4c 2s')), 'doppia coppia, K e 4')
   assert.equal(describe(score('Ks Kd 9h 4c 2s')), 'coppia di K')
