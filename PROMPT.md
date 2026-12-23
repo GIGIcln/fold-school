@@ -42,7 +42,7 @@ Un estraneo scarica LearnPoker da GitHub, la installa e la usa seguendo solo il 
 
 ## Trappole
 
-- L'app compilata su questo Mac contiene percorsi `/Users/gigi/.cargo/…`: si distribuisce solo quella di GitHub Actions, dopo averla controllata con `strings`.
+- L'app compilata su questo Mac contiene percorsi `/Users/<nome>/.cargo/…`: si distribuisce solo quella di GitHub Actions, dopo averla controllata con `strings`.
 - La firma ad hoc cambia a ogni build: un aggiornamento può richiedere di nuovo "Apri comunque". Provalo e scrivilo nel README.
 - Annota il testo esatto dell'avviso del primo avvio: finora manca.
 - Rust non è nel PATH: `. ~/.cargo/env`. `src-tauri/target` occupa oltre 3 GB e si può cancellare.
