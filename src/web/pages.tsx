@@ -3,7 +3,7 @@ import { resultLines } from '../cli/testo.ts'
 import { allExercises, LESSONS } from '../course/index.ts'
 import { NEW_LESSON, QUIZ_SIZE, type Progress, type Update } from '../data/progress.ts'
 import type { HandsReply, PlayedHand } from '../data/replies.ts'
-import { archive } from './archive.ts'
+import { archive, exportData, reason } from './archive.ts'
 import { CardFace } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
@@ -123,6 +123,7 @@ function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; 
 
 export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDir: string }) {
   const review = Object.keys(progress.review).length
+  const [exported, setExported] = useState<string | null>(null)
   return (
     <div className="column">
       <h1>Progressi</h1>
@@ -135,7 +136,11 @@ export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDi
       </ul>
       <h2>I tuoi dati</h2>
       <p>Progressi e mani restano su questo Mac, nella cartella <code>{dataDir}</code>.</p>
-      <a className="button" href="/api/export" download="learnpoker.json">Esporta in un file</a>
+      <button type="button" onClick={() => {
+        setExported(null)
+        exportData().then((done) => setExported(done ? 'Esportazione riuscita.' : null), (error) => setExported(reason(error)))
+      }}>Esporta in un file</button>
+      {exported && <p role="status">{exported}</p>}
     </div>
   )
 }

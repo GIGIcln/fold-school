@@ -1,11 +1,12 @@
 mod files;
 
 use files::DataFile;
-use std::{fs::File, io, path::PathBuf, sync::Mutex};
+use std::{fs, fs::File, io, path::PathBuf, sync::Mutex};
 use tauri::{
     menu::{AboutMetadata, Menu, MenuBuilder, MenuItem, SubmenuBuilder},
-    AppHandle, Manager, State, Wry,
+    AppHandle, Manager, State, WebviewWindow, Wry,
 };
+use tauri_plugin_dialog::DialogExt;
 
 struct Data {
     dir: PathBuf,
@@ -47,6 +48,16 @@ fn set_aside(data: State<Data>, file: DataFile) -> Result<String, String> {
     files::set_aside(&data.dir, file).map_err(|error| data.problem("scrivere", error))
 }
 
+/// Falso se l'utente annulla. È `async` perché la finestra Salva bloccherebbe il thread principale.
+#[tauri::command]
+async fn export_data(window: WebviewWindow, text: String) -> Result<bool, String> {
+    let dialog = window.dialog().file().set_parent(&window).set_file_name("learnpoker.json");
+    let Some(chosen) = dialog.blocking_save_file() else { return Ok(false) };
+    let path = chosen.into_path().map_err(|error| error.to_string())?;
+    fs::write(&path, text).map_err(|error| format!("Non riesco a scrivere {} ({error}).", path.display()))?;
+    Ok(true)
+}
+
 const QUIT: &str = "esci";
 
 /// Il menu predefinito uscirebbe senza avvisare la pagina, che può avere ancora qualcosa da salvare.
@@ -86,6 +97,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(Data { dir: files::data_dir(), lock: Mutex::default() })
         .menu(menu)
         .on_menu_event(|app, event| {
@@ -95,7 +107,7 @@ fn main() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![open_data, read_file, write_file, set_aside])
+        .invoke_handler(tauri::generate_handler![open_data, read_file, write_file, set_aside, export_data])
         .run(tauri::generate_context!())
         .expect("LearnPoker non parte");
 }

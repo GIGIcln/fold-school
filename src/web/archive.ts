@@ -23,5 +23,8 @@ async function open(): Promise<Archive> {
   }, KNOWN)
 }
 
+/** Chiede dove salvare progressi e mani in un file solo. Falso se l'utente annulla. */
+export const exportData = async (): Promise<boolean> => invoke('export_data', { text: (await archive()).exportText() })
+
 /** I comandi di Rust falliscono con una frase già pronta da mostrare. */
 export const reason = (error: unknown) => (error instanceof Error ? error.message : String(error))
