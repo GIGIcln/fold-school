@@ -9,6 +9,9 @@
   "scripts": {
     "start": "node scripts/avvia.mjs",
     "gioca": "node src/cli/gioca.ts",
+    "app": "tauri dev",
+    "app:build": "tauri build",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test": "node --test 'test/*.test.ts'",
     "typecheck": "tsc && tsc -p tsconfig.web.json",
     "build": "vite build",
