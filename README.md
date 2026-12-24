@@ -10,7 +10,7 @@ Serve un Mac con Apple Silicon e macOS 15 o successivo. È provata solo su macOS
 
 1. Scarica il file `.dmg` dall'[ultima versione](https://github.com/GIGIcln/fold-school/releases/latest).
 2. Aprilo e trascina Fold School su "Applications".
-3. Apri Fold School da Applicazioni. La prima volta macOS la blocca, perché l'app non è registrata presso Apple. Chiudi l'avviso senza spostarla nel Cestino.
+3. Apri Fold School da Applicazioni. La prima volta macOS mostra "Fold School.app non è stata aperta", perché l'app non è registrata presso Apple. Premi "Fine", non "Sposta nel Cestino".
 4. Vai in Impostazioni di Sistema → "Privacy e sicurezza", scorri in fondo e premi "Apri comunque".
 5. Conferma con la password del Mac.
 
