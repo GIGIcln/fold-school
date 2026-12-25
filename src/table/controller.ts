@@ -3,14 +3,14 @@ import type { Action } from '../engine/hand.ts'
 import { createRng } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
 import { revealSteps } from './reveal.ts'
-import { act, BUY_IN, createSession, HERO, nextHand, rebuy, record, type HandRecord } from './session.ts'
+import { act, BUY_IN, createSession, HERO, heroRake, nextHand, rebuy, record, type HandRecord } from './session.ts'
 
 export type Speed = 'lenta' | 'normale' | 'veloce'
 const PAUSE: Record<Speed, number> = { lenta: 1800, normale: 900, veloce: 300 }
 
 /** Quello che il tavolo manda all'interfaccia. Il mazzo e le carte coperte altrui non ci sono mai. */
 export type TableUpdate =
-  | { type: 'view'; view: PlayerView; handNumber: number; sessionNet: number }
+  | { type: 'view'; view: PlayerView; handNumber: number; sessionNet: number; rakePaid: number }
   | { type: 'unsaved'; count: number }
   | { type: 'refused' }
   | { type: 'error'; message: string }
@@ -43,7 +43,9 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
     const { stack, total } = shown.seats[HERO]
     // Le fiches nel piatto non sono perse finché la mano non è finita.
     const mine = shown.result ? stack : stack + total
-    emit({ type: 'view', view: shown, handNumber: session.handNumber, sessionNet: mine - session.buyIns * BUY_IN })
+    // Finché la mano non si è vista finire, il suo rake direbbe in anticipo chi ha vinto.
+    const rakePaid = session.rakePaid - (shown.result ? 0 : heroRake(session.hand!))
+    emit({ type: 'view', view: shown, handNumber: session.handNumber, sessionNet: mine - session.buyIns * BUY_IN, rakePaid })
   }
 
   async function move(action: Action) {

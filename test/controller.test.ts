@@ -58,6 +58,30 @@ test('nessun messaggio contiene carte altrui prima dello showdown', async () => 
   }
 })
 
+test('il rake pagato compare solo quando la mano è finita', async () => {
+  const { table, updates, view } = harness(2, 'rake4')
+  await table.next()
+  let before = 0
+  let paid = 0
+  for (let hand = 0; hand < 40; hand++) {
+    const start = updates.length
+    while (!view().result) {
+      const { legal } = view()
+      // All-in appena posso: le carte escono una street alla volta e il finale non si deve capire prima.
+      await table.act(legal!.raise && hand % 2 ? { type: legal!.raise.type, to: legal!.raise.max } : passive(view()))
+    }
+    for (const update of updates.slice(start)) {
+      if (update.type !== 'view') continue
+      if (!update.view.result) assert.equal(update.rakePaid, before)
+      else paid = update.rakePaid
+    }
+    before = paid
+    if (view().seats[0].stack === 0) await table.rebuy()
+    await table.next()
+  }
+  assert.ok(paid >= 30, 'nel campione devo vincere più di un all-in')
+})
+
 test('dopo il mio fold posso saltare le attese', async () => {
   const { table, waits, view } = harness(6, 'salto')
   await table.next()

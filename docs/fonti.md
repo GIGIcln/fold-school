@@ -9,7 +9,16 @@ Consultate il 23/12/2026.
 - [Forum TDA, Big blind all-in for less](https://www.pokertda.com/forum/index.php?msg=9072): risposta di un amministratore del 2014, con esempi su big blind corto e apertura all-in sotto il minimo.
 - [Robert's Rules of Poker](https://www.pagat.com/docs/RobsPkrRulesHome.pdf), sezione 14: regole no-limit per cash e tornei; la regola 3 copre gli all-in incompleti dopo un check o un call.
 
-TDA è un regolamento per tornei. Le regole del cash nei casinò italiani vanno verificate in F3.
+TDA è un regolamento per tornei. Per il cash vedi sotto.
+
+## Rake al tavolo (F3)
+
+Consultate il 25/12/2026.
+
+- [Regolamenti dei giochi, Casinò di Sanremo](https://trasparenza.comune.sanremo.im.it/downloadArchivio.php/sanremo/utente2668/Regolamenti%20Giochi%20Casino%20Sanremo.pdf?gtp=1&file=sanremo/utente2668/Regolamenti+Giochi+Casino+Sanremo.pdf), febbraio 2020, sezione cash: rake "solitamente" del 5% con un massimo, per difetto all'euro, niente senza flop e sui piatti divisi, le puntate non viste non contano. I test di `rake.test.ts` riproducono i suoi due esempi. Il massimo non è scritto: 30 € si ricava dal secondo esempio.
+- [Volantino poker, Casinò Admiral Mendrisio](https://mendrisio.admiral.ch/wp-content/uploads/2023/10/Flyer-Poker-Digital-ITA.pdf), ottobre 2023: ai tavoli 2/5 il 5%, massimo 25 €. La riga porta la sigla PLO: che valga anche per l'Hold'em è un'inferenza. La sala ha chiuso il 30 novembre 2026.
+
+Il tavolo dell'app usa la percentuale di entrambe, il massimo di Mendrisio in proporzione (5 big blind, 10 fiches) e i dettagli di Sanremo. Non applica la sua soglia di 60 €, sotto cui il rake non si prende: è in euro fissi e il documento non la lega ai bui.
 
 ## Nomi e convenzioni delle lezioni (F2)
 

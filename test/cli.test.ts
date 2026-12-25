@@ -97,3 +97,12 @@ test('dice "ce l’hanno tutti" solo se le mie carte non migliorano il board', (
   assert.equal(hand('As 4c', 'Kd Kh 8s 8c 3d'), 'doppia coppia, K e 8, già sul board per tutti: di tuo conta A♠')
   assert.equal(hand('2h 4c', 'Kd Kh 8s 8c Ad'), 'doppia coppia, K e 8, già sul board: ce l’hanno tutti')
 })
+
+test('a fine mano si legge quanto ha trattenuto la sala, solo se ha trattenuto qualcosa', () => {
+  const hand = (script: string) => resultLines(viewFor(play(setup({
+    stacks: [200, 200], blinds: [1, 2], names: ['Tu', 'Ada'], holes: ['As Ad', 'Kc Kh'], board: '9d 7s 4c 2h 3s', rake: { percent: 5, cap: 10 },
+  }), script), 0)).slice(-2)
+  assert.deepEqual(hand('r20 c k k k k k k'), ['Piatto (40): Tu vinci 38', 'Rake: la sala trattiene 2 fiches'])
+  assert.deepEqual(hand('r10 c k k k k k k'), ['Piatto (20): Tu vinci 19', 'Rake: la sala trattiene 1 fiche'])
+  assert.deepEqual(hand('r20 f'), ['Tu riprendi 18 fiches non chiamate', 'Piatto (4): Tu vinci 4'])
+})

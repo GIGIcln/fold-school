@@ -6,8 +6,9 @@ import type { PlayerView } from '../engine/view.ts'
 import type { Settings } from '../data/progress.ts'
 import type { Speed } from '../table/controller.ts'
 import { betSizes, moveFacts } from '../table/facts.ts'
-import { BLINDS, BUY_IN } from '../table/session.ts'
+import { BLINDS, BUY_IN, RAKE } from '../table/session.ts'
 import { Felt } from './Felt.tsx'
+import { Text } from './Text.tsx'
 import type { Table } from './useTable.ts'
 
 const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
@@ -21,13 +22,13 @@ interface PlayProps {
 
 export function PlayPage({ table, settings, saveSettings }: PlayProps) {
   if (!table.state) return <SitDown table={table} settings={settings} saveSettings={saveSettings} />
-  const { view, handNumber, sessionNet } = table.state
+  const { view, handNumber, sessionNet, rakePaid } = table.state
   return (
     <div className="play">
       <section>
         <header className="bar">
           <h1>Mano {handNumber}</h1>
-          <p>In questa sessione: <b>{signed(sessionNet)}</b> fiches</p>
+          <p>In questa sessione: <b>{signed(sessionNet)}</b> fiches{rakePaid > 0 && `, già tolte ${rakePaid} di rake`}</p>
           <label>Velocità{' '}
             <select value={settings.speed} onChange={(event) => {
               const speed = event.target.value as Speed
@@ -59,6 +60,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
         <h1>Tavolo</h1>
         <p>Cash game, bui {BLINDS.smallBlind}/{BLINDS.bigBlind}, {BUY_IN} fiches finte a testa.</p>
       </header>
+      <p><Text>{`Come in un casinò, la sala trattiene il [[rake]]: il ${RAKE.percent}% del piatto, al massimo ${RAKE.cap} fiches, solo se si vede il flop.`}</Text></p>
       <p>I bot giocano in modo semplice: vedono solo le loro carte e quelle comuni, come te.</p>
       <fieldset>
         <legend>Quanti posti, compreso il tuo?</legend>

@@ -30,9 +30,12 @@ function played(hand: HandRecord): PlayedHand {
 /** Una mano è valida se il motore la rigioca fino in fondo. */
 function parseHand(value: unknown): HandRecord | null {
   try {
-    const { id, at, players, button, smallBlind, bigBlind, deck, actions } = value as HandRecord
+    const { id, at, players, button, smallBlind, bigBlind, deck, rake, actions } = value as HandRecord
     if (typeof id !== 'string' || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null
-    const hand = { id, at, players: players.map(({ id: name, stack }) => ({ id: String(name), stack })), button, smallBlind, bigBlind, deck, actions }
+    const hand: HandRecord = {
+      id, at, players: players.map(({ id: name, stack }) => ({ id: String(name), stack })), button, smallBlind, bigBlind, deck,
+      ...(rake !== undefined && { rake: { percent: rake.percent, cap: rake.cap } }), actions,
+    }
     played(hand)
     return hand
   } catch {

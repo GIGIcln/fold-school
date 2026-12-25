@@ -8,6 +8,7 @@ export interface TableState {
   view: PlayerView
   handNumber: number
   sessionNet: number
+  rakePaid: number
 }
 
 /** La sessione al tavolo. Sta fuori dalla pagina Tavolo, così resta aperta mentre guardi una lezione. */

@@ -75,6 +75,17 @@ test('salva una mano una volta sola e la restituisce come la vedo io', async () 
   assert.equal(net, view.seats[0].stack - 200)
 })
 
+test('la regola del rake si salva con la mano, e una regola senza senso la fa rifiutare', async () => {
+  const disk = memoryDisk()
+  const archive = await openArchive(disk, known)
+  const hand = finishedHand('mano-1')
+  await archive.addHand({ ...hand, rake: { percent: 5, cap: 10, extra: 1 } })
+  assert.deepEqual(JSON.parse(disk.files['mani.json'])[0].rake, { percent: 5, cap: 10 })
+  await archive.addHand({ ...hand, id: 'senza', rake: undefined })
+  assert.ok(!('rake' in JSON.parse(disk.files['mani.json'])[1]))
+  for (const rake of [{ percent: 500, cap: 10 }, {}, null, 'x']) assert.equal(await archive.addHand({ ...hand, id: 'no', rake }), false)
+})
+
 test('mani arrivate insieme non si perdono e non si doppiano', async () => {
   const disk = memoryDisk()
   const archive = await openArchive(disk, known)

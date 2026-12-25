@@ -41,6 +41,7 @@ export const GLOSSARY: Term[] = [
   { term: 'posizione', also: ['position'], meaning: 'Il tuo posto rispetto al bottone. Essere “in posizione” su un avversario vuol dire parlare dopo di lui dal [[flop]] in poi.' },
   { term: 'preflop', meaning: 'La prima fase: hai solo le tue due carte e il board è vuoto.' },
   { term: 'raise', also: ['rilancio', 'rilanciare'], meaning: 'Aumentare una puntata già fatta. L’aumento, cioè quanto superi la puntata da pareggiare, deve essere almeno pari al più grande già fatto in quella [[street]], contando anche la prima puntata, e mai meno di un [[big blind]]. Puoi stare sotto solo andando [[all-in]]. Dopo un all-in così piccolo, chi aveva già parlato può rilanciare di nuovo solo se da allora la puntata è salita in tutto almeno quanto un raise minimo.' },
+  { term: 'rake', also: ['cagnotte'], meaning: 'La parte di piatto che la sala trattiene per ogni mano. Di solito è una percentuale con un tetto massimo, il cap. Al tavolo di questa app è il 5%, al massimo 10 fiches: si arrotonda per difetto e non si paga se la mano finisce prima del [[flop]] o se il [[piatto]] si divide.' },
   { term: 'ricompra', also: ['rebuy'], meaning: 'Comprare altre fiches per continuare a giocare. Al tavolo di questa app è possibile quando le finisci.' },
   { term: 'river', meaning: 'La quinta e ultima carta comune, e l’ultimo giro di puntate.' },
   { term: 'scala', also: ['straight'], meaning: 'Cinque valori in fila, di semi qualsiasi. L’asso può stare in cima (10-J-Q-K-A) o in fondo (A-2-3-4-5).' },
