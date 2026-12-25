@@ -166,6 +166,7 @@ test('preflop con fiches da giocare: contro un raise decide la regola della lezi
   // K-J offsuit da UTG non si apre: l’equity è vicina al prezzo, ma la lezione dice fold.
   assert.deepEqual([vsUtg('Kc Jd').best, vsUtg('Kc Jd').topic], [['fold'], 'preflop-risposta'])
   assert.deepEqual([vsUtg('Qs Qd').best, vsUtg('Qs Qd').to], [['raise'], 18])
+  assert.match(vsUtg('Qs Qd').why.join(' '), /3 volte il raise, perché dal flop parli dopo/)
   assert.deepEqual([vsUtg('Js Jd').best, vsUtg('Js Jd').okay], [['call'], ['raise']])
   // La mia mano si cerca nella tabella intera: togliere le carte che vedo non la deve far sparire.
   assert.deepEqual([vsUtg('Kd Qd').best, vsUtg('Ad 5d').best, vsUtg('Ad 5d').okay], [['call'], ['fold'], ['call']])
@@ -293,6 +294,7 @@ test('dal big blind contro il bottone la difesa è quella della lezione, ed è p
   for (const hole of ['Qs 8d', 'Kc 7d', '9c 8c']) assert.equal(defend(hole).best[0], 'call', hole)
   assert.deepEqual([defend('7c 2d').best, defend('7c 2d').topic], [['fold'], 'difesa-bb'])
   assert.deepEqual([defend('Ks Kd').best, defend('Ks Kd').to], [['raise'], 20])
+  assert.match(defend('Ks Kd').why.join(' '), /4 volte il raise, perché dal flop parli prima/)
   assert.equal(defend('Kc 7d', 'f f f r12 f').best[0], 'fold')
 })
 
