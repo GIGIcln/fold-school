@@ -31,7 +31,8 @@ button, .button {
   display: inline-block; width: fit-content; padding: 0.5rem 1rem; border: 1.5px solid var(--inchiostro); border-radius: 6px;
   background: var(--foglio); font-weight: 600; text-decoration: none; cursor: pointer;
 }
-button:hover:not(:disabled), .button:hover { background: #fff; border-color: var(--panno); }
+/* Ciò che è già scelto ha testo bianco: lo sfondo chiaro del puntatore lo nasconderebbe. */
+button:hover:not(:disabled, [aria-pressed='true'], [aria-current]), .button:hover { background: #fff; border-color: var(--panno); }
 button:disabled { cursor: default; opacity: 0.55; }
 button.primary { background: var(--fiche); }
 button.primary:hover:not(:disabled) { background: #ffc93c; }
