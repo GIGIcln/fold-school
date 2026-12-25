@@ -121,11 +121,14 @@ function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[
 
   const matched = me.total + call
   const pots = buildPots(view.seats.map(({ total }, seat) => ({ amount: Math.min(total, matched) + (seat === view.seat ? call : 0), folded: out(seat) })))
-  const rakes = view.rake ? takeRake(pots.map(({ amount }) => ({ amount, split: false })), view.rake) : pots.map(() => 0)
-  const shares = pots.map(({ amount, eligible }, i) => {
+  const played = pots.map(({ amount, eligible }) => {
     const rivals = inside.filter(({ seat }) => eligible.includes(seat))
     const odds = rivals.length ? against(hole, rivals.map(({ range }) => range), view.board) : null
-    const { equity: mine, win, standardError } = odds ?? { equity: 1, win: 1, standardError: 0 }
+    return { amount, rivals, ...(odds ?? { equity: 1, win: 1, standardError: 0 }) }
+  })
+  // Se al massimo posso dividerlo, quel piatto non paga rake quando ne prendo una parte.
+  const rakes = view.rake ? takeRake(played.map(({ amount, win, equity: mine }) => ({ amount, split: win === 0 && mine > 0 })), view.rake) : pots.map(() => 0)
+  const shares = played.map(({ amount, rivals, equity: mine, win, standardError }, i) => {
     // Un piatto diviso non paga rake.
     return { amount, net: amount - rakes[i], rivals, mine, split: mine - win, gross: win * (amount - rakes[i]) + (mine - win) * amount, spread: standardError * amount }
   })
@@ -273,7 +276,10 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
       why: [`Contro ${wide ? 'un range così largo' : 'queste mani'} rilanci per valore: possono chiamarti mani peggiori.`, best === legal.raise.max ? 'Dopo un raise normale ti resterebbe poco: metti tutto.' : `L’importo: ${place(view.seat) > place(raiser) ? '3 volte il raise, perché dal flop parli dopo' : '4 volte il raise, perché dal flop parli prima'}${callers ? ', più una per ogni call' : ''}.`],
     }
   }
-  if (headsUp || behind <= RULES.littleLeft * potAfter) return withRaise(price, legal, share > 0.5)
+  if (headsUp || behind <= RULES.littleLeft * potAfter) {
+    const why = headsUp ? price.why : [...price.why, 'Dopo il call resterebbe poco o niente da puntare: decide il conto. Le tabelle della lezione valgono con 100 big blind.']
+    return withRaise({ ...price, why }, legal, share > 0.5)
+  }
 
   const caveat = ev > 0 ? ['L’equity da sola non basta: ci sono ancora fiches da puntare, e a volte dovrai foldare la mano migliore.'] : []
   const [high, low] = hole.map(rankOf).sort((a, b) => b - a)

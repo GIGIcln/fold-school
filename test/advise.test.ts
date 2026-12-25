@@ -105,6 +105,11 @@ test('con il punto imbattibile al river non dice mai fold, neanche se è di tutt
   const split = ask(spot('c k k k k k b198', { hole: '2c 3d', board: 'As Ks Qs Js Ts', stacks: [200, 200], rake: RULE }))
   assert.deepEqual([split.best, split.okay], [['call'], []])
   assert.ok(split.numbers.callEv! > 0)
+  // Il board è di tutti: il piatto si divide di sicuro e il rake non si paga.
+  assert.deepEqual([split.numbers.rake, split.numbers.required, split.numbers.callEv], [0, 198 / 400, 2])
+  assert.ok(!split.calc.some((line) => line.includes('rake')), split.calc.join(' '))
+  const beaten = ask(spot('r20 c k k k k b20', { hole: '3c 2d', board: 'Kh 8d 7c 5s Jh', stacks: [200, 200], rake: RULE }))
+  assert.deepEqual([beaten.numbers.equity, beaten.numbers.rake], [0, 4], 'chi perde sempre vede comunque il rake del piatto')
 })
 
 test('il consiglio non cambia se cambiano le carte che non vedo, né il mazzo', () => {
@@ -167,6 +172,15 @@ test('preflop con fiches da giocare: contro un raise decide la regola della lezi
   // Una coppia piccola va a caccia del set solo se restano abbastanza fiches da vincere.
   assert.equal(vsUtg('3c 3d', 'r5 f f').best[0], 'call')
   assert.equal(ask(spot('r5 f f', { hole: '3c 3d', stacks: [200, 200, 200, 20, 200, 200] })).best[0], 'fold')
+})
+
+test('con poche fiches decide il conto, e il coach dice perché non vale la tabella della lezione', () => {
+  const short = (stack: number) => ask(spot('r6 f f', { hole: 'Kc Jd', stacks: [stack, 200, 200, 200, 200, 200] }))
+  const [few, many] = [short(8), short(200)]
+  assert.deepEqual([few.basis, few.best], ['calcolo', ['call', 'fold']])
+  assert.ok(few.why.some((line) => line.includes('100 big blind')), few.why.join(' '))
+  assert.deepEqual([many.basis, many.best], ['regola', ['fold']])
+  assert.ok(!many.why.some((line) => line.includes('100 big blind')))
 })
 
 test('dal big blind contro il bottone la difesa è quella della lezione, ed è più stretta contro un raise grande', () => {
