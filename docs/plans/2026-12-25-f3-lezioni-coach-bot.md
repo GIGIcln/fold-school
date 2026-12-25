@@ -48,7 +48,7 @@ Consultate il 25/12/2026. Vanno in `docs/fonti.md` con la consegna che le usa.
 
 Costo misurato con i bot di oggi, 1.500 mani simulate: 5% con massimo 10 costa circa 4,6 big blind ogni 100 mani a testa in 6 posti e 5,3 in 9. Con i profili nuovi il numero cambierà e va rimisurato.
 
-**Rimisurato con i quattro profili (consegna 4):** 15,2 ± 0,3 big blind ogni 100 mani a testa in 6 posti (7.500 mani) e 11,2 ± 0,2 in 9 (6.000), in sessioni da 50 mani con 200 fiches a testa e solo bot al tavolo. Con lo stesso metodo i bot vecchi danno 5,2 in 6 posti e 4,9 in 9. Il costo sale perché i profili giocano piatti più grandi: il rake dipende dal piatto. È una media tra tutti: chi entra in poche mani paga meno.
+**Rimisurato con i quattro profili (consegna 4):** 15,4 ± 0,2 big blind ogni 100 mani a testa in 6 posti (20.300 mani) e 11,9 ± 0,2 in 9 (15.400), in sessioni da 50 mani con 200 fiches a testa e solo bot al tavolo. Con lo stesso metodo i bot vecchi danno 5,2 in 6 posti e 4,9 in 9. Il costo sale perché i profili giocano piatti più grandi: il rake dipende dal piatto. È una media tra tutti: chi entra in poche mani paga meno.
 
 Conseguenza per l'utente: **Mendrisio, la sala più vicina, non ha più il poker.** La più vicina con tavoli cash sembra Campione, da confermare al telefono. La lezione 7 non scrive quali sale sono aperte, perché invecchierebbe: dà le domande da fare prima di andare.
 
