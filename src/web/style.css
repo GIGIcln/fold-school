@@ -38,6 +38,8 @@ button.primary { background: var(--fiche); }
 button.primary:hover:not(:disabled) { background: #ffc93c; }
 button.quiet { border-color: transparent; background: none; color: var(--panno); text-decoration: underline; text-underline-offset: 0.2em; }
 button.term { padding: 0; border: 0; border-radius: 2px; background: none; font-weight: inherit; text-decoration: underline dotted var(--panno) 2px; text-underline-offset: 0.2em; cursor: help; }
+/* Senza, una virgola dopo un termine può andare a capo da sola. */
+.together { white-space: nowrap; }
 input, select { padding: 0.4rem 0.6rem; border: 1.5px solid var(--tenue); border-radius: 6px; background: #fff; }
 input[aria-invalid='true'] { border-color: var(--rosso); }
 kbd { font: 600 0.75rem/1.4 'Avenir Next', system-ui, sans-serif; padding: 0 0.35rem; border: 1px solid currentColor; border-radius: 3px; opacity: 0.65; }
