@@ -1,0 +1,29 @@
+import type { HandEvent } from '../engine/hand.ts'
+
+/** Che cosa ha fatto un posto prima del flop, contato dalle mosse che vedono tutti. */
+export interface Seen {
+  hands: number
+  /** Mani in cui ha messo fiches per scelta: call o raise, non i bui. */
+  entered: number
+  raised: number
+}
+
+export const NOT_SEEN: Seen = { hands: 0, entered: 0, raised: 0 }
+/** Sotto questa soglia le percentuali ingannano: una scelta di progetto. */
+export const ENOUGH_HANDS = 20
+
+/** Aggiunge una mano ai conti di ogni posto. Legge solo il registro: il profilo qui non arriva. */
+export function observe(seen: Seen[], log: HandEvent[]): Seen[] {
+  return seen.map(({ hands, entered, raised }, seat) => {
+    const moves = log.flatMap((e) => (e.type === 'action' && e.street === 'preflop' && e.seat === seat ? [e.action] : []))
+    const raises = moves.includes('raise')
+    return { hands: hands + 1, entered: entered + Number(raises || moves.includes('call')), raised: raised + Number(raises) }
+  })
+}
+
+export function ratesText({ hands, entered, raised }: Seen): string {
+  if (hands === 0) return 'Nessuna mano finita.'
+  if (hands < ENOUGH_HANDS) return `Entra ${entered} su ${hands}, rilancia ${raised} su ${hands}. Poche mani per farsi un’idea: ne servono almeno ${ENOUGH_HANDS}.`
+  const percent = (n: number) => `${Math.round((n / hands) * 100)}%`
+  return `Entra nel ${percent(entered)} delle mani, rilancia nel ${percent(raised)}. Viste ${hands}.`
+}
