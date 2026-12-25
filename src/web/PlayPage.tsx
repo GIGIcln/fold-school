@@ -10,6 +10,7 @@ import { betSizes, moveFacts } from '../table/facts.ts'
 import { fewHands, ratesText } from '../table/observe.ts'
 import { BLINDS, BUY_IN, RAKE } from '../table/session.ts'
 import { Felt } from './Felt.tsx'
+import { StepTitle } from './StepTitle.tsx'
 import { Text } from './Text.tsx'
 import type { Table, TableState } from './useTable.ts'
 
@@ -29,7 +30,7 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
     <div className="play">
       <section>
         <header className="bar">
-          <h1>Mano {handNumber}</h1>
+          <StepTitle key={handNumber} as="h1">Mano {handNumber}</StepTitle>
           <p>In questa sessione: <b>{signed(sessionNet)}</b> fiches{rakePaid > 0 && `, rake già tolto: ${rakePaid}`}</p>
           <label>Velocità{' '}
             <select value={settings.speed} onChange={(event) => {
@@ -64,8 +65,8 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
       </header>
       <p><Text>{`Come in un casinò, la sala trattiene il [[rake]]: il ${RAKE.percent}% del piatto, al massimo ${RAKE.cap} fiches, solo se si vede il flop.`}</Text></p>
       {table.opponents && (
-        <section className="opponents" aria-live="polite">
-          <h2>Contro chi hai giocato</h2>
+        <section className="opponents">
+          <StepTitle>Contro chi hai giocato</StepTitle>
           <ul>{table.opponents.map(({ id, profile, seen }) => <li key={id}><b>{id}: {PROFILES[profile].name}.</b> {ratesText(seen)}</li>)}</ul>
           {fewHands(table.opponents.map(({ seen }) => seen)) && <p className="hint">{fewHands(table.opponents.map(({ seen }) => seen))}</p>}
         </section>
@@ -210,17 +211,20 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
         <h2>Il tuo punto</h2>
         <p>{folded ? 'Hai lasciato la mano.' : `${point[0].toUpperCase()}${point.slice(1)}.`}</p>
       </section>
-      {view.result ? (
-        <section aria-live="polite">
-          <h2>Com’è finita</h2>
-          {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
-        </section>
-      ) : view.legal && (
-        <section aria-live="polite">
-          <h2>Tocca a te</h2>
-          <ul>{moveFacts(view).map((fact) => <li key={fact}>{fact}</li>)}</ul>
-        </section>
-      )}
+      {/* Sempre presente, anche vuota: un lettore di schermo annuncia solo ciò che cambia in una zona che c'era già. */}
+      <section aria-live="polite">
+        {view.result ? (
+          <>
+            <h2>Com’è finita</h2>
+            {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
+          </>
+        ) : view.legal && (
+          <>
+            <h2>Tocca a te</h2>
+            <ul>{moveFacts(view).map((fact) => <li key={fact}>{fact}</li>)}</ul>
+          </>
+        )}
+      </section>
       <section>
         <h2>Avversari</h2>
         <ul>

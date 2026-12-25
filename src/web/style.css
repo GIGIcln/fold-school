@@ -185,6 +185,8 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .moves input { width: 5rem; }
 .panel { display: grid; gap: 1.25rem; }
 .panel section { display: grid; gap: 0.5rem; }
+/* Vuota non deve lasciare uno spazio, ma con display: none il lettore di schermo non la troverebbe. */
+.panel section:empty { margin-top: -1.25rem; }
 .panel h2 { font-size: 1.3rem; }
 .panel details > * + * { margin-top: 0.5rem; }
 .panel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; }
