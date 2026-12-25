@@ -213,10 +213,6 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
         </section>
       )}
       <section>
-        <h2>Svolgimento</h2>
-        <HandLog view={view} listRef={log} />
-      </section>
-      <section>
         <h2>Avversari</h2>
         <ul>
           {view.seats.map(({ id }, seat) => seat !== view.seat && (
@@ -224,6 +220,10 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
           ))}
         </ul>
         <p className="hint">{fewHands(seen)} {profiles ? 'Sono caricature, non giocatori veri.' : 'I profili sono nascosti: li scopri quando ti alzi.'}</p>
+      </section>
+      <section>
+        <h2>Svolgimento</h2>
+        <HandLog view={view} listRef={log} />
       </section>
     </aside>
   )
