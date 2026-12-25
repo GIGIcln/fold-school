@@ -3,6 +3,7 @@ import { grade, shuffled, solution, type Answer, type Exercise } from '../course
 import { createRng } from '../engine/rng.ts'
 import { CardFace, Rows } from './Cards.tsx'
 import { Felt } from './Felt.tsx'
+import { RangeGrid } from './RangeGrid.tsx'
 import { Text } from './Text.tsx'
 
 interface ExerciseProps {
@@ -65,7 +66,7 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
   return (
     <form className="exercise" onSubmit={(event) => { event.preventDefault(); check() }}>
       <p className="prompt"><Text>{exercise.prompt}</Text></p>
-      {exercise.scene && ('rows' in exercise.scene ? <Rows rows={exercise.scene.rows} /> : <Felt view={exercise.scene.view} live />)}
+      {exercise.scene && ('rows' in exercise.scene ? <Rows rows={exercise.scene.rows} /> : 'grids' in exercise.scene ? <RangeGrid grids={exercise.scene.grids} /> : <Felt view={exercise.scene.view} live />)}
 
       {exercise.kind === 'choice' && (
         <div className="options">

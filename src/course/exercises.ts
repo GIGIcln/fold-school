@@ -18,6 +18,15 @@ export type Block =
   | { ranking: RankingRow[] }
   /** Un calcolo, una riga per passaggio. */
   | { steps: string[] }
+  /** Tabelle di mani; se sono più di una si sceglie quale vedere. */
+  | { grids: GridView[] }
+
+export interface GridView {
+  label: string
+  /** Nella notazione di `parseRange`. */
+  range: string
+  caption: string
+}
 
 export interface CardRow {
   label: string
@@ -34,7 +43,7 @@ export type Exercise = {
   id: string
   prompt: string
   /** Quello che si guarda per rispondere. */
-  scene?: { rows: CardRow[] } | { view: PlayerView }
+  scene?: { rows: CardRow[] } | { view: PlayerView } | { grids: GridView[] }
   /** Spiegazione dopo la risposta, giusta o sbagliata. */
   why: string
 } & (

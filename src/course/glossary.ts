@@ -6,11 +6,15 @@ export interface Term {
 }
 
 export const GLOSSARY: Term[] = [
+  { term: '3-bet', also: ['three-bet', 'controrilancio'], meaning: 'Il secondo raise [[preflop]]: rilanciare chi ha già rilanciato. Si chiama così perché il [[big blind]] conta come prima puntata e il primo raise come seconda.' },
   { term: 'all-in', meaning: 'Mettere nel piatto tutte le fiches che hai davanti. Da quel momento non puoi più puntare né essere costretto a uscire: resti in gioco fino allo [[showdown]] per la parte di piatto che hai coperto.' },
   { term: 'ante', meaning: 'Piccola quota fissa messa prima delle carte, in aggiunta ai bui. A seconda della partita la paga ogni giocatore o il solo [[big blind]] per tutti. È tipica dei tornei. Al tavolo di questa app non c’è.' },
+  { term: 'aprire', also: ['open', 'open raise'], meaning: 'Entrare per primo nel [[piatto]] [[preflop]] con un [[raise]], quando tutti quelli prima hanno foldato.' },
+  { term: 'baseline', meaning: 'Una strategia di partenza, ragionevole contro avversari che non conosci. Si aggiusta quando sai come giocano.' },
   { term: 'bet', also: ['puntata', 'puntare'], meaning: 'La prima puntata di una [[street]], quando nessuno ha ancora messo fiches. Almeno pari al [[big blind]], salvo che tu vada [[all-in]] con meno.' },
   { term: 'big blind', also: ['BB', 'grande buio'], meaning: 'La seconda e più grande delle due puntate obbligatorie, due posti dopo il bottone. Se si gioca in due la mette chi non ha il bottone. È anche l’unità con cui si misurano puntate e stack.' },
   { term: 'blocker', also: ['bloccante'], meaning: 'Una carta che vedi e che quindi gli altri non possono avere. Con un asso in mano, le [[combinazione|combinazioni]] di A-A possibili scendono da 6 a 3.' },
+  { term: 'bluff', also: ['bluffare'], meaning: 'Puntare o rilanciare con una mano che di solito perderebbe, sperando che gli altri facciano [[fold]].' },
   { term: 'board', also: ['carte comuni', 'community cards'], meaning: 'Le carte scoperte al centro, uguali per tutti: tre al [[flop]], una al [[turn]], una al [[river]].' },
   { term: 'bui', also: ['blinds'], meaning: 'Le due puntate obbligatorie prima delle carte: [[small blind]] e [[big blind]]. Mettono subito qualcosa in palio.' },
   { term: 'burn card', also: ['carta bruciata'], meaning: 'La carta che il dealer scarta coperta prima di flop, turn e river, per proteggersi da carte segnate o intraviste.' },
@@ -25,6 +29,7 @@ export const GLOSSARY: Term[] = [
   { term: 'combinazione', also: ['combo', 'combinazioni'], meaning: 'Nei conti, due carte coperte precise, semi compresi. A♠ K♠ e A♥ K♥ sono due combinazioni della stessa mano, A-K [[suited]].' },
   { term: 'dealer', also: ['mazziere', 'croupier'], meaning: 'Chi dà le carte. Al casinò è una persona della sala che non gioca.' },
   { term: 'dealer button', also: ['bottone', 'button', 'BTN'], meaning: 'Il gettone che segna il mazziere della mano e stabilisce l’ordine di gioco. Avanza di un posto a ogni mano. Dà il nome anche al posto che lo ha: dal [[flop]] in poi parla per ultimo.' },
+  { term: 'dominata', also: ['dominare', 'mano dominata'], meaning: 'Una mano che ha una carta in comune con quella dell’avversario e l’altra più bassa, come A-J contro A-K. Se esce la carta in comune fate lo stesso punto, e di solito decide il [[kicker]] più alto.' },
   { term: 'doppia coppia', also: ['two pair'], meaning: 'Due coppie di valore diverso. Conta prima la più alta, poi l’altra, poi il [[kicker]].' },
   { term: 'draw', also: ['progetto'], meaning: 'Una mano ancora incompleta che può diventare forte con la carta giusta. I più comuni sono il [[flush draw]] per il colore, l’[[open-ended]] e la [[gutshot]] per la scala.' },
   { term: 'equity', meaning: 'La parte di piatto che ti spetterebbe in media se si arrivasse allo [[showdown]] senza altre puntate, contando i pareggi. Dipende dalle carte che l’avversario può avere.' },
@@ -40,6 +45,7 @@ export const GLOSSARY: Term[] = [
   { term: 'hole cards', also: ['carte coperte', 'carte private'], meaning: 'Le due carte che ricevi all’inizio e che vedi solo tu.' },
   { term: 'implied odds', also: ['odds implicite'], meaning: 'Le fiches che conti di vincere nelle [[street]] successive se chiudi il tuo [[draw]]. Si aggiungono alle [[pot odds]], ma sono una stima: nessuno è obbligato a pagarti.' },
   { term: 'kicker', meaning: 'Una carta che non forma il punto ma completa le cinque migliori. Decide chi vince quando il punto è lo stesso.' },
+  { term: 'limp', also: ['limpare', 'open limp'], meaning: 'Entrare nel [[piatto]] [[preflop]] chiamando solo il [[big blind]], senza rilanciare.' },
   { term: 'LJ', also: ['lojack'], meaning: 'Il posto tre prima del bottone, ai tavoli da 7 o più giocatori. Alcune guide usano nomi diversi.' },
   { term: 'main pot', also: ['piatto principale'], meaning: 'La parte di piatto a cui hanno contribuito tutti quelli rimasti in gioco, compreso chi è [[all-in]] con meno fiches.' },
   { term: 'muck', also: ['scartare coperto'], meaning: 'Gettare le carte senza mostrarle, dopo un [[fold]] o allo [[showdown]] quando si è già battuti. È anche il mucchio degli scarti.' },
@@ -73,6 +79,7 @@ export const GLOSSARY: Term[] = [
   { term: 'turn', meaning: 'La quarta carta comune e il giro di puntate che segue.' },
   { term: 'UTG', also: ['under the gun'], meaning: 'Il posto subito dopo il [[big blind]]: parla per primo [[preflop]].' },
   { term: 'UTG+1 e UTG+2', meaning: 'I posti subito dopo [[UTG]] ai tavoli grandi. In questa app UTG+1 c’è da 8 giocatori in su, UTG+2 solo in 9. Altrove i nomi possono cambiare.' },
+  { term: 'valore', also: ['value', 'value bet', 'puntare per valore'], meaning: 'Si punta per valore quando si spera che chiamino mani peggiori della propria. È il contrario del [[bluff]].' },
   { term: 'varianza', meaning: 'Quanto i risultati si allontanano dalla media per effetto delle carte. È il motivo per cui chi gioca bene può perdere a lungo, e chi gioca male vincere.' },
 ]
 

@@ -6,6 +6,7 @@ import { QUIZ_PASS, QUIZ_SIZE, type LessonProgress, type Update } from '../data/
 import { Rows } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
+import { RangeGrid } from './RangeGrid.tsx'
 import { Ranking } from './Ranking.tsx'
 import { StepTitle } from './StepTitle.tsx'
 import { Text } from './Text.tsx'
@@ -15,6 +16,7 @@ function BlockView({ block }: { block: Block }) {
   if ('list' in block) return <ul>{block.list.map((item) => <li key={item}><Text>{item}</Text></li>)}</ul>
   if ('ranking' in block) return <Ranking />
   if ('steps' in block) return <ol className="calc">{block.steps.map((line) => <li key={line}><Text>{line}</Text></li>)}</ol>
+  if ('grids' in block) return <RangeGrid grids={block.grids} />
   if ('rows' in block) return <Rows rows={block.rows} caption={block.caption} />
   return (
     <figure className="scene">

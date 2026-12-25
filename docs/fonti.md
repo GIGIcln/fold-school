@@ -20,6 +20,18 @@ Consultate il 25/12/2026.
 
 Il tavolo dell'app usa la percentuale di entrambe, il massimo di Mendrisio in proporzione (5 big blind, 10 fiches) e i dettagli di Sanremo. Non applica la sua soglia di 60 €, sotto cui il rake non si prende: è in euro fissi e il documento non la lega ai bui.
 
+## Preflop (F3)
+
+Consultate il 25/12/2026.
+
+- [PokerSkill, opening ranges](https://www.pokerskill.com/charts/opening-ranges/) e [3-bet](https://www.pokerskill.com/charts/3bet-ranges/), 22/12/2026, cash, 100 big blind. Per UTG, HJ, CO e BTN dichiara le soluzioni di un solver, che non nomina, con raise a 2,5; small blind, big blind e tavoli da nove sono "simplified teaching ranges". Il sito riporta "All rights reserved": le tabelle dell'app sono scritte da noi e `ranges.test.ts` controlla che stiano entro 3 punti dalle sue percentuali.
+- Importi, letti da un agente: [PokerStrategy](https://www.pokerstrategy.com/strategy/weekly-no-limit/bet-raise-sizes-preflop/), [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/3-bet/), [BlackRain79](https://www.blackrain79.com/2022/08/preflop-bet-sizing.html). Per aprire vanno da 2 a 4 big blind, con uno in più per ogni limp; la 3-bet è circa 3 volte il raise in posizione e da 3,5 a 4 fuori. La lezione usa 3 e 4.
+
+Lacune, dichiarate anche nella lezione:
+
+- **Big blind contro le altre posizioni.** [PokerStrategy](https://www.pokerstrategy.com/strategy/bss/2258/) difende l'8% contro UTG e il 25% contro il cutoff, [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/big-blind-defense/) il 25-30% e il 40-48%. Troppo distanti per ricavarne una tabella: c'è solo quella contro il bottone.
+- **In due.** Trovate solo tabelle da torneo ([Poker Academy](https://poker.academy/blog/post/how-to-play-heads-up-poker-in-tournaments)) o percentuali senza condizioni ([DeucesCracked](https://www.deucescracked.com/blog/heads-up-poker-strategy-2026-guide)). `openRange` risponde `null`.
+
 ## Nomi e convenzioni delle lezioni (F2)
 
 Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.
