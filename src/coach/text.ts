@@ -19,6 +19,9 @@ export function adviceTitle({ best, to }: Pick<Advice, 'best' | 'to'>): string {
 
 export const signedChips = (value: number) => `${value > 0 ? '+' : ''}${num(value, 1)}`
 
+/** Vero quando sceglie la tabella di apertura: chi deve ancora parlare può avere qualsiasi mano, e un'equity contro tutte confonderebbe. */
+export const byTable = ({ call, callEv }: Advice['numbers']): boolean => call > 0 && callEv === null
+
 /** I numeri in breve, con i rimandi al glossario: equity con il suo errore, quella che serve ed EV del call. */
 export function numbersText({ equity, error, required, callEv }: Advice['numbers']): string {
   return [

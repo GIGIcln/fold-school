@@ -1,6 +1,6 @@
 import type { Advice } from '../coach/advise.ts'
 import { contrast, type Verdict } from '../coach/judge.ts'
-import { adviceTitle, decisionText, moveText, numbersText, verdictText } from '../coach/text.ts'
+import { adviceTitle, byTable, decisionText, moveText, numbersText, verdictText } from '../coach/text.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { COACH_MODES, type CoachMode, type CoachNote, type Review } from '../table/controller.ts'
 import { Text } from './Text.tsx'
@@ -8,9 +8,11 @@ import { Text } from './Text.tsx'
 /** I numeri del consiglio, sempre insieme alle mani supposte e a che cosa decide: un conto o una regola. */
 function Reasons({ advice, view }: { advice: Advice; view: PlayerView }) {
   const { why, numbers, assumptions, basis, calc } = advice
+  const reasons = why.map((line) => <p key={line}><Text>{line}</Text></p>)
+  if (byTable(numbers)) return <>{reasons}<p className="basis">Decide una regola pratica.</p></>
   return (
     <>
-      {why.map((line) => <p key={line}><Text>{line}</Text></p>)}
+      {reasons}
       <p className="numbers"><Text>{`${numbersText(numbers)}.`}</Text></p>
       <p className="basis">Mani che suppongo: {assumptions.map(({ seat, percent }) => `${view.seats[seat].id} ${percent < 1 ? 'meno dell’1' : Math.round(percent)}%`).join(', ')}. {basis === 'calcolo' ? 'Decide il calcolo.' : 'Decide una regola pratica.'}</p>
       {calc.length > 0 && <details><summary>I conti</summary><ul className="calc">{calc.map((line) => <li key={line}>{line}</li>)}</ul></details>}

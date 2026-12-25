@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advise, type Advice } from '../src/coach/advise.ts'
 import { contrast, isVerdicts, judge, type Verdict } from '../src/coach/judge.ts'
+import { byTable } from '../src/coach/text.ts'
 import { applyAction, type Action } from '../src/engine/hand.ts'
 import { viewFor } from '../src/engine/view.ts'
 import { play, setup } from './helpers.ts'
@@ -72,4 +73,12 @@ test('riconosce i giudizi validi di una mano di dieci mosse', () => {
     assert.ok(!isVerdicts([{ ...ok, ...bad }], 10), JSON.stringify(bad))
   }
   for (const value of [null, {}, 'x', [null], [3]]) assert.ok(!isVerdicts(value, 10))
+})
+
+test('l’equity non si mostra solo quando sceglie la tabella di apertura', () => {
+  const table = (script: string, button: number, hole = '2s Jd') =>
+    byTable(advise(viewFor(play(setup({ stacks: [200, 200, 200, 200], button, blinds: [1, 2], holes: [hole] }), script), 0), [null, null, null, null]).numbers)
+  assert.deepEqual([table('', 1), table('c', 0, 'Ks Qs')], [true, true], 'nessuno ha rilanciato')
+  assert.equal(table('r6', 0), false, 'contro un raise')
+  assert.equal(table('c f f', 2), false, 'dal big blind, dopo un limp')
 })
