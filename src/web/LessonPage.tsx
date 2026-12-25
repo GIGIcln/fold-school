@@ -14,6 +14,7 @@ function BlockView({ block }: { block: Block }) {
   if ('p' in block) return <p><Text>{block.p}</Text></p>
   if ('list' in block) return <ul>{block.list.map((item) => <li key={item}><Text>{item}</Text></li>)}</ul>
   if ('ranking' in block) return <Ranking />
+  if ('steps' in block) return <ol className="calc">{block.steps.map((line) => <li key={line}><Text>{line}</Text></li>)}</ol>
   if ('rows' in block) return <Rows rows={block.rows} caption={block.caption} />
   return (
     <figure className="scene">

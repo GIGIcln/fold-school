@@ -85,6 +85,7 @@ main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; display: grid; gap: 1.25rem; a
 .step-title:focus { outline: none; box-shadow: none; }
 .step h3 { margin-top: 1rem; }
 .around { display: flex; justify-content: space-between; }
+.calc { margin: 0; padding: 0.8rem 1.1rem; list-style: none; display: grid; gap: 0.4rem; background: var(--foglio); border-left: 6px solid var(--panno); font-variant-numeric: tabular-nums; }
 figure { margin: 0; }
 figcaption { font-size: 0.95rem; }
 .scene { display: grid; gap: 0.6rem; }

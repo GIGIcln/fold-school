@@ -16,6 +16,8 @@ export type Block =
   /** `positions` mostra le sigle dei posti, che prima della loro lezione sarebbero incomprensibili. */
   | { view: PlayerView; caption?: string; positions?: boolean }
   | { ranking: RankingRow[] }
+  /** Un calcolo, una riga per passaggio. */
+  | { steps: string[] }
 
 export interface CardRow {
   label: string
@@ -37,7 +39,8 @@ export type Exercise = {
   why: string
 } & (
   | { kind: 'choice'; options: string[]; answer: number }
-  | { kind: 'number'; answer: number; unit: string }
+  /** `tolerance`: scarto accettato, quando la domanda chiede di arrotondare. */
+  | { kind: 'number'; answer: number; unit: string; tolerance?: number }
   | { kind: 'best-five'; cards: Card[] }
   /** Voci già nell'ordine giusto: si mostrano mescolate. */
   | { kind: 'order'; items: string[] }
@@ -67,9 +70,10 @@ export interface Lesson {
 export function grade(exercise: Exercise, answer: Answer): boolean {
   switch (exercise.kind) {
     case 'choice':
-    case 'number':
     case 'seat':
       return answer === exercise.answer
+    case 'number':
+      return typeof answer === 'number' && Math.abs(answer - exercise.answer) <= (exercise.tolerance ?? 0)
     case 'order':
       return Array.isArray(answer) && answer.length === exercise.items.length && answer.every((item, i) => item === i)
     case 'best-five':
@@ -81,7 +85,7 @@ export function grade(exercise: Exercise, answer: Answer): boolean {
 export function solution(exercise: Exercise): string {
   switch (exercise.kind) {
     case 'choice': return exercise.options[exercise.answer]
-    case 'number': return `${exercise.answer} ${exercise.unit}`
+    case 'number': return `${exercise.answer}${exercise.unit === '%' ? '' : ' '}${exercise.unit}`
     case 'seat': return exercise.view.seats[exercise.answer].id
     case 'order': return exercise.items.join(', ')
     case 'best-five': return `${showCards(bestFive(exercise.cards))}: ${describe(evaluate(exercise.cards))}`

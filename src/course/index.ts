@@ -1,8 +1,9 @@
 import { BASI } from './basi.ts'
 import type { Exercise, Lesson } from './exercises.ts'
 import { LA_MANO } from './la-mano.ts'
+import { MATEMATICA } from './matematica.ts'
 
-export const LESSONS: Lesson[] = [BASI, LA_MANO]
+export const LESSONS: Lesson[] = [BASI, LA_MANO, MATEMATICA]
 
 export const allExercises: Exercise[] = LESSONS.flatMap((lesson) => [...lesson.steps.map((step) => step.exercise), ...lesson.quiz])
 
