@@ -94,6 +94,6 @@ test('progressi e mani salvati da v0.2.0 si aprono senza avvisi e senza cambiare
   assert.equal(total, 24)
   assert.deepEqual(Object.fromEntries(hands.map(({ id, net }) => [id, net])), old.net)
   const { progress: after } = await archive.update({ type: 'settings', settings: { showProfiles: false } })
-  assert.deepEqual([after.settings, after.lessons, after.review], [{ seats: 9, speed: 'veloce', showProfiles: false }, progress.lessons, progress.review])
+  assert.deepEqual([after.settings, after.lessons, after.review], [{ seats: 9, speed: 'veloce', showProfiles: false, coach: 'guidata' }, progress.lessons, progress.review])
   for (const hand of JSON.parse(old.mani)) assert.ok(replay(hand).result!.rake.every((taken) => taken === 0))
 })
