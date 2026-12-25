@@ -221,7 +221,7 @@ test('in partite a caso il consiglio è sempre legale, completo e coerente con i
         if (to !== null) assert.ok(Number.isInteger(to) && to >= legal.raise!.min && to <= legal.raise!.max)
         for (const n of Object.values(numbers)) assert.ok(n === null || Number.isFinite(n))
         assert.ok(numbers.equity >= 0 && numbers.equity <= 1)
-        assert.equal(assumptions.length, view.seats.filter((s, i) => i !== seat && !s.folded).length)
+        assert.equal(assumptions.length, view.seats.filter((s, i) => i !== seat && !s.folded && (legal.canCheck || s.allIn || s.committed === view.currentBet)).length)
         assert.ok(why.length > 0)
         if (best.includes('fold') && !best.includes('call') && numbers.callEv! > 0) assert.equal(view.street, 'preflop')
       }

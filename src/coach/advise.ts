@@ -44,6 +44,7 @@ export interface Advice {
     /** Carte che alla prossima street migliorano il punto; null prima del flop e al river. */
     outs: number | null
   }
+  /** Solo gli avversari contro cui si calcola l'equity: chi deve ancora rispondere a una puntata non c'è. */
   assumptions: Assumption[]
   why: string[]
   /** I conti, riga per riga, da rifare a mano. */
@@ -55,12 +56,16 @@ export interface Advice {
 const RULES = {
   /** Distanza dal prezzo, in equity, sotto cui call e fold valgono uguale. */
   margin: 0.03,
-  /** Se dopo la mossa resta meno di questa parte del piatto, è come giocarsi tutto. */
+  /** Se dopo il call resta da giocare meno di questa parte del piatto, l'EV del call basta a decidere. */
   littleLeft: 0.5,
+  /** Una puntata che impegna più di questa parte delle fiches diventa un all-in. */
+  most: 0.6,
   /** Quanta parte delle fiches che restano si può sperare di vincere quando un draw o un set si chiude. */
   implied: 1 / 3,
   /** Si punta per valore se, contro chi chiamerebbe, l'equity supera di tanto la parte che spetta a ognuno. */
   value: 1.2,
+  /** Lo stesso per rilanciare, contro mani più forti: chi ha puntato e chiama un raise ne tiene circa metà. */
+  raiseValue: 1.4,
   /** Da qui in su, al river e parlando per ultimi, non puntare è un errore. */
   clearValue: 1.6,
   /** Puntata, in parti di piatto; raise dopo il flop, in volte la puntata. */
@@ -94,7 +99,7 @@ export function advise(view: PlayerView, known: (ProfileId | null)[]): Advice {
       equity: share, error, pot, call, rake, outs: outs?.total ?? null,
       required: opening || call === 0 ? null : required, callEv: opening || call === 0 ? null : ev,
     },
-    assumptions: spot.supposed.map(({ seat, text, range, percent }) => ({ seat, text, combos: range.length, percent })),
+    assumptions: spot.inside.map(({ seat, text, range, percent }) => ({ seat, text, combos: range.length, percent })),
     calc: opening ? [] : spot.calc,
   }
 }
@@ -196,10 +201,10 @@ function countOuts(hole: Combo, board: Card[]) {
 const TO_POINT = ['', 'la coppia', 'la doppia coppia', 'il tris', 'la scala', 'il colore', 'il full', 'il poker', 'la scala colore']
 
 /** Porta l'importo dentro i limiti; se dopo resterebbe poco, tutto. */
-function amount({ view, legal }: Spot, target: number): number {
+function amount({ legal }: Spot, target: number): number {
   const { min, max } = legal.raise!
   const to = Math.min(max, Math.max(min, Math.round(target)))
-  return max - to <= RULES.littleLeft * (view.pot + 2 * (to - view.currentBet) + legal.callAmount) ? max : to
+  return to >= max * RULES.most ? max : to
 }
 
 const flip = (gap: number): Move[] => (gap >= 0 ? ['call', 'fold'] : ['fold', 'call'])
@@ -207,12 +212,11 @@ const near = (gap: number) => Math.abs(gap) <= RULES.margin
 
 /** Call o fold secondo l'EV. */
 function byPrice(spot: Spot, topic: Topic): Choice {
-  const { gap, required, share, ev } = spot
-  const compare = `La tua equity è ${pct(share)}, te ne serve almeno ${pct(required)}.`
-  if (near(gap)) return { best: flip(gap), basis: 'calcolo', topic, why: [compare, 'La differenza è sotto i 3 punti: call e fold valgono quasi uguale.'] }
+  const { gap } = spot
+  if (near(gap)) return { best: flip(gap), basis: 'calcolo', topic, why: ['La tua equity è a meno di 3 punti da quella che serve: call e fold valgono quasi uguale.'] }
   return gap > 0
-    ? { best: ['call'], basis: 'calcolo', topic, why: [compare, `Il call rende in media ${chips(ev)} fiches.`] }
-    : { best: ['fold'], basis: 'calcolo', topic, why: [compare, `Il call perde in media ${chips(-ev)} fiches.`] }
+    ? { best: ['call'], basis: 'calcolo', topic, why: ['La tua equity supera quella che serve.'] }
+    : { best: ['fold'], basis: 'calcolo', topic, why: ['La tua equity non arriva a quella che serve.'] }
 }
 
 function preflop(spot: Spot): Choice {
@@ -251,7 +255,7 @@ function enter(spot: Spot): Choice {
 
 /** Qualcuno ha rilanciato. Se resta poco da giocare decide l'EV, altrimenti serve anche la regola della lezione. */
 function answer(spot: Spot, raises: number, raiser: number, defending: boolean, legal: Spot['legal'], hole: Combo): Choice {
-  const { view, share, gap, ev, behind, potAfter, pot, call, rake, required } = spot
+  const { view, share, gap, ev, behind, potAfter, pot, call, rake } = spot
   const topic: Topic = defending ? 'difesa-bb' : 'preflop-risposta'
   const price = byPrice(spot, topic)
   const headsUp = view.seats.length === 2
@@ -292,7 +296,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
     const why = [steal ? 'È tra le mani con cui il big blind si difende dal bottone.' : `Regge contro le mani di ${view.seats[raiser].id}.`]
     return near(gap)
       ? { best: flip(gap), okay: three, basis: 'regola', topic, why: [...why, 'Il prezzo però è al limite.'] }
-      : { best: ['call'], okay: three, basis: 'regola', topic, why: [...why, `L’equity è ${pct(share)}, il prezzo ${pct(required)}: il conto dà ${signed(ev)} fiches.`] }
+      : { best: ['call'], okay: three, basis: 'regola', topic, why }
   }
   const inTheirs = holds(theirs.before, hole)
   // Dal big blind contro gli altri posti le fonti non concordano: la regola prudente è fold, ma un call non è un errore.
@@ -301,7 +305,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
     best: ['fold'], okay: unsure ? ['call'] : [], basis: 'regola', topic,
     why: [
       steal ? 'È fuori dalle mani con cui il big blind si difende dal bottone contro un raise così.'
-      : inTheirs ? `È tra le più deboli delle mani di ${view.seats[raiser].id}: contro il resto sei dietro.`
+      : inTheirs ? `È tra le più deboli delle mani di ${view.seats[raiser].id}: contro le altre di solito sei dietro.`
       : `Dal posto di ${view.seats[raiser].id} questa mano non si aprirebbe: contro un raise serve qualcosa di meglio.`,
       ...(defending && !steal && !inTheirs ? ['Contro questo posto le fonti non concordano su quanto difendere: scelgo la più prudente.'] : []),
       ...caveat,
@@ -325,8 +329,9 @@ function postflop(spot: Spot): Choice {
 
   // Quanto vale la mano contro chi chiamerebbe una puntata, rispetto alla parte che spetta a ognuno.
   const rivals = inside.length
+  const answer = legal.canCheck ? 'call' : 'bet'
   const called = legal.raise
-    ? against(hole, inside.map(({ seat, range }) => (view.seats[seat].allIn ? range : narrow(range, view.board, 'call', known[seat]))), view.board).equity
+    ? against(hole, inside.map(({ seat, range }) => (view.seats[seat].allIn ? range : narrow(range, view.board, answer, known[seat]))), view.board).equity
     : 0
   const edge = called * (rivals + 1)
   // Al river si può contare chi batte la mano: se non c'è nessuno, foldare non ha mai senso.
@@ -364,7 +369,7 @@ function postflop(spot: Spot): Choice {
   }
 
   const topic: Topic = drawing ? 'draw' : 'prezzo'
-  if (legal.raise && (safe === 'wins' || (edge >= RULES.value && made > CATEGORY.highCard && gap > RULES.margin))) {
+  if (legal.raise && (safe === 'wins' || (edge >= RULES.raiseValue && made > CATEGORY.highCard && gap > RULES.margin))) {
     const to = amount(spot, view.currentBet * RULES.raise)
     return {
       best: ['raise'], okay: ['call'], to, basis: 'regola', topic: 'valore',
@@ -372,7 +377,7 @@ function postflop(spot: Spot): Choice {
     }
   }
   const price = withRaise(byPrice(spot, topic), legal, edge >= 1 || (outs !== null && outs.draw >= RULES.semiBluff))
-  if (safe) return { ...price, best: ['call'], why: ['Nessuna mano ti batte: foldare non conviene mai.', ...price.why.slice(0, 1)] }
+  if (safe) return { ...price, best: ['call'], why: ['Nessuna mano ti batte: foldare non conviene mai.'] }
   const why = [...price.why, ...outsLine, ...later]
   if (drawing && price.best[0] === 'fold' && price.best.length === 1 && behind > RULES.littleLeft * potAfter) {
     const needs = impliedOddsNeeded(share, pot - rake, call)

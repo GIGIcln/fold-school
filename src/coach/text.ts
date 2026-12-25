@@ -1,0 +1,37 @@
+import { num, pct } from '../course/numbers.ts'
+import type { Street } from '../engine/hand.ts'
+import type { Advice, Move } from './advise.ts'
+import type { Verdict } from './judge.ts'
+
+/** "Flop: call 20". Dopo la fine della mano non si decide più niente. */
+const STREETS = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River', finished: '' }
+export const decisionText = (street: Street, played: string) => `${STREETS[street]}: ${played}`
+
+const NAMES: Record<Move, string> = { fold: 'fold', check: 'check', call: 'call', bet: 'bet', raise: 'raise' }
+export const moveText = (move: Move, to: number | null = null): string =>
+  NAMES[move] + (to !== null && (move === 'bet' || move === 'raise') ? ` a ${to}` : '')
+
+/** "Call", "Raise a 18", "Call o fold". */
+export function adviceTitle({ best, to }: Pick<Advice, 'best' | 'to'>): string {
+  const text = best.map((move) => moveText(move, to)).join(' o ')
+  return text[0].toUpperCase() + text.slice(1)
+}
+
+export const signedChips = (value: number) => `${value > 0 ? '+' : ''}${num(value, 1)}`
+
+/** I numeri in breve, con i rimandi al glossario: equity con il suo errore, quella che serve ed EV del call. */
+export function numbersText({ equity, error, required, callEv }: Advice['numbers']): string {
+  return [
+    `[[equity|Equity]] ${pct(equity)}${error >= 0.0005 ? ` (±${num(error * 100, 1)})` : ''}`,
+    required !== null && `ne serve ${pct(required)}`,
+    callEv !== null && `[[EV]] del call ${signedChips(callEv)}`,
+  ].filter(Boolean).join(', ')
+}
+
+/** Il giudizio in una frase. */
+export function verdictText({ grade, cost, best }: Pick<Verdict, 'grade' | 'cost' | 'best'>, to: number | null = null): string {
+  const better = adviceTitle({ best, to }).toLowerCase()
+  if (grade === 'buona') return 'Decisione buona.'
+  if (grade === 'al limite') return best.length > 1 ? `Al limite: ${better}, valgono quasi uguale.` : `Accettabile. Il coach avrebbe scelto ${better}.`
+  return `Errore: meglio ${better}. ${cost === null ? 'È una regola pratica: quanto costa non si può calcolare.' : `In media costa ${num(cost, 1)} fiches.`}`
+}

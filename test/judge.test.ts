@@ -1,0 +1,75 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { advise, type Advice } from '../src/coach/advise.ts'
+import { contrast, isVerdicts, judge, type Verdict } from '../src/coach/judge.ts'
+import { applyAction, type Action } from '../src/engine/hand.ts'
+import { viewFor } from '../src/engine/view.ts'
+import { play, setup } from './helpers.ts'
+
+const advice = (more: Partial<Advice>, callEv: number | null = null): Advice => ({
+  best: ['fold'], okay: [], to: null, basis: 'calcolo', assumptions: [], why: [], calc: [], topic: 'prezzo', ...more,
+  numbers: { equity: 0.3, error: 0, required: 0.3, callEv, pot: 10, call: 5, rake: 0, outs: null },
+})
+const grade = (a: Advice, played: Action) => { const { grade: g, cost } = judge(a, played, 0); return [g, cost] }
+
+test('il voto segue il consiglio, e il costo è l’EV perso', () => {
+  assert.deepEqual(grade(advice({ best: ['call'] }, 4.5), { type: 'call' }), ['buona', 0])
+  assert.deepEqual(grade(advice({ best: ['call'] }, 4.5), { type: 'fold' }), ['errore', 4.5])
+  assert.deepEqual(grade(advice({ best: ['fold'] }, -3), { type: 'call' }), ['errore', 3])
+  assert.deepEqual(grade(advice({ best: ['raise'], to: 12 }, 6), { type: 'fold' }), ['errore', 6], 'almeno quanto rendeva il call')
+})
+
+test('al limite nessuna delle due mosse è un errore, e una mossa tollerata neanche', () => {
+  const near = advice({ best: ['call', 'fold'] }, 0.2)
+  for (const type of ['call', 'fold'] as const) assert.deepEqual(grade(near, { type }), ['al limite', 0])
+  assert.deepEqual(grade(advice({ best: ['call'], okay: ['raise'] }, 2), { type: 'raise', to: 20 }), ['al limite', 0])
+})
+
+test('dove l’EV non c’è, o dice il contrario della regola, il costo non si inventa', () => {
+  assert.deepEqual(grade(advice({ best: ['fold'] }, 1), { type: 'call' }), ['errore', null])
+  assert.deepEqual(grade(advice({ best: ['fold'] }, -3), { type: 'raise', to: 20 }), ['errore', null])
+  assert.deepEqual(grade(advice({ best: ['check'], basis: 'regola' }), { type: 'bet', to: 5 }), ['errore', null])
+})
+
+test('la mossa giusta con un importo molto diverso è al limite', () => {
+  const raise = advice({ best: ['raise'], to: 6, basis: 'regola' })
+  assert.deepEqual([4, 6, 8, 12].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(4).fill('buona'))
+  assert.deepEqual([2, 13, 200].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(3).fill('al limite'))
+})
+
+/** In due al river: io chiamo una puntata, poi si vede come va. */
+function showdown(mine: string, theirs: string, action: Action, bet = 60) {
+  const state = play(setup({ stacks: [200, 200], blinds: [1, 2], holes: [mine, theirs], board: 'Kh 8d 3c 5s 2h' }), `r20 c k k k k b${bet}`)
+  const verdict = judge(advise(viewFor(state, 0), [null, null]), action, 6)
+  return { verdict, view: viewFor(applyAction(state, action), 0) }
+}
+
+test('una mano vinta con un call sbagliato resta un errore, e lo dice', () => {
+  const lucky = showdown('Qs 5d', 'Jh Th', { type: 'call' })
+  const unlucky = showdown('Qs 5d', 'Ks Ad', { type: 'call' })
+  assert.deepEqual(lucky.verdict, unlucky.verdict, 'il voto non sa come è finita')
+  assert.equal(lucky.verdict.grade, 'errore')
+  assert.ok(lucky.verdict.cost! > 0)
+  assert.match(contrast([lucky.verdict], lucky.view)!, /Hai vinto.*errore/)
+  assert.equal(contrast([unlucky.verdict], unlucky.view), null)
+})
+
+test('una mano persa giocata bene è sfortuna, e lo dice', () => {
+  const beaten = showdown('Ks 9d', '8s 8c', { type: 'call' }, 20)
+  assert.equal(beaten.verdict.grade, 'buona')
+  assert.equal(contrast([beaten.verdict], beaten.view), 'Decisione buona, risultato sfortunato.')
+  const won = showdown('Ks 9d', 'Jc Jd', { type: 'call' }, 20)
+  assert.equal(contrast([won.verdict], won.view), null)
+  assert.equal(contrast([], beaten.view), null)
+  const folded = showdown('Ks 9d', '8s 8c', { type: 'fold' }, 20)
+  assert.equal(contrast([beaten.verdict], folded.view), null, 'chi folda non sa come sarebbe andata')
+})
+
+test('riconosce i giudizi validi di una mano di dieci mosse', () => {
+  const ok: Verdict = { action: 3, topic: 'prezzo', grade: 'errore', cost: 2.5, best: ['fold'] }
+  assert.ok(isVerdicts([], 10) && isVerdicts([ok, { ...ok, action: 9, cost: null }], 10))
+  for (const bad of [{ action: 10 }, { action: -1 }, { action: 1.5 }, { topic: 'boh' }, { topic: 'toString' }, { grade: 'ottima' }, { cost: -1 }, { cost: '2' }, { cost: undefined }, { best: [] }, { best: ['rubare'] }, { best: 'fold' }]) {
+    assert.ok(!isVerdicts([{ ...ok, ...bad }], 10), JSON.stringify(bad))
+  }
+  for (const value of [null, {}, 'x', [null], [3]]) assert.ok(!isVerdicts(value, 10))
+})
