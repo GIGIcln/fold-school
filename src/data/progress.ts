@@ -27,7 +27,8 @@ export type Update =
   | { type: 'step'; lesson: string; step: number }
   | { type: 'answer'; exercise: string; correct: boolean }
   | { type: 'quiz'; lesson: string; score: number }
-  | { type: 'settings'; settings: Settings }
+  /** Solo le impostazioni cambiate: le altre restano quelle salvate. */
+  | { type: 'settings'; settings: Partial<Settings> }
 
 const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 /** Risposte giuste, in giorni diversi, per uscire dal ripasso. */
@@ -43,7 +44,7 @@ export function applyUpdate(progress: Progress, update: Update, now: Date): Prog
   const { lessons, review } = progress
   switch (update.type) {
     case 'settings':
-      return { ...progress, settings: update.settings }
+      return { ...progress, settings: { ...progress.settings, ...update.settings } }
     case 'step':
       return { ...progress, lessons: { ...lessons, [update.lesson]: { ...NEW_LESSON, ...lessons[update.lesson], step: update.step } } }
     case 'quiz': {
@@ -73,8 +74,18 @@ type Fields = Record<string, unknown>
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max
-const isSettings = (value: unknown): value is Settings =>
-  isObject(value) && isInt(value.seats, 2, 9) && SPEEDS.includes(value.speed as Speed)
+const isSeats = (value: unknown): value is number => isInt(value, 2, 9)
+const isSpeed = (value: unknown): value is Speed => SPEEDS.includes(value as Speed)
+const isSettings = (value: unknown): value is Settings => isObject(value) && isSeats(value.seats) && isSpeed(value.speed)
+
+/** Le impostazioni valide tra quelle arrivate; null se una è sbagliata o non ce n'è nessuna. */
+function parseSettings(value: unknown): Partial<Settings> | null {
+  if (!isObject(value)) return null
+  const { seats, speed } = value
+  if ((seats !== undefined && !isSeats(seats)) || (speed !== undefined && !isSpeed(speed))) return null
+  const changed = { ...(seats !== undefined && { seats }), ...(speed !== undefined && { speed }) }
+  return Object.keys(changed).length ? changed : null
+}
 
 /** Controlla un aggiornamento prima di salvarlo. */
 export function parseUpdate(value: unknown, known: { exercises: Set<string>; steps: Record<string, number> }): Update {
@@ -86,7 +97,8 @@ export function parseUpdate(value: unknown, known: { exercises: Set<string>; ste
     if (type === 'answer' && typeof exercise === 'string' && known.exercises.has(exercise) && typeof correct === 'boolean') {
       return { type, exercise, correct }
     }
-    if (type === 'settings' && isSettings(settings)) return { type, settings: { seats: settings.seats, speed: settings.speed } }
+    const changed = type === 'settings' && parseSettings(settings)
+    if (changed) return { type: 'settings', settings: changed }
   }
   throw new Error('Aggiornamento non valido')
 }

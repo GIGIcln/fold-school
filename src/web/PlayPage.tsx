@@ -16,7 +16,7 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'
 interface PlayProps {
   table: Table
   settings: Settings
-  saveSettings: (settings: Settings) => void
+  saveSettings: (changed: Partial<Settings>) => void
 }
 
 export function PlayPage({ table, settings, saveSettings }: PlayProps) {
@@ -31,7 +31,7 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
           <label>Velocità{' '}
             <select value={settings.speed} onChange={(event) => {
               const speed = event.target.value as Speed
-              saveSettings({ ...settings, speed })
+              saveSettings({ speed })
               table.send({ type: 'speed', speed })
             }}>{SPEEDS.map((speed) => <option key={speed}>{speed}</option>)}</select>
           </label>
@@ -53,7 +53,6 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
 }
 
 function SitDown({ table, settings, saveSettings }: PlayProps) {
-  const choose = <K extends keyof Settings>(key: K, value: Settings[K]) => saveSettings({ ...settings, [key]: value })
   return (
     <div className="column">
       <header className="placard">
@@ -65,7 +64,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
         <legend>Quanti posti, compreso il tuo?</legend>
         <div className="choices">
           {[2, 3, 4, 5, 6, 7, 8, 9].map((seats) => (
-            <button key={seats} type="button" aria-pressed={settings.seats === seats} onClick={() => choose('seats', seats)}>{seats}</button>
+            <button key={seats} type="button" aria-pressed={settings.seats === seats} onClick={() => saveSettings({ seats })}>{seats}</button>
           ))}
         </div>
       </fieldset>
@@ -73,7 +72,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
         <legend>A che velocità giocano i bot?</legend>
         <div className="choices">
           {SPEEDS.map((speed) => (
-            <button key={speed} type="button" aria-pressed={settings.speed === speed} onClick={() => choose('speed', speed)}>{speed}</button>
+            <button key={speed} type="button" aria-pressed={settings.speed === speed} onClick={() => saveSettings({ speed })}>{speed}</button>
           ))}
         </div>
       </fieldset>

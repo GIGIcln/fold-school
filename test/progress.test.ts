@@ -49,6 +49,12 @@ test('ricorda il passo della lezione e le impostazioni', () => {
   assert.deepEqual(p.settings, { seats: 9, speed: 'veloce' })
 })
 
+test('due scelte veloci al tavolo restano tutte e due', () => {
+  // Ognuna manda solo ciò che cambia: la seconda può partire prima che la prima sia salvata.
+  const p = run([[{ type: 'settings', settings: { seats: 9 } }, '2026-12-23'], [{ type: 'settings', settings: { speed: 'veloce' } }, '2026-12-23']])
+  assert.deepEqual(p.settings, { seats: 9, speed: 'veloce' })
+})
+
 test('rifiuta aggiornamenti senza senso', () => {
   const bad = [
     null, 5, {}, { type: 'boh' }, { type: 'step', lesson: 'basi', step: -1 }, { type: 'step', lesson: 'basi', step: 99 },
@@ -56,10 +62,12 @@ test('rifiuta aggiornamenti senza senso', () => {
     { type: 'answer', exercise: 'inventato', correct: true }, { type: 'answer', exercise: 'toString', correct: false },
     { type: 'quiz', lesson: 'basi', score: 11 }, { type: 'quiz', lesson: 'basi', score: 7.5 },
     { type: 'settings', settings: { seats: 12, speed: 'lenta' } }, { type: 'settings', settings: { seats: 6, speed: 'x' } },
+    { type: 'settings', settings: {} }, { type: 'settings', settings: { speed: 'x' } }, { type: 'settings', settings: { seats: undefined } }, { type: 'settings' },
   ]
   const known = { exercises: new Set(['basi-kicker']), steps: { basi: 7, 'la-mano': 9 } }
   for (const value of bad) assert.throws(() => parseUpdate(value, known), JSON.stringify(value))
   assert.deepEqual(parseUpdate({ ...wrong, extra: 1 }, known), wrong)
+  assert.deepEqual(parseUpdate({ type: 'settings', settings: { seats: 3, extra: 1 } }, known), { type: 'settings', settings: { seats: 3 } })
 })
 
 test('riconosce un file di progressi valido', () => {

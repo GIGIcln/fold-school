@@ -50,6 +50,17 @@ test('se la scrittura fallisce si può riprovare e niente va perso', async () =>
   assert.equal(archive.hands().total, 1)
 })
 
+test('due scelte al tavolo con il disco guasto arrivano entrambe quando torna a scrivere', async () => {
+  const disk = memoryDisk()
+  const archive = await openArchive(disk, known)
+  const queue = [{ type: 'settings', settings: { seats: 9 } }, { type: 'settings', settings: { speed: 'veloce' } }]
+  disk.broken = true
+  await assert.rejects(archive.update(queue[0]))
+  disk.broken = false
+  for (const update of queue) await archive.update(update)
+  assert.deepEqual((await openArchive(disk, known)).progress().progress.settings, { seats: 9, speed: 'veloce' })
+})
+
 test('salva una mano una volta sola e la restituisce come la vedo io', async () => {
   const archive = await openArchive(memoryDisk(), known)
   assert.equal(await archive.addHand(finishedHand('mano-1')), true)
