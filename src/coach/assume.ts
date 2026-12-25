@@ -101,10 +101,10 @@ function beforeFlop(view: PlayerView, seat: number, profile: ProfileId | null): 
     } else if (event.action === 'call' && mine) {
       if (raises === 0) {
         range = fit(top(SHARES.limp), profile, 'enters')
-        why = 'è entrato senza rilanciare'
+        why = 'ha fatto call senza rilanciare'
       } else if (range) {
         range = scale(range, SHARES.answerAgain)
-        why = 'è entrato e poi ha chiamato un raise'
+        why = 'aveva già scelto di giocare, poi ha chiamato un raise'
       } else {
         const defends = raises === 1 && view.seats.length > 2 && raiser === view.button && seat === bigBlindSeat(view)
         const base = defends ? parseRange(BB_VS_BUTTON)
