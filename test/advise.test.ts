@@ -183,6 +183,70 @@ test('con poche fiches decide il conto, e il coach dice perché non vale la tabe
   assert.ok(!many.why.some((line) => line.includes('100 big blind')))
 })
 
+test('dallo small blind la regola 3-bet o fold vale solo per chi non è ancora entrato', () => {
+  const first = ask(spot('f f f r6', { hole: 'As Td', button: 5 }))
+  assert.ok(first.why[0].startsWith('Dallo small blind'), first.why.join(' '))
+  for (const hole of ['Js Jd', 'Ts Td', 'As Qs']) {
+    const again = ask(spot('f f f f r6 r18', { hole, button: 5 }))
+    assert.equal(again.best[0], 'call', `${hole}: ${again.why.join(' ')}`)
+    assert.ok(!again.why.some((line) => line.includes('small blind')), again.why.join(' '))
+  }
+})
+
+test('senza raise, se il call mette quasi tutto e nessuno deve più parlare, decide il conto', () => {
+  const poor = ask(spot('f f f f', { hole: '7s 2d', button: 5, stacks: [2, 200, 200, 200, 200, 200] }))
+  const rich = ask(spot('f f f f', { hole: '9s 4d', button: 5, stacks: [200, 2, 200, 200, 200, 200] }))
+  for (const { best, basis, numbers } of [poor, rich]) {
+    assert.deepEqual([best[0], basis, numbers.required], ['call', 'calcolo', 0.25])
+    assert.ok(numbers.callEv! > 0)
+  }
+  // Chi deve ancora parlare non è nel conto: resta la tabella, ma il call non è un errore.
+  const waiting = ask(spot('f f f', { hole: 'Qs 7d', stacks: [2, 200, 200, 200, 200, 200] }))
+  assert.deepEqual([waiting.best, waiting.okay], [['fold'], ['call']])
+  const blindIn = ask(spot('f f f', { hole: 'Qs 7d', stacks: [200, 200, 2, 200, 200, 200] }))
+  assert.deepEqual([blindIn.best, blindIn.okay], [['fold'], []], 'il big blind è all-in, ma io e lo small blind abbiamo ancora tutto da giocare')
+  const deep = ask(spot('f f f f', { hole: '7s 2d', button: 5 }))
+  assert.deepEqual([deep.best, deep.okay, deep.basis], [['fold'], [], 'regola'])
+})
+
+test('dal big blind un call troppo largo contro UTG è un errore, come contro il bottone', () => {
+  const [utg, button] = ['r6 f f f f', 'f f f r6 f'].map((script) => ask(spot(script, { hole: 'Js 3d', button: 4 })))
+  assert.deepEqual([utg.best, utg.okay], [['fold'], []])
+  assert.deepEqual([button.best, button.okay], [['fold'], []])
+  assert.deepEqual(ask(spot('r6 f f f f', { hole: 'Ks 5s', button: 4 })).okay, ['call'], 'dove le fonti non concordano resta tollerato')
+})
+
+test('le motivazioni dicono il vero', () => {
+  const why = (state: HandState) => ask(state).why.join(' ')
+  // Il 57% non è contro mani migliori: è contro tutte quelle che chiamerebbero.
+  const pair = why(spot('f f f r6 f c k', { hole: '9s 8d', board: 'Kh 8h 3c' }))
+  assert.match(pair, /contro le mani che chiamerebbero/i)
+  assert.ok(!pair.includes('mani migliori'), pair)
+  // Contro una 3-bet il paragone con la tabella di apertura non c'entra.
+  const reraised = why(spot('f f r6 r18 f f', { hole: 'As Jd', button: 1 }))
+  assert.ok(!reraised.includes('non si aprirebbe'), reraised)
+  // Con cento big blind a testa il motivo non è quante fiches ho.
+  assert.match(why(spot('r200 f f', { hole: '9s 9d' })), /100 big blind e raise normali/)
+  // L'importo detto è quello consigliato.
+  const all = ask(spot('', { hole: '5s 5d', button: 3, stacks: [10, 200, 200, 200, 200, 200] }))
+  assert.equal(all.to, 10)
+  assert.ok(!all.why.join(' ').includes('3 big blind') && all.why.join(' ').includes('metti tutto'), all.why.join(' '))
+  const calc = (stacks: number[], script: string) => ask(spot(script, { hole: 'Ks Kd', stacks })).calc.join(' ')
+  assert.match(calc([200, 200, 200, 20, 60, 200], 'r20 r60 r200'), /Ogni piatto è contato da solo/)
+  assert.ok(!calc(Array(6).fill(200), 'r200 f f').includes('Ogni piatto'))
+  // In due il conto si ferma al call, e lo dice.
+  assert.match(why(spot('r6', { hole: 'Qs 2d', button: 1, stacks: [200, 200] })), /si ferma qui/)
+})
+
+test('chi è all-in non può chiamare un raise: per valore si rilancia contro chi deve ancora rispondere', () => {
+  const before = ask(spot('r12 f f', { hole: 'As Kd', stacks: [200, 200, 200, 12, 200, 200] }))
+  assert.equal(before.best[0], 'raise')
+  assert.match(before.why[0], /Carla è già all-in/)
+  // Bruno è all-in; Ada, che può ancora rispondere, chiamerebbe con mani contro cui non basta.
+  const river = ask(spot('r6 c c k k k k k k k b30', { hole: 'Ks 4d', board: 'Kh 8h 3c 2d 9s', stacks: [200, 200, 36] }))
+  assert.deepEqual([river.best, river.okay], [['call'], ['raise']])
+})
+
 test('dal big blind contro il bottone la difesa è quella della lezione, ed è più stretta contro un raise grande', () => {
   const defend = (hole: string, script = 'f f f r5 f') => ask(spot(script, { hole, button: 4 }))
   for (const hole of ['Qs 8d', 'Kc 7d', '9c 8c']) assert.equal(defend(hole).best[0], 'call', hole)
