@@ -28,7 +28,7 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
       <section>
         <header className="bar">
           <h1>Mano {handNumber}</h1>
-          <p>In questa sessione: <b>{signed(sessionNet)}</b> fiches{rakePaid > 0 && `, già tolte ${rakePaid} di rake`}</p>
+          <p>In questa sessione: <b>{signed(sessionNet)}</b> fiches{rakePaid > 0 && `, rake già tolto: ${rakePaid}`}</p>
           <label>Velocità{' '}
             <select value={settings.speed} onChange={(event) => {
               const speed = event.target.value as Speed
