@@ -84,3 +84,71 @@ test('a una puntata minuscola si folda solo una mano quasi senza speranza', () =
     }
   }
 })
+
+/** Quante volte su 100 la stessa mossa esce con semi diversi. */
+const often = (profile: ProfileId, state: ReturnType<typeof play>, moves: string[]) =>
+  Array.from({ length: 100 }, (_, i) => profileBot(viewFor(state, state.toAct!), profile, createRng(`${i}`)).type).filter((type) => moves.includes(type)).length
+
+test('contro un raise più grande difende meno mani, contro chi rilancia più spesso ne difende di più', () => {
+  for (const profile of PROFILE_IDS) {
+    const [small, big] = ['r6', 'r40'].map((script) => goesOn(everyHand(profile, script, 4, SIX)))
+    assert.ok(big < small / 2, `${profile}: ${small.toFixed(1)}% contro 6, ${big.toFixed(1)}% contro 40`)
+    // Lo stesso all-in, dal bottone dopo un raise di UTG o da UTG: conta chi ha rilanciato per ultimo.
+    const [button, early] = ['r6 f f r200', 'r200 f f f'].map((script) => goesOn(everyHand(profile, script, 1, SIX)))
+    assert.ok(button > early * 1.5, `${profile}: ${button.toFixed(1)}% contro il bottone, ${early.toFixed(1)}% contro UTG`)
+  }
+})
+
+test('davanti a un all-in la station chiama con meno equity del maniaco, a parità di mani supposte', () => {
+  const [station, maniaco] = (['station', 'maniaco'] as const).map((profile) => goesOn(everyHand(profile, 'r200', 4, SIX)))
+  assert.ok(station > maniaco * 1.2, `station ${station.toFixed(1)}%, maniaco ${maniaco.toFixed(1)}%`)
+})
+
+test('in due il big blind difende con la tabella del big blind', () => {
+  const defends = goesOn(everyHand('solido', 'r6', 1, [200, 200]))
+  assert.ok(defends > 30, `${defends.toFixed(1)}%`)
+})
+
+test('il raise cresce con i limper, e diventa all-in solo se resterebbero poche fiches', () => {
+  const raise = (script: string, stack: number) => {
+    const seat = 3 + script.split(' ').filter(Boolean).length
+    const holes = SIX.map((_, i) => (i === seat ? 'As Ah' : ''))
+    const move = profileBot(viewFor(play(setup({ stacks: SIX.map(() => stack), blinds: [1, 2], holes }), script), seat), 'solido', createRng('x'))
+    return 'to' in move ? move.to : move.type
+  }
+  assert.deepEqual([raise('', 200), raise('c', 200), raise('c c', 200)], [6, 8, 10])
+  assert.deepEqual([raise('', 40), raise('', 8)], [6, 8])
+})
+
+test('con un poker punta e rilancia, la station di rado', () => {
+  const table = (script: string) => play(setup({ stacks: [200, 200], blinds: [1, 2], holes: ['9c 9d', 'Kd Qc'], board: 'Jh 9h 9s' }), script)
+  for (const profile of PROFILE_IDS) {
+    for (const [script, move] of [['r6 c k', 'bet'], ['r6 c b8', 'raise']]) {
+      const times = often(profile, table(script), [move])
+      assert.ok(profile === 'station' ? times > 15 && times < 55 : times > 55, `${profile}, ${move}: ${times} su 100`)
+    }
+  }
+})
+
+test('dopo il flop teme di più chi ha puntato due volte e chi ha rilanciato prima del flop', () => {
+  const count = (type: string) => (profile: ProfileId, script: string, seat: number, stacks: number[], board: string) =>
+    everyHand(profile, script, seat, stacks, board).reduce((sum, { move, weight }) => sum + (move === type ? weight : 0), 0)
+  const folds = count('fold')
+  const bets = count('bet')
+  for (const profile of PROFILE_IDS) {
+    // Stesso piatto di 32, stessa puntata di 20 al turn: cambia solo se aveva già puntato al flop.
+    const [once, twice] = ['r16 c k k b20', 'r6 c b10 c b20'].map((script) => folds(profile, script, 0, [200, 200], 'Jh 9d 6s 2h'))
+    assert.ok(twice > once, `${profile}: folda ${once} mani dopo una puntata, ${twice} dopo due`)
+    // Stesso piatto di 4 e stessa puntata: chi ha chiamato ha qualcosa, chi al big blind ha solo fatto check può avere di tutto.
+    const [limped, checked] = [folds(profile, 'c k k b4', 1, [200, 200], 'Jh 9d 6s'), folds(profile, 'c k b4', 0, [200, 200], 'Jh 9d 6s')]
+    assert.ok(limped > checked, `${profile}: folda ${limped} mani a chi ha chiamato, ${checked} a chi ha fatto check`)
+    // Stesso piatto di 13 e stessa puntata: UTG prima ha rilanciato oppure ha solo chiamato.
+    const [raised, called] = ['r6 f f f f c k b10', 'c f f f f r6 c k b10'].map((script) => folds(profile, script, 2, SIX, 'Jh 9d 6s'))
+    assert.ok(raised > called, `${profile}: folda ${raised} mani a chi ha rilanciato, ${called} a chi ha chiamato`)
+  }
+  // Se ora fa check, ma al flop aveva puntato, si punta con meno mani.
+  for (const profile of ['roccia', 'solido'] as const) {
+    const [never, before] = ['r16 c k k k', 'r6 c b10 c k'].map((script) => bets(profile, script, 0, [200, 200], 'Jh 9d 6s 2h'))
+    assert.ok(before < never * 0.9, `${profile}: punta con ${never} mani se non aveva puntato, ${before} se aveva puntato`)
+  }
+})
