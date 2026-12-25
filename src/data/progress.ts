@@ -1,4 +1,4 @@
-import type { Speed } from '../table/controller.ts'
+import { COACH_MODES, type CoachMode, type Speed } from '../table/controller.ts'
 
 export const QUIZ_SIZE = 10
 export const QUIZ_PASS = 8
@@ -15,6 +15,8 @@ export interface Settings {
   speed: Speed
   /** Manca nei file di v0.2.0: lo aggiunge `withDefaults`. */
   showProfiles: boolean
+  /** Anche questa manca nei file di v0.2.0. */
+  coach: CoachMode
 }
 
 export interface Progress {
@@ -36,7 +38,7 @@ const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 /** Risposte giuste, in giorni diversi, per uscire dal ripasso. */
 const DAYS_TO_CLEAR = 2
 
-export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale', showProfiles: true } })
+export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale', showProfiles: true, coach: 'guidata' } })
 /** Una scelta che manca nel file, o che questa versione non riconosce, prende il valore predefinito: le altre restano. */
 export const withDefaults = (progress: Progress): Progress => ({ ...progress, settings: { ...emptyProgress().settings, ...validSettings(progress.settings) } })
 export const NEW_LESSON: LessonProgress = { step: 0, best: null, passedAt: null }
@@ -82,6 +84,7 @@ const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
   seats: (value) => isInt(value, 2, 9),
   speed: (value) => SPEEDS.includes(value as Speed),
   showProfiles: (value) => typeof value === 'boolean',
+  coach: (value) => COACH_MODES.includes(value as CoachMode),
 }
 const FIELDS = Object.keys(VALID) as (keyof Settings)[]
 

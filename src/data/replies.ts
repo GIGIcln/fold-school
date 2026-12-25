@@ -1,3 +1,4 @@
+import type { Verdict } from '../coach/judge.ts'
 import type { PlayerView } from '../engine/view.ts'
 import type { Progress } from './progress.ts'
 
@@ -15,6 +16,8 @@ export interface PlayedHand {
   /** Fiches vinte o perse nella mano. */
   net: number
   view: PlayerView
+  /** I giudizi del coach; vuoto nelle mani vecchie. */
+  verdicts: Verdict[]
 }
 
 export interface HandsReply {

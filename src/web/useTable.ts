@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Speed, TableUpdate } from '../table/controller.ts'
+import type { CoachMode, Review, Speed, TableUpdate } from '../table/controller.ts'
 import { archive } from './archive.ts'
 import type { TableCommand, TableReply } from './table.worker.ts'
 
@@ -15,6 +15,8 @@ export function useTable() {
   const [refused, setRefused] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [opponents, setOpponents] = useState<Opponents | null>(null)
+  /** Il riepilogo della modalità silenziosa. */
+  const [review, setReview] = useState<Review | null>(null)
   /** Vero dopo una mia mossa, finché il tavolo non risponde: evita i doppi clic. */
   const [waiting, setWaiting] = useState(false)
 
@@ -67,9 +69,10 @@ export function useTable() {
   /** Mi alzo anche se restano mani non salvate. */
   const leaveNow = () => (worker.current ? send({ type: 'leave' }) : drop())
 
-  function sit(seats: number, speed: Speed, showProfiles: boolean) {
+  function sit(seats: number, speed: Speed, showProfiles: boolean, coach: CoachMode) {
     drop()
     setOpponents(null)
+    setReview(null)
     const mine = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
     worker.current = mine
     mine.onmessage = ({ data }: MessageEvent<TableReply>) => {
@@ -87,6 +90,7 @@ export function useTable() {
       }
       if (data.type === 'left') {
         setOpponents(data.players)
+        setReview(data.review)
         return drop()
       }
       if (data.type === 'refused') return setRefused(true)
@@ -101,10 +105,10 @@ export function useTable() {
       stopLeaving()
       setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')
     }
-    request({ type: 'start', seats, speed, showProfiles })
+    request({ type: 'start', seats, speed, showProfiles, coach })
   }
 
-  return { state, opponents, unsaved, refused, error, waiting, leaving, sit, leave, leaveNow, settle, send, request }
+  return { state, opponents, review, unsaved, refused, error, waiting, leaving, sit, leave, leaveNow, settle, send, request }
 }
 
 export type Table = ReturnType<typeof useTable>

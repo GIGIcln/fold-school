@@ -5,10 +5,11 @@ import { describe, evaluate } from '../engine/evaluator.ts'
 import type { Action } from '../engine/hand.ts'
 import type { PlayerView } from '../engine/view.ts'
 import type { Settings } from '../data/progress.ts'
-import type { Speed } from '../table/controller.ts'
+import type { CoachMode, Speed } from '../table/controller.ts'
 import { betSizes, moveFacts } from '../table/facts.ts'
 import { fewHands, rate, ratesText } from '../table/observe.ts'
 import { BLINDS, BUY_IN, RAKE } from '../table/session.ts'
+import { CoachPanel, ReviewSummary } from './CoachPanel.tsx'
 import { Felt } from './Felt.tsx'
 import { StepTitle } from './StepTitle.tsx'
 import { Text } from './Text.tsx'
@@ -51,7 +52,10 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
         {table.error && <p className="notice" role="alert">{table.error}</p>}
         <Controls key={view.log.length} table={table} view={view} />
       </section>
-      <SidePanel state={table.state} />
+      <SidePanel state={table.state} mode={settings.coach} setMode={(coach) => {
+        saveSettings({ coach })
+        table.send({ type: 'coach', mode: coach })
+      }} />
     </div>
   )
 }
@@ -71,6 +75,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
           {fewHands(table.opponents.map(({ seen }) => seen)) && <p className="hint">{fewHands(table.opponents.map(({ seen }) => seen))}</p>}
         </section>
       )}
+      {table.review && <ReviewSummary review={table.review} />}
       <fieldset>
         <legend>Quanti posti, compreso il tuo?</legend>
         <div className="choices">
@@ -97,7 +102,7 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
         <p className="hint">Sono i quattro modi di giocare descritti qui sotto. Se li nascondi, vedi solo quanto spesso ognuno entra e rilancia. Scopri chi erano quando ti alzi.</p>
       </fieldset>
       {table.error && <p className="notice" role="alert">Il tavolo non si apre. Riprova; se succede ancora, chiudi e riapri Fold School.</p>}
-      <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed, settings.showProfiles)}>Siediti al tavolo</button>
+      <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed, settings.showProfiles, settings.coach)}>Siediti al tavolo</button>
       <section className="opponents">
         <h2>I quattro profili</h2>
         <p>I bot vedono solo le loro carte e quelle comuni, come te. Ognuno gioca in uno di quattro modi, che cambia a ogni sessione: il nome non dice quale. Le percentuali dicono in quante mani mette fiches per scelta, e in quante rilancia, prima del flop.</p>
@@ -198,7 +203,7 @@ function Controls({ table, view }: { table: Table; view: PlayerView }) {
   )
 }
 
-function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
+function SidePanel({ state: { view, seen, profiles, coach }, mode, setMode }: { state: TableState; mode: CoachMode; setMode: (mode: CoachMode) => void }) {
   const me = view.seats[view.seat]
   const log = useRef<HTMLOListElement>(null)
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight) }, [view.log.length, view.result])
@@ -226,6 +231,7 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
           </>
         )}
       </section>
+      <CoachPanel coach={coach} view={view} mode={mode} setMode={setMode} />
       <section>
         <h2>Avversari</h2>
         <table className="rates">

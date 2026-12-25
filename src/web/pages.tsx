@@ -4,6 +4,7 @@ import { allExercises, LESSONS } from '../course/index.ts'
 import { NEW_LESSON, QUIZ_SIZE, type Progress, type Update } from '../data/progress.ts'
 import type { HandsReply, PlayedHand } from '../data/replies.ts'
 import { archive, exportData, reason } from './archive.ts'
+import { HandVerdicts } from './CoachPanel.tsx'
 import { CardFace } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
@@ -100,7 +101,7 @@ export function ReviewPage({ go }: { go: (hash: string) => void }) {
   )
 }
 
-function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; open: boolean; toggle: () => void }) {
+function HandRow({ hand: { at, net, view, verdicts }, open, toggle }: { hand: PlayedHand; open: boolean; toggle: () => void }) {
   return (
     <li>
       <button type="button" className="hand-row" aria-expanded={open} onClick={toggle}>
@@ -115,6 +116,7 @@ function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; 
           <div>
             <HandLog view={view} />
             {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
+            <HandVerdicts verdicts={verdicts} view={view} />
           </div>
         </div>
       )}

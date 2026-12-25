@@ -88,7 +88,7 @@ test('progressi e mani salvati da v0.2.0 si aprono senza avvisi e senza cambiare
   const disk = memoryDisk({ 'progressi.json': old.progressi, 'mani.json': old.mani })
   const archive = await openArchive(disk, KNOWN)
   const { progress, notices } = archive.progress()
-  assert.deepEqual([notices, progress.settings, progress.lessons.basi.best], [[], { seats: 9, speed: 'veloce', showProfiles: true }, 9])
+  assert.deepEqual([notices, progress.settings, progress.lessons.basi.best], [[], { seats: 9, speed: 'veloce', showProfiles: true, coach: 'guidata' }, 9])
   assert.deepEqual(disk.files, { 'progressi.json': old.progressi, 'mani.json': old.mani }, 'aprirli non li riscrive')
   const { total, hands } = archive.hands()
   assert.equal(total, 24)

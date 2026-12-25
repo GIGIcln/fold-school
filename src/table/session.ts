@@ -1,4 +1,5 @@
 import { assignProfiles, type ProfileId } from '../bots/profiles.ts'
+import type { Verdict } from '../coach/judge.ts'
 import type { Card } from '../engine/cards.ts'
 import { applyAction, createHand, type Action, type HandState } from '../engine/hand.ts'
 import type { RakeRule } from '../engine/rake.ts'
@@ -42,6 +43,8 @@ export interface HandRecord {
   /** Come giocava ogni posto, null al mio. Manca nelle mani vecchie e in quelle giocate a profili nascosti. */
   profiles?: (ProfileId | null)[]
   actions: Action[]
+  /** Che cosa pensava il coach delle mie mosse. Manca nelle mani giocate prima che ci fosse. */
+  verdicts?: Verdict[]
 }
 
 export function createSession(seed: string, seats: number): Session {
@@ -103,9 +106,12 @@ function settle(session: Session): Session {
 }
 
 /** `withProfiles`: solo se l'utente li vede, perché la mano passa dalla pagina prima di arrivare al disco. */
-export function record(session: Session, id: string, at: string, withProfiles = false): HandRecord {
+export function record(session: Session, id: string, at: string, withProfiles = false, verdicts: Verdict[] = []): HandRecord {
   if (!session.hand?.result) throw new Error('La mano non è ancora finita')
-  return { id, at, ...session.hand.config, ...(withProfiles && { profiles: session.profiles }), actions: session.actions }
+  return {
+    id, at, ...session.hand.config, ...(withProfiles && { profiles: session.profiles }), actions: session.actions,
+    ...(verdicts.length > 0 && { verdicts }),
+  }
 }
 
 /** Rigioca una mano registrata; errore se non è valida o non arriva alla fine. */

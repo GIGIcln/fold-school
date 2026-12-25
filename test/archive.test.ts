@@ -58,7 +58,7 @@ test('due scelte al tavolo con il disco guasto arrivano entrambe quando torna a 
   await assert.rejects(archive.update(queue[0]))
   disk.broken = false
   for (const update of queue) await archive.update(update)
-  assert.deepEqual((await openArchive(disk, known)).progress().progress.settings, { seats: 9, speed: 'veloce', showProfiles: true })
+  assert.deepEqual((await openArchive(disk, known)).progress().progress.settings, { seats: 9, speed: 'veloce', showProfiles: true, coach: 'guidata' })
 })
 
 test('salva una mano una volta sola e la restituisce come la vedo io', async () => {
@@ -98,6 +98,21 @@ test('i profili si salvano con la mano solo se ci sono, e una lista senza senso 
   assert.deepEqual(stored[1].profiles, [null, 'roccia'])
   assert.deepEqual(archive.hands().hands[0].view, archive.hands().hands[1].view, 'la mano si rigioca uguale')
   for (const profiles of [[null], [null, 'mago'], [null, 'toString'], 'roccia', null, {}]) assert.equal(await archive.addHand({ ...hand, id: 'no', profiles }), false)
+})
+
+test('i giudizi si salvano con la mano, tornano in Revisione, e quelli senza senso la fanno rifiutare', async () => {
+  const disk = memoryDisk()
+  const archive = await openArchive(disk, known)
+  const hand = finishedHand('mano-1')
+  const verdicts = [{ action: 0, topic: 'preflop-apertura', grade: 'errore', cost: null, best: ['raise'] }]
+  assert.equal(await archive.addHand({ ...hand, verdicts }), true)
+  assert.equal(await archive.addHand({ ...hand, id: 'vecchia' }), true)
+  assert.deepEqual(archive.hands().hands.map((h) => h.verdicts), [[], verdicts])
+  assert.ok(!('verdicts' in JSON.parse(disk.files['mani.json'])[1]))
+  for (const bad of [[{ ...verdicts[0], action: 99 }], [{ ...verdicts[0], topic: 'boh' }], 'x', null]) assert.equal(await archive.addHand({ ...hand, id: 'no', verdicts: bad }), false)
+  // Nel file di un'altra versione può esserci un voto nuovo: la mano si vede, senza giudizi.
+  disk.files['mani.json'] = JSON.stringify([{ ...hand, verdicts: [{ ...verdicts[0], grade: 'geniale' }] }])
+  assert.deepEqual((await openArchive(disk, known)).hands().hands.map((h) => h.verdicts), [[]])
 })
 
 test('mani arrivate insieme non si perdono e non si doppiano', async () => {

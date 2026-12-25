@@ -194,6 +194,12 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .log { margin: 0; padding: 0.6rem 0.9rem; list-style: none; max-height: 18rem; overflow-y: auto; background: var(--foglio); border-radius: 6px; font-size: 0.93rem; }
 .log .street { margin-top: 0.4rem; font-weight: 700; }
 
+/* Coach */
+.coach { padding: 0.7rem 0.9rem; background: var(--foglio); border-left: 6px solid var(--panno); }
+.coach label { display: flex; justify-content: space-between; align-items: center; }
+.coach [aria-live] { display: grid; gap: 0.4rem; }
+.coach .basis { color: var(--tenue); font-size: 0.93rem; }
+.coach .calc { padding: 0; border: 0; }
 /* Avversari */
 .rates { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .rates caption { text-align: left; }
@@ -208,6 +214,7 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .hand-row { display: grid; grid-template-columns: 5rem 1fr 9rem 4rem; align-items: center; gap: 1rem; width: 100%; padding: 0.6rem 0.5rem; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 500; }
 .hand-row > b { text-align: right; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .replay { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; padding: 0.5rem 0.5rem 1.5rem; }
+.replay ul { margin: 0; padding-left: 1.1rem; }
 .replay > div:last-child { display: grid; gap: 0.5rem; align-content: start; }
 
 /* Glossario */

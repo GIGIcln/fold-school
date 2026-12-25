@@ -16,12 +16,12 @@ test('il worker manda i profili nascosti solo quando mi alzo, non quando salva',
   const tell = (data: unknown) => scope.onmessage({ data })
   const views = () => sent.filter(({ type }) => type === 'view')
 
-  tell({ type: 'start', seats: 6, speed: 'veloce', showProfiles: true })
+  tell({ type: 'start', seats: 6, speed: 'veloce', showProfiles: true, coach: 'silenziosa' })
   await settle()
   assert.equal(views()[0].profiles.length, 6)
 
   sent.length = 0
-  tell({ type: 'start', seats: 6, speed: 'veloce', showProfiles: false })
+  tell({ type: 'start', seats: 6, speed: 'veloce', showProfiles: false, coach: 'guidata' })
   await settle()
   assert.ok(views().length > 0 && views().every(({ profiles }) => profiles === null))
   await tell({ type: 'leave' })
@@ -37,8 +37,8 @@ test('la pagina si siede con la scelta fatta, e si alza davvero solo se non rest
   renderToString(createElement(() => { table = useTable(); return null }))
   for (const showProfiles of [true, false]) {
     sent.length = 0
-    table.sit(6, 'veloce', showProfiles)
-    assert.deepEqual(sent, [{ type: 'start', seats: 6, speed: 'veloce', showProfiles }])
+    table.sit(6, 'veloce', showProfiles, 'feedback')
+    assert.deepEqual(sent, [{ type: 'start', seats: 6, speed: 'veloce', showProfiles, coach: 'feedback' }])
   }
   sent.length = 0
   table.leave()
@@ -58,14 +58,14 @@ test('"Siediti al tavolo" passa la scelta salvata, e i due pulsanti la cambiano'
       const calls: unknown[] = []
       const page = PlayPage({
         table: { state: null, sit: (...args: unknown[]) => calls.push(args) },
-        settings: { seats: 4, speed: 'lenta', showProfiles },
+        settings: { seats: 4, speed: 'lenta', showProfiles, coach: 'silenziosa' },
         saveSettings: (changed: unknown) => calls.push(changed),
       })
       const press = (label: string) => buttons(page.type(page.props)).find(({ props }) => props.children === label)!.props.onClick()
       press('Siediti al tavolo')
       press('No, li indovino')
       press('Sì')
-      assert.deepEqual(calls, [[4, 'lenta', showProfiles], { showProfiles: false }, { showProfiles: true }])
+      assert.deepEqual(calls, [[4, 'lenta', showProfiles, 'silenziosa'], { showProfiles: false }, { showProfiles: true }])
     }
   } finally {
     await vite.close()
