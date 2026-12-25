@@ -49,9 +49,9 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
         // Se il fuoco restasse su un'altra opzione cliccata prima, Invio la risceglierebbe.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       } else if (event.key === 'Enter') {
-        // Conferma dalla pagina o da una voce già scelta. Su link e altri pulsanti Invio fa il suo.
+        // Conferma dalla pagina, dal titolo che ha il fuoco o da una voce già scelta. Su link e altri pulsanti Invio fa il suo.
         const chosen = event.target.closest('.exercise') && event.target.getAttribute('aria-pressed') === 'true'
-        if (event.target !== document.body && !chosen) return
+        if (!event.target.matches('body, .step-title') && !chosen) return
         event.preventDefault() // altrimenti lo stesso Invio preme anche "Avanti", che prende il fuoco
         check()
       }

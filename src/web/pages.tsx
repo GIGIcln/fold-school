@@ -8,6 +8,7 @@ import { CardFace } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
 import { HandLog, signed } from './PlayPage.tsx'
+import { StepTitle } from './StepTitle.tsx'
 
 const date = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
@@ -54,7 +55,7 @@ export function TrainingPage({ due, waiting, save }: { due: string[]; waiting: n
     return (
       <div className="column">
         <h1>Allenamento</h1>
-        <p>Esercizio {index + 1} di {series.length}</p>
+        <StepTitle key={index}>Esercizio {index + 1} di {series.length}</StepTitle>
         <ExerciseView key={exercise.id} exercise={exercise} onAnswer={(correct) => save({ type: 'answer', exercise: exercise.id, correct })}
           next={{ label: index === series.length - 1 ? 'Fine' : 'Avanti', go: () => setIndex(index + 1) }} />
       </div>
