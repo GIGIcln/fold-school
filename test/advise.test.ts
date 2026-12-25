@@ -101,6 +101,10 @@ test('con il punto imbattibile al river non dice mai fold, neanche se è di tutt
     const { best, okay } = ask(spot(`r20 c k k k k b${bet}`, { hole, board, stacks: [200, 200], rake }))
     assert.ok(![...best, ...okay].includes('fold'), `${hole} su ${board}, puntata ${bet}`)
   }
+  // Dividere un piatto da 4 pagandone 198: per i soli conti sarebbe al limite, ma non si perde mai niente.
+  const split = ask(spot('c k k k k k b198', { hole: '2c 3d', board: 'As Ks Qs Js Ts', stacks: [200, 200], rake: RULE }))
+  assert.deepEqual([split.best, split.okay], [['call'], []])
+  assert.ok(split.numbers.callEv! > 0)
 })
 
 test('il consiglio non cambia se cambiano le carte che non vedo, né il mazzo', () => {

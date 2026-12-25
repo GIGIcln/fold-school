@@ -28,6 +28,24 @@ test('il worker manda i profili nascosti solo quando mi alzo, non quando salva',
   assert.equal(sent.find(({ type }) => type === 'left').players.length, 5)
 })
 
+test('il worker parte con la modalità del coach scelta e la cambia a mano in corso', async (t) => {
+  t.mock.method(crypto, 'randomUUID', () => 'coach')
+  const sent: any[] = []
+  const scope: any = { postMessage: (message: unknown) => sent.push(structuredClone(message)) }
+  Object.assign(globalThis, { self: scope })
+  await web('table.worker.ts?coach') // un worker nuovo
+  const last = () => sent.findLast(({ type }) => type === 'view')
+  for (const [mode, other] of [['silenziosa', 'guidata'], ['guidata', 'feedback']]) {
+    sent.length = 0
+    scope.onmessage({ data: { type: 'start', seats: 2, speed: 'veloce', showProfiles: false, coach: mode } })
+    for (let i = 0; i < 100 && !last()?.view.legal; i++) await settle()
+    assert.ok(last().view.legal, 'tocca a me')
+    assert.equal(last().coach.advice !== null, mode === 'guidata')
+    scope.onmessage({ data: { type: 'coach', mode: other } })
+    assert.equal(last().coach.advice !== null, other === 'guidata')
+  }
+})
+
 test('la pagina si siede con la scelta fatta, e si alza davvero solo se non resta niente da salvare', async () => {
   const sent: any[] = []
   let worker: any

@@ -76,8 +76,9 @@ test('il profilo allarga e restringe, e solo se è visibile', () => {
 })
 
 test('al river chi punta può avere un draw mancato, chi chiama no; una roccia non punta in bluff', () => {
+  // AQ di cuori: la apre anche una roccia.
   const missed = (profile: ProfileId | null, script: string) => after(script, { profile, hole: '4c 4d', board: 'Kh 8h 3c 2d 2s' })[0].range
-    .some((c) => handName(c as [number, number]) === 'JTs' && c.every((x) => (x & 3) === 2))
+    .some((c) => handName(c as [number, number]) === 'AQs' && c.every((x) => (x & 3) === 2))
   const river = 'r6 f f c f f b8 c b20 c'
   assert.ok(missed(null, `${river} b50`))
   assert.ok(!missed(null, `${river} k b50 c`) && !missed('roccia', `${river} b50`))
