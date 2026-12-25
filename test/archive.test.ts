@@ -148,6 +148,14 @@ test('un esercizio che non esiste più non torna nel ripasso, ma resta nel file 
   assert.ok('sparito' in JSON.parse(archive.exportText()).progress.review)
 })
 
+test('con un’impostazione non valida le lezioni restano, senza avvisi, e quella scelta riparte dal predefinito', async () => {
+  const lessons = { basi: { step: 3, best: 9, passedAt: '2026-12-24T12:00:00.000Z' } }
+  const disk = memoryDisk({ 'progressi.json': JSON.stringify({ lessons, review: {}, settings: { seats: 9, speed: 'veloce', showProfiles: 'boh' } }) })
+  const { progress, notices } = (await openArchive(disk, known)).progress()
+  assert.deepEqual([progress.lessons, notices], [lessons, []])
+  assert.deepEqual([progress.settings.seats, progress.settings.showProfiles], [9, true])
+})
+
 test('avvisa se un file era illeggibile', async () => {
   const { notices } = (await openArchive(memoryDisk({ 'progressi.json': 'rotto' }), known)).progress()
   assert.equal(notices.length, 1)

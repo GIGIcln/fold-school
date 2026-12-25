@@ -37,8 +37,8 @@ const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 const DAYS_TO_CLEAR = 2
 
 export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale', showProfiles: true } })
-/** Le scelte nate dopo il file prendono il valore predefinito. */
-export const withDefaults = (progress: Progress): Progress => ({ ...progress, settings: { ...emptyProgress().settings, ...progress.settings } })
+/** Una scelta che manca nel file, o che questa versione non riconosce, prende il valore predefinito: le altre restano. */
+export const withDefaults = (progress: Progress): Progress => ({ ...progress, settings: { ...emptyProgress().settings, ...validSettings(progress.settings) } })
 export const NEW_LESSON: LessonProgress = { step: 0, best: null, passedAt: null }
 
 const localDay = (date: Date) =>
@@ -78,21 +78,22 @@ type Fields = Record<string, unknown>
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max
-const isSeats = (value: unknown): value is number => isInt(value, 2, 9)
-const isSpeed = (value: unknown): value is Speed => SPEEDS.includes(value as Speed)
-const isSettings = (value: unknown): value is Settings => isObject(value) && isSeats(value.seats) && isSpeed(value.speed)
-  && (value.showProfiles === undefined || typeof value.showProfiles === 'boolean')
+const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
+  seats: (value) => isInt(value, 2, 9),
+  speed: (value) => SPEEDS.includes(value as Speed),
+  showProfiles: (value) => typeof value === 'boolean',
+}
+const FIELDS = Object.keys(VALID) as (keyof Settings)[]
+
+/** Le sole impostazioni che si riconoscono. */
+const validSettings = (value: unknown): Partial<Settings> =>
+  (isObject(value) ? Object.fromEntries(FIELDS.filter((field) => VALID[field](value[field])).map((field) => [field, value[field]])) : {})
 
 /** Le impostazioni valide tra quelle arrivate; null se una è sbagliata o non ce n'è nessuna. */
 function parseSettings(value: unknown): Partial<Settings> | null {
   if (!isObject(value)) return null
-  const { seats, speed, showProfiles } = value
-  if ((seats !== undefined && !isSeats(seats)) || (speed !== undefined && !isSpeed(speed))) return null
-  if (showProfiles !== undefined && typeof showProfiles !== 'boolean') return null
-  const changed = {
-    ...(seats !== undefined && { seats }), ...(speed !== undefined && { speed }), ...(showProfiles !== undefined && { showProfiles }),
-  }
-  return Object.keys(changed).length ? changed : null
+  const sent = FIELDS.filter((field) => value[field] !== undefined)
+  return sent.length && sent.every((field) => VALID[field](value[field])) ? validSettings(value) : null
 }
 
 /** Controlla un aggiornamento prima di salvarlo. */
@@ -111,8 +112,9 @@ export function parseUpdate(value: unknown, known: { exercises: Set<string>; ste
   throw new Error('Aggiornamento non valido')
 }
 
+/** Le impostazioni qui non contano: una sbagliata non deve far mettere da parte le lezioni. */
 export function isProgress(value: unknown): value is Progress {
-  return isObject(value) && isSettings(value.settings) && isObject(value.lessons) && isObject(value.review)
+  return isObject(value) && isObject(value.lessons) && isObject(value.review)
     && Object.values(value.lessons).every((l) => isObject(l) && isInt(l.step, 0, 1000)
       && (l.best === null || isInt(l.best, 0, QUIZ_SIZE)) && (l.passedAt === null || typeof l.passedAt === 'string'))
     && Object.values(value.review).every((days) => Array.isArray(days) && days.every((day) => typeof day === 'string'))

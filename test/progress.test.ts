@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, type Update } from '../src/data/progress.ts'
+import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, withDefaults, type Update } from '../src/data/progress.ts'
 
 const at = (day: string) => new Date(`${day}T12:00:00`)
 const run = (steps: [Update, string][]) => steps.reduce((p, [update, day]) => applyUpdate(p, update, at(day)), emptyProgress())
@@ -75,11 +75,24 @@ test('la scelta di nascondere i profili si salva da sola, e falso non vuol dire 
   assert.deepEqual(applyUpdate(emptyProgress(), update, at('2026-12-25')).settings, { seats: 6, speed: 'normale', showProfiles: false })
 })
 
-test('un file senza la scelta sui profili è valido, con una scelta senza senso no', () => {
-  const settings = { seats: 6, speed: 'normale' }
-  assert.ok(isProgress({ ...emptyProgress(), settings }))
-  for (const showProfiles of [true, false]) assert.ok(isProgress({ ...emptyProgress(), settings: { ...settings, showProfiles } }))
-  for (const showProfiles of ['si', 1, null]) assert.ok(!isProgress({ ...emptyProgress(), settings: { ...settings, showProfiles } }))
+test('un’impostazione non valida torna al predefinito e non fa perdere le lezioni né le altre scelte', () => {
+  const lessons = { basi: { step: 3, best: 9, passedAt: null } }
+  const read = (settings: unknown) => {
+    const file: unknown = JSON.parse(JSON.stringify({ lessons, review: {}, settings }))
+    assert.ok(isProgress(file), JSON.stringify(settings))
+    return withDefaults(file)
+  }
+  const defaults = emptyProgress().settings
+  const chosen = { seats: 9, speed: 'veloce', showProfiles: false }
+  for (const [field, values] of Object.entries({ seats: [12, 1, '6', null], speed: ['x', null], showProfiles: ['no', 1, null] })) {
+    for (const value of values) {
+      const { settings, lessons: kept } = read({ ...chosen, [field]: value })
+      assert.deepEqual(settings, { ...defaults, ...chosen, [field]: defaults[field as keyof typeof defaults] }, `${field}: ${value}`)
+      assert.deepEqual(kept, lessons)
+    }
+  }
+  assert.deepEqual(read({ seats: 6, speed: 'normale' }).settings, defaults, 'nei file vecchi mancano')
+  for (const settings of [undefined, null, 'x', [], 5]) assert.deepEqual(read(settings).settings, defaults)
 })
 
 test('riconosce un file di progressi valido', () => {
