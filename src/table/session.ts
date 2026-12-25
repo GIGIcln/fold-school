@@ -1,3 +1,4 @@
+import { assignProfiles, type ProfileId } from '../bots/profiles.ts'
 import type { Card } from '../engine/cards.ts'
 import { applyAction, createHand, type Action, type HandState } from '../engine/hand.ts'
 import type { RakeRule } from '../engine/rake.ts'
@@ -14,6 +15,8 @@ const BOT_NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gina', 'Ug
 export interface Session {
   seed: string
   players: { id: string; stack: number }[]
+  /** Come gioca ogni posto, per tutta la sessione; null al mio. */
+  profiles: (ProfileId | null)[]
   /** Bottone della prossima mano. */
   nextButton: number
   handNumber: number
@@ -44,6 +47,7 @@ export function createSession(seed: string, seats: number): Session {
   return {
     seed,
     players: ['Tu', ...BOT_NAMES.slice(0, seats - 1)].map((id) => ({ id, stack: BUY_IN })),
+    profiles: assignProfiles(seed, seats),
     nextButton: createRng(`${seed}/bottone`).int(seats),
     handNumber: 0,
     buyIns: 1,

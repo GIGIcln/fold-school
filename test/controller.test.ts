@@ -63,7 +63,7 @@ test('il rake pagato compare solo quando la mano è finita', async () => {
   await table.next()
   let before = 0
   let paid = 0
-  for (let hand = 0; hand < 40; hand++) {
+  for (let hand = 0; hand < 100; hand++) {
     const start = updates.length
     while (!view().result) {
       const { legal } = view()
@@ -79,7 +79,7 @@ test('il rake pagato compare solo quando la mano è finita', async () => {
     if (view().seats[0].stack === 0) await table.rebuy()
     await table.next()
   }
-  assert.ok(paid >= 30, 'nel campione devo vincere più di un all-in')
+  assert.ok(paid >= 20, 'nel campione devo vincere più di un all-in')
 })
 
 test('dopo il mio fold posso saltare le attese', async () => {

@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline'
 import { parseArgs } from 'node:util'
-import { playBotTurn } from '../bots/simple.ts'
+import { assignProfiles, playBotTurn, PROFILES } from '../bots/profiles.ts'
 import { applyAction, createHand, type HandState } from '../engine/hand.ts'
 import { createRng, shuffledDeck } from '../engine/rng.ts'
 import { viewFor } from '../engine/view.ts'
@@ -49,6 +49,8 @@ async function askHero(state: HandState): Promise<HandState | null> {
 console.log(`Fold School, prova del motore. Bui 1/2, seed "${seed}".\n${HELP}`)
 const rng = createRng(`${seed}/bot`)
 let players = Array.from({ length: seatCount }, (_, i) => ({ id: i === HERO ? 'Tu' : `Bot${i}`, stack: BUY_IN }))
+const profiles = assignProfiles(seed, seatCount)
+console.log(profiles.flatMap((id, seat) => (id ? [`${players[seat].id}: ${PROFILES[id].name}`] : [])).join(' | '))
 
 game: for (let hand = 0; ; hand++) {
   const button = hand % seatCount
@@ -62,7 +64,7 @@ game: for (let hand = 0; ; hand++) {
   }
   flush()
   while (state.toAct !== null) {
-    const next = state.toAct === HERO ? await askHero(state) : playBotTurn(state, rng)
+    const next = state.toAct === HERO ? await askHero(state) : playBotTurn(state, profiles[state.toAct]!, rng)
     if (!next) break game
     state = next
     flush()

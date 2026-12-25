@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { playBotTurn } from '../src/bots/simple.ts'
+import { assignProfiles, playBotTurn } from '../src/bots/profiles.ts'
 import { createRng } from '../src/engine/rng.ts'
 import { act, BUY_IN, createSession, HERO, nextHand, RAKE, rebuy, record, replay, type Session } from '../src/table/session.ts'
 
 const total = (session: Session) => session.players.reduce((sum, p) => sum + p.stack, 0)
 
-/** Gioca la mano con il bot elementare a tutti i posti, anche al mio. */
+/** Gioca la mano con i bot a tutti i posti; al mio siede un solido. */
 function playOut(session: Session, seed: string): Session {
   const rng = createRng(seed)
   while (session.hand!.toAct !== null) {
     const before = session.hand!
-    const after = playBotTurn(before, rng)
+    const after = playBotTurn(before, session.profiles[before.toAct!] ?? 'solido', rng)
     const event = after.log.slice(before.log.length).find((e) => e.type === 'action')!
     const action = event.action === 'bet' || event.action === 'raise' ? { type: event.action, to: event.to } : { type: event.action }
     session = act(session, action as Parameters<typeof act>[1])
@@ -29,6 +29,14 @@ test('la sessione parte con 200 fiches a testa, nomi diversi e bui 1/2', () => {
     assert.deepEqual([session.hand!.config.smallBlind, session.hand!.config.bigBlind], [1, 2])
   }
   for (const seats of [1, 10, 2.5]) assert.throws(() => createSession('a', seats))
+})
+
+test('ogni bot tiene lo stesso profilo per tutta la sessione, e in un’altra può cambiare', () => {
+  const session = createSession('profili', 6)
+  assert.deepEqual(session.profiles, assignProfiles('profili', 6))
+  assert.deepEqual(playOut(nextHand(session), 'p').profiles, session.profiles)
+  const ada = new Set(Array.from({ length: 20 }, (_, i) => createSession(`p${i}`, 6).profiles[1]))
+  assert.equal(ada.size, 4, 'lo stesso nome non vuol dire lo stesso profilo')
 })
 
 test('il bottone avanza di un posto a ogni mano', () => {

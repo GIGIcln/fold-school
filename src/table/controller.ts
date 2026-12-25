@@ -1,4 +1,4 @@
-import { simpleBot } from '../bots/simple.ts'
+import { profileBot } from '../bots/profiles.ts'
 import type { Action } from '../engine/hand.ts'
 import { createRng } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
@@ -59,9 +59,9 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
   }
 
   async function playBots() {
-    while (session.hand!.toAct !== null && session.hand!.toAct !== HERO) {
+    for (let seat = session.hand!.toAct; seat !== null && seat !== HERO; seat = session.hand!.toAct) {
       await pause()
-      await move(simpleBot(viewFor(session.hand!, session.hand!.toAct), rng))
+      await move(profileBot(viewFor(session.hand!, seat), session.profiles[seat]!, rng))
     }
     if (session.hand!.result) {
       const finished = record(session, newId(), now())
