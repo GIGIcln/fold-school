@@ -186,6 +186,7 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .panel { display: grid; gap: 1.25rem; }
 .panel section { display: grid; gap: 0.5rem; }
 .panel h2 { font-size: 1.3rem; }
+.panel details > * + * { margin-top: 0.5rem; }
 .panel ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; }
 .panel { font-size: 0.97rem; line-height: 1.45; }
 .log { margin: 0; padding: 0.6rem 0.9rem; list-style: none; max-height: 18rem; overflow-y: auto; background: var(--foglio); border-radius: 6px; font-size: 0.93rem; }
@@ -203,7 +204,7 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .glossary { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 0 1.25rem 2rem; background: var(--foglio); border-left: 1px solid var(--linea); font-size: 0.97rem; }
 .glossary header { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.75rem; margin-inline: -1.25rem; padding: 1.5rem 1.25rem 1rem; background: var(--foglio); }
 .glossary input { grid-column: 1 / -1; }
-.glossary summary { cursor: pointer; font-weight: 600; }
+.glossary summary, .panel summary { cursor: pointer; font-weight: 600; }
 .glossary dl > div { padding: 0.75rem; margin-inline: -0.75rem; border-top: 1px solid var(--linea); }
 .glossary .wanted { background: #fdf0c8; }
 .glossary dt { font-weight: 700; }

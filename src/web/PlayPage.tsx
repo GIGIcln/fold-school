@@ -100,15 +100,24 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
       <section className="opponents">
         <h2>I quattro profili</h2>
         <p>I bot vedono solo le loro carte e quelle comuni, come te. Ognuno gioca in uno di quattro modi, che cambia a ogni sessione: il nome non dice quale. Le percentuali dicono in quante mani mette fiches per scelta, e in quante rilancia, prima del flop.</p>
-        <ul>
-          {PROFILE_IDS.map((id) => {
-            const { name, enters, raises, after } = PROFILES[id]
-            return <li key={id}><b><Text>{id === 'station' ? `[[calling station|${name}]]` : name}</Text></b>: entra {enters[0]}-{enters[1]}%, rilancia {raises[0]}-{raises[1]}%. Dopo il flop {after}.</li>
-          })}
-        </ul>
-        <p>Sono caricature, non statistiche di giocatori veri: gli intervalli li abbiamo scelti noi per renderli riconoscibili. Valgono in 6 posti: con più giocatori entrano meno, con meno giocatori di più.</p>
+        <Profiles />
       </section>
     </div>
+  )
+}
+
+/** I quattro profili con i loro intervalli: prima di sedersi e, da aprire, durante la mano. */
+function Profiles() {
+  return (
+    <>
+      <ul>
+        {PROFILE_IDS.map((id) => {
+          const { name, enters, raises, after } = PROFILES[id]
+          return <li key={id}><b><Text>{id === 'station' ? `[[calling station|${name}]]` : name}</Text></b>: entra {enters[0]}-{enters[1]}%, rilancia {raises[0]}-{raises[1]}%. Dopo il flop {after}.</li>
+        })}
+      </ul>
+      <p>Sono caricature, non statistiche di giocatori veri: gli intervalli li abbiamo scelti noi per renderli riconoscibili. Valgono in 6 posti: con più giocatori entrano meno, con meno giocatori di più.</p>
+    </>
   )
 }
 
@@ -220,6 +229,7 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
           ))}
         </ul>
         <p className="hint">{fewHands(seen)} {profiles ? 'Sono caricature, non giocatori veri.' : 'I profili sono nascosti: li scopri quando ti alzi.'}</p>
+        <details><summary>I quattro profili</summary><Profiles /></details>
       </section>
       <section>
         <h2>Svolgimento</h2>
