@@ -9,6 +9,9 @@ import { BB_VS_BUTTON, handName, openRange, parseRange, percentOf } from '../str
 export const PROFILE_IDS = ['roccia', 'station', 'solido', 'maniaco'] as const
 export type ProfileId = (typeof PROFILE_IDS)[number]
 
+/** Quante mani su cento gioca una calling station in 9 posti: misurato, lo controlla `profiles-nine.test.ts`. */
+export const STATION_ENTERS_AT_9 = 37
+
 /**
  * Come si presentano. Gli intervalli, in mani su cento a 6 posti, sono una scelta di progetto per renderli
  * distinguibili: caricature, non statistiche di giocatori veri. `profiles.test.ts` controlla che i bot ci stiano.

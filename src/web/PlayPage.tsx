@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PROFILE_IDS, PROFILES } from '../bots/profiles.ts'
+import { PROFILE_IDS, PROFILES, STATION_ENTERS_AT_9 } from '../bots/profiles.ts'
 import { eventLine, madeHand, resultLines } from '../cli/testo.ts'
 import { describe, evaluate } from '../engine/evaluator.ts'
 import type { Action } from '../engine/hand.ts'
@@ -116,7 +116,7 @@ function Profiles() {
           return <li key={id}><b><Text>{id === 'station' ? `[[calling station|${name}]]` : name}</Text></b>: entra {enters[0]}-{enters[1]}%, rilancia {raises[0]}-{raises[1]}%. Dopo il flop {after}.</li>
         })}
       </ul>
-      <p>Sono caricature, non statistiche di giocatori veri: gli intervalli li abbiamo scelti noi per renderli riconoscibili. Valgono in 6 posti: con più giocatori entrano meno, con meno giocatori di più.</p>
+      <p>Sono caricature, non statistiche di giocatori veri: gli intervalli li abbiamo scelti noi per renderli riconoscibili. Valgono in 6 posti, se non rilanci quasi ogni mano. In 9 posti tutti entrano circa un terzo in meno: una calling station {STATION_ENTERS_AT_9} mani su 100. Con meno di 6 giocatori entrano di più.</p>
     </>
   )
 }
