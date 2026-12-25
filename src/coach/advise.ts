@@ -26,6 +26,8 @@ export interface Advice {
   okay: Move[]
   /** L'importo normale, se puntare o rilanciare è tra le mosse consigliate o tollerate. */
   to: number | null
+  /** Il più che un avversario può pareggiare: le fiches oltre questo importo tornano indietro. */
+  reach: number
   /** EV calcolato, oppure regola pratica. */
   basis: 'calcolo' | 'regola'
   numbers: {
@@ -96,6 +98,7 @@ export function advise(view: PlayerView, known: (ProfileId | null)[]): Advice {
   const { share, error, required, ev, pot, call, rake, outs } = spot
   return {
     best, okay, to, basis, topic, why,
+    reach: Math.max(...spot.supposed.map(({ seat }) => view.seats[seat].committed + view.seats[seat].stack)),
     numbers: {
       equity: share, error, pot, call, rake, outs: outs?.total ?? null,
       required: opening || call === 0 ? null : required, callEv: opening || call === 0 ? null : ev,
@@ -267,7 +270,7 @@ function enter(spot: Spot): Choice {
   const kept = limpers ? resize(range, percentOf(range) * RULES.perLimper ** limpers) : range
   const missing = 'In due non c’è una tabella affidabile: uso quella del bottone.'
   if (holds(kept, hole)) {
-    const why = [headsUp ? `${missing} La mano ne fa parte.` : `È nella tabella del tuo posto${limpers ? ', anche togliendo le mani più deboli per i limp' : ''}: entra rilanciando.`]
+    const why = [headsUp ? `${missing} La mano ne fa parte.` : `È nella tabella del tuo posto${limpers ? ', anche togliendo le mani più deboli per i limp' : ''}: entra ${legal.raise ? 'rilanciando' : 'con le fiches che hai'}.`]
     return legal.raise
       ? { best: ['raise'], okay: limpers ? ['call'] : [], basis: 'regola', topic, why: [...why, size] }
       : { best: ['call'], basis: 'regola', topic, why }
@@ -281,7 +284,7 @@ function enter(spot: Spot): Choice {
   }
   if (headsUp) return { best: ['fold'], okay: legal.raise ? ['call', 'raise'] : ['call'], basis: 'regola', topic, why: [`${missing} La mano ne resta fuori, ma in due si gioca di più: entrare non è un errore.`] }
   if (holds(range, hole)) return { best: ['fold'], okay: ['call'], basis: 'regola', topic, why: ['È tra le mani più deboli della tabella del tuo posto, e davanti qualcuno è già entrato.'] }
-  return few
+  return few && spot.gap >= -RULES.margin
     ? { best: ['fold'], okay: ['call'], basis: 'regola', topic, why: ['Non è nella tabella del tuo posto. Con così poche fiches però il call non è un errore: conta il prezzo, e qualcuno deve ancora parlare.'] }
     : { best: ['fold'], basis: 'regola', topic, why: ['Non è nella tabella del tuo posto. Se una mano non vale un raise, foldala.'] }
 }
@@ -308,7 +311,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   const defence = resize(parseRange(BB_VS_BUTTON), percentOf(parseRange(BB_VS_BUTTON)) * Math.min(1, (RULES.open * view.bigBlind) / view.currentBet))
   // In due il conto da solo difenderebbe quasi tutto: fuori dalla difesa della lezione foldare non è un errore.
   if (headsUp && steal && behind > RULES.littleLeft * potAfter && gap >= -RULES.margin && !holds(defence, hole)) {
-    return withRaise({ best: flip(gap), basis: 'regola', topic, why: ['È fuori dalle mani con cui il big blind si difende dal bottone. Il prezzo basterebbe, ma con una mano debole dopo il flop si perdono spesso altre fiches: foldare non è un errore.'] }, legal, share > 0.5)
+    return withRaise({ best: flip(gap), basis: 'regola', topic, why: [`È fuori dalle mani con cui il big blind si difende dal bottone. Il prezzo ${near(gap) ? 'è al limite' : 'basterebbe'}, ma con una mano debole dopo il flop si perdono spesso altre fiches: foldare non è un errore.`] }, legal, share > 0.5)
   }
   if (headsUp || behind <= RULES.littleLeft * potAfter) {
     const why = [...price.why, ...(!headsUp ? [LITTLE_LEFT] : behind > 0 ? [STOPS] : [])]
@@ -330,7 +333,8 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   const smallBlind = (view.button + 1) % view.seats.length === view.seat && !entered(view)
   const three = legal.raise ? ['raise' as const] : []
   if (holds(answers, hole)) {
-    if (smallBlind) return { best: ['fold'], okay: ['call', ...three], basis: 'regola', topic, why: ['Dallo small blind parlerai per primo a ogni street: di solito si sceglie tra 3-bet e fold, e questa mano non vale una 3-bet.', ...caveat] }
+    if (smallBlind) return { best: ['fold'], okay: ['call', ...three], basis: 'regola', topic, why: [raises > 1 ? 'Davanti ci sono già più raise, e dallo small blind parlerai per primo a ogni street: se la mano non vale un altro raise, la scelta prudente è fold.'
+      : 'Dallo small blind parlerai per primo a ogni street: di solito si sceglie tra 3-bet e fold, e questa mano non vale una 3-bet.', ...caveat] }
     const why = [steal ? 'È tra le mani con cui il big blind si difende dal bottone.' : `Regge contro le mani di ${view.seats[raiser].id}.`]
     return near(gap)
       ? { best: flip(gap), okay: three, basis: 'regola', topic, why: [...why, 'Il prezzo però è al limite.'] }
@@ -339,7 +343,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   const inTheirs = holds(theirs.before, hole)
   // Dal big blind contro gli altri posti le fonti non concordano: la regola prudente è fold, ma un call non è un errore
   // finché la mano sta almeno tra quelle che si difendono dal bottone, che apre di più.
-  const disputed = defending && !steal && holds(parseRange(BB_VS_BUTTON), hole)
+  const disputed = defending && !steal && holds(defence, hole)
   const unsure = inTheirs || disputed
   return {
     best: ['fold'], okay: unsure ? ['call'] : [], basis: 'regola', topic,
@@ -347,6 +351,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
       steal ? 'È fuori dalle mani con cui il big blind si difende dal bottone contro un raise così.'
       : inTheirs ? `È tra le più deboli delle mani di ${view.seats[raiser].id}: contro le altre di solito sei dietro.`
       : raises > 1 ? `Non è tra le mani che suppongo per ${view.seats[raiser].id}: contro un raise su un altro raise serve qualcosa di meglio.`
+      : raiser === bigBlindSeat(view) ? `Non è tra le mani che suppongo per ${view.seats[raiser].id}: contro un raise serve qualcosa di meglio.`
       : `Dal posto di ${view.seats[raiser].id} questa mano non si aprirebbe: contro un raise serve qualcosa di meglio.`,
       ...(disputed && !inTheirs ? ['Contro questo posto le fonti non concordano su quanto difendere: scelgo la più prudente.'] : []),
       ...caveat,
@@ -372,11 +377,12 @@ function postflop(spot: Spot): Choice {
 
   // Quanto vale la mano contro chi chiamerebbe una puntata, rispetto alla parte che spetta a ognuno.
   // Chi è all-in non può più chiamare: se lo sono tutti, un raise si rivolge a chi deve ancora rispondere.
-  const callers = inside.every(({ seat }) => view.seats[seat].allIn) ? spot.undecided : inside
+  const alive = inside.filter(({ seat }) => !view.seats[seat].allIn)
+  const callers = alive.length ? alive : spot.undecided
   const rivals = callers.length
   const answer = legal.canCheck ? 'call' : 'bet'
   const called = legal.raise
-    ? against(hole, callers.map(({ seat, range }) => (view.seats[seat].allIn ? range : narrow(range, view.board, answer, known[seat]))), view.board).equity
+    ? against(hole, callers.map(({ seat, range }) => narrow(range, view.board, answer, known[seat])), view.board).equity
     : 0
   const edge = called * (rivals + 1)
   // Al river si può contare chi batte la mano: se non c'è nessuno, foldare non ha mai senso.
@@ -394,7 +400,7 @@ function postflop(spot: Spot): Choice {
       }
     }
     if (outs && drawing) {
-      const alone = rivals === 1 && outs.draw >= RULES.semiBluff
+      const alone = inside.length === 1 && outs.draw >= RULES.semiBluff
       return {
         best: alone ? ['check', 'bet'] : ['check'], okay: alone ? [] : ['bet'], basis: 'regola', topic: 'draw',
         why: [alone ? 'Hai un draw forte contro uno solo: puoi vedere la prossima carta gratis, oppure puntare. Se folda vinci subito, se chiama puoi ancora migliorare.' : 'Hai un draw: la prossima carta gratis ti va bene.', ...outsLine],
@@ -402,10 +408,10 @@ function postflop(spot: Spot): Choice {
     }
     const showdown = made > categoryOf(evaluate(view.board)) || made > CATEGORY.pair
     return {
-      best: ['check'], okay: rivals === 1 || showdown ? ['bet'] : [], basis: 'regola', topic: showdown ? 'valore' : 'bluff',
+      best: ['check'], okay: inside.length === 1 || showdown ? ['bet'] : [], basis: 'regola', topic: showdown ? 'valore' : 'bluff',
       why: [
         showdown ? `Contro le mani che chiamerebbero una puntata hai ${quota(called * 100)} di equity: per puntare per valore ne serve nettamente più ${rivals === 1 ? 'della metà' : `della tua parte, ${quota(100 / (rivals + 1))}`}.`
-        : rivals === 1 ? 'Non hai ancora un punto: puntare sarebbe un bluff. Contro uno solo a volte funziona, ma non so dirti quanto spesso folderebbe.'
+        : inside.length === 1 ? 'Non hai ancora un punto: puntare sarebbe un bluff. Contro uno solo a volte funziona, ma non so dirti quanto spesso folderebbe.'
         : 'Non hai ancora un punto, e in tanti è facile che uno chiami: un bluff qui di solito perde.',
         ...outsLine,
       ],

@@ -23,11 +23,13 @@ export interface Verdict {
   best: Move[]
 }
 
-export function judge({ best, okay, to, numbers: { callEv }, topic }: Advice, played: Action, action: number): Verdict {
+export function judge({ best, okay, to, reach, numbers: { callEv }, topic }: Advice, played: Action, action: number): Verdict {
   const verdict = (grade: Verdict['grade'], cost: number | null = 0): Verdict => ({ action, topic, grade, cost, best })
-  if ('to' in played && to !== null && played.to > to * TOO_BIG && [...best, ...okay].includes(played.type)) return { ...verdict('errore', null), tooBig: true }
+  // Si confrontano le fiches davvero in gioco.
+  const [mine, normal] = 'to' in played && to !== null ? [Math.min(played.to, reach), Math.min(to, reach)] : [0, 0]
+  if (mine > normal * TOO_BIG && [...best, ...okay].includes(played.type)) return { ...verdict('errore', null), tooBig: true }
   if (best.includes(played.type)) {
-    const far = 'to' in played && to !== null && (played.to > to * FAR || played.to < to / FAR)
+    const far = mine > normal * FAR || mine < normal / FAR
     return verdict(best.length > 1 || far ? 'al limite' : 'buona')
   }
   if (okay.includes(played.type)) return verdict('al limite')

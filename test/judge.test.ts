@@ -8,7 +8,7 @@ import { viewFor } from '../src/engine/view.ts'
 import { play, setup } from './helpers.ts'
 
 const advice = (more: Partial<Advice>, callEv: number | null = null): Advice => ({
-  best: ['fold'], okay: [], to: null, basis: 'calcolo', assumptions: [], why: [], calc: [], topic: 'prezzo', ...more,
+  best: ['fold'], okay: [], to: null, reach: 200, basis: 'calcolo', assumptions: [], why: [], calc: [], topic: 'prezzo', ...more,
   numbers: { equity: 0.3, error: 0, required: 0.3, callEv, pot: 10, call: 5, rake: 0, outs: null },
 })
 const grade = (a: Advice, played: Action) => { const { grade: g, cost } = judge(a, played, 0); return [g, cost] }
@@ -36,6 +36,21 @@ test('la mossa giusta con un importo molto diverso è al limite', () => {
   const raise = advice({ best: ['raise'], to: 6, basis: 'regola' })
   assert.deepEqual([4, 6, 8, 12].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(4).fill('buona'))
   assert.deepEqual([2, 13, 24].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(3).fill('al limite'))
+})
+
+test('le fiches che nessuno può chiamare tornano indietro e non contano nel voto', () => {
+  const vote = (script: string, hole: string, other: number, to: number, board = '') => {
+    const view = viewFor(play(setup({ stacks: [200, other], blinds: [1, 2], holes: [hole], board }), script), 0)
+    const { grade: g, tooBig } = judge(advise(view, [null, null]), { type: view.legal!.raise!.type, to }, 0)
+    return [g, tooBig]
+  }
+  const flop = (to: number) => vote('r6 c k', '8s 8d', 16, to, 'Kh 8h 3c')
+  assert.deepEqual(flop(194), flop(10))
+  assert.deepEqual(flop(194), ['buona', undefined])
+  assert.deepEqual(vote('', 'As Ad', 16, 200), vote('', 'As Ad', 16, 16))
+  assert.deepEqual(vote('', 'As Ad', 200, 200), ['errore', true])
+  // Anche l'importo normale si conta fin dove arriva l'avversario.
+  assert.deepEqual(judge(advice({ best: ['raise'], to: 60, reach: 20 }), { type: 'raise', to: 200 }, 0).grade, 'buona')
 })
 
 test('oltre quattro volte l’importo normale è un errore, anche se la mossa era giusta o tollerata', () => {
