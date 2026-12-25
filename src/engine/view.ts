@@ -1,4 +1,5 @@
 import type { Card } from './cards.ts'
+import type { RakeRule } from './rake.ts'
 import { legalActions, type HandEvent, type HandResult, type HandState, type LegalActions, type Street } from './hand.ts'
 
 /** Tutto e solo quello che un giocatore vede dal suo posto. È l'unico ingresso di bot e coach. */
@@ -7,6 +8,8 @@ export interface PlayerView {
   button: number
   smallBlind: number
   bigBlind: number
+  /** La regola della sala, scritta al tavolo; null se non trattiene niente. */
+  rake: RakeRule | null
   street: Street
   board: Card[]
   pot: number
@@ -36,6 +39,7 @@ export function viewFor(state: HandState, seat: number): PlayerView {
     button: config.button,
     smallBlind: config.smallBlind,
     bigBlind: config.bigBlind,
+    rake: config.rake ?? null,
     street,
     board,
     pot: state.seats.reduce((sum, s) => sum + s.total, 0),
