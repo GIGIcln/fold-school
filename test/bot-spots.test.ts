@@ -70,3 +70,17 @@ test('in due, andare all-in a ogni mano perde contro tutti, anche da un posto so
     assert.ok(total < 0, `${profile} al bottone: chi va sempre all-in guadagna ${total.toFixed(2)} fiches a mano`)
   }
 })
+
+test('a una puntata minuscola si folda solo una mano quasi senza speranza', () => {
+  // 2 fiches per vincerne 42: basta meno del 5% di equity. Chi punta ha chiamato prima del flop.
+  const rng = createRng('minimo')
+  const board = 'Jh 9d 6s'
+  const caller = resize(allCombos([]), 45)
+  for (const profile of PROFILE_IDS) {
+    for (const { combo, name, move } of everyHand(profile, 'r20 c b2', 0, [200, 200], board)) {
+      if (move !== 'fold') continue
+      const { equity: mine } = equity({ hero: combo, opponents: [caller], board: parseCards(board) }, { rng, samples: 1000, exactLimit: 0 })
+      assert.ok(mine < 0.08, `${profile} folda ${name} con il ${(mine * 100).toFixed(0)}% di equity`)
+    }
+  }
+})

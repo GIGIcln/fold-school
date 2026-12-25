@@ -162,7 +162,10 @@ function postflop(view: PlayerView, style: Style, rng: Rng): Action {
   }
   if (legal!.raise && edge > style.raise && rng.next() < style.valueOften) return raiseTo(view, target)
   const { pot, call } = callTerms(view.seats, seat, legal!.callAmount)
-  return believed >= requiredEquity(pot, call) + (safe ? 0 : style.margin) ? { type: 'call' } : { type: 'fold' }
+  const price = requiredEquity(pot, call)
+  // La prudenza è intera da mezzo piatto in su: una puntata minuscola non spaventa e costa poco.
+  const caution = safe ? 0 : (style.margin + style.respect * bets) * Math.min(1, price / 0.25)
+  return mine >= price + caution ? { type: 'call' } : { type: 'fold' }
 }
 
 /** La mossa di un bot, dalla sola vista del suo posto. */
