@@ -1,0 +1,233 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PROFILE_IDS } from '../src/bots/profiles.ts'
+import { advise, type Advice } from '../src/coach/advise.ts'
+import { fullDeck, parseCards } from '../src/engine/cards.ts'
+import { createHand, type HandState } from '../src/engine/hand.ts'
+import { createRng } from '../src/engine/rng.ts'
+import { viewFor } from '../src/engine/view.ts'
+import { equity, type Combo } from '../src/math/equity.ts'
+import { suppose } from '../src/coach/assume.ts'
+import { LESSONS } from '../src/course/index.ts'
+import { play, setup } from './helpers.ts'
+
+const NAMES = ['Tu', 'Ada', 'Bruno', 'Carla', 'Dino', 'Elsa']
+const RULE = { percent: 5, cap: 10 }
+interface Spot { hole: string; board?: string; button?: number; stacks?: number[]; rake?: typeof RULE; others?: string[] }
+const spot = (script: string, { hole, board = '', button = 0, stacks = Array(6).fill(200), rake, others = [] }: Spot): HandState =>
+  play(setup({ stacks, button, blinds: [1, 2], names: NAMES, holes: [hole, ...others], board, rake }), script)
+const ask = (state: HandState, known = state.seats.map(() => null)): Advice => {
+  assert.equal(state.toAct, 0)
+  return advise(viewFor(state, 0), known)
+}
+const close = (a: number, b: number, within: number, label = '') => assert.ok(Math.abs(a - b) <= within, `${label} ${a} invece di ${b}`)
+
+test('prezzo ed EV di un call al river, rifatti a mano, senza rake e con il rake', () => {
+  // In due, piatto 40, Ada punta 20: ne servono 20 per vincerne 60. Ho una coppia di K, lei ha i range che suppongo.
+  const make = (rake?: typeof RULE) => spot('r20 c k k k k b20', { hole: 'Ks Qd', board: 'Kh 8d 3c 5s 2h', stacks: [200, 200], button: 0, rake })
+  for (const rake of [undefined, RULE]) {
+    const state = make(rake)
+    const { numbers } = ask(state)
+    const [ada] = suppose(viewFor(state, 0), [null, null])
+    const exact = equity({ hero: parseCards('Ks Qd') as Combo, opponents: [ada.range], board: parseCards('Kh 8d 3c 5s 2h') }, { rng: createRng('') })
+    assert.deepEqual([numbers.pot, numbers.call, numbers.rake], [60, 20, rake ? 4 : 0])
+    assert.equal(numbers.equity, exact.equity)
+    assert.equal(numbers.error, 0, 'al river si contano tutti i casi')
+    close(numbers.required!, 20 / (rake ? 76 : 80), 1e-9)
+    // Il rake si paga solo se vinco da solo.
+    close(numbers.callEv!, exact.win * (rake ? 76 : 80) + (exact.equity - exact.win) * 80 - 20, 1e-9)
+  }
+  assert.ok(ask(make(RULE)).numbers.callEv! < ask(make()).numbers.callEv!)
+})
+
+test('il prezzo di un all-in che non copro conta solo le fiches in palio per me', () => {
+  const { numbers } = ask(spot('r200', { hole: 'As Ah', stacks: [50, 200], button: 1 }))
+  assert.deepEqual([numbers.pot, numbers.call], [52, 48])
+  close(numbers.required!, 0.48, 1e-9)
+})
+
+test('un all-in con due side pot: l’EV si somma piatto per piatto, contro chi lo può vincere', () => {
+  // Carla 20, Dino 60, Elsa 200, tutti all-in: io al bottone copro tutti.
+  const stacks = [200, 200, 200, 20, 60, 200]
+  const state = spot('r20 r60 r200', { hole: 'Ks Kd', stacks, rake: RULE })
+  const { numbers, best, basis, calc } = ask(state)
+  const view = viewFor(state, 0)
+  const range = new Map(suppose(view, Array(6).fill(null)).map((s) => [s.seat, s.range]))
+  // I bui foldano, per ipotesi, e i loro 3 restano nel main pot.
+  const pots = [{ net: 83 - 4, seats: [3, 4, 5] }, { net: 120 - 6, seats: [4, 5] }, { net: 280, seats: [5] }]
+  const by = pots.map(({ seats }, i) => equity({ hero: parseCards('Ks Kd') as Combo, opponents: seats.map((s) => range.get(s)!), board: [] },
+    { rng: createRng(`prova${i}`), samples: 60_000, exactLimit: 0 }).equity)
+  assert.deepEqual([numbers.pot, numbers.call, numbers.rake], [283, 200, 10])
+  const total = 83 + 120 + 280 - 10
+  close(numbers.callEv!, by.reduce((sum, e, i) => sum + e * pots[i].net, 0) - 200, 5, 'EV')
+  close(numbers.equity, by.reduce((sum, e, i) => sum + e * pots[i].net, 0) / total, 0.011, 'quota del piatto')
+  close(numbers.required!, 200 / total, 1e-9)
+  assert.equal(basis, 'calcolo')
+  assert.equal(best[0], 'call')
+  assert.ok(['Main pot', 'Side pot 1', 'Side pot 2'].every((label) => calc.some((line) => line.startsWith(label))), calc.join('\n'))
+})
+
+test('con chi è già all-in si conta l’equity contro tutti, non solo contro chi ha rilanciato', () => {
+  const one = ask(spot('r200 f', { hole: 'Js Jd', button: 1 })).numbers
+  const three = ask(spot('r200 c c', { hole: 'Js Jd', button: 0 })).numbers
+  assert.ok(three.equity < one.equity - 0.15, `${one.equity} ${three.equity}`)
+})
+
+test('se la differenza dal prezzo è sotto i tre punti valgono tutte e due le mosse, altrimenti una sola', () => {
+  let near = 0
+  let far = 0
+  for (const hole of ['Ks Qd', '8s 7s', 'As 4d', '6s 6d', '4s 4d', 'Js Td', 'Ah 8c', 'Kc 9c', '9c 9d']) for (const bet of [5, 10, 20, 40, 80, 160]) {
+    const { numbers: { equity: mine, required, callEv, pot, call, rake }, best, basis } = ask(spot(`r20 c k k k k b${bet}`, { hole, board: 'Kh 8d 3c 5s 2h', stacks: [200, 200] }))
+    if (best[0] === 'raise') continue
+    assert.equal(basis, 'calcolo')
+    const gap = callEv! / (pot + call - rake)
+    close(gap, mine - required!, 0.01)
+    if (Math.abs(gap) <= 0.03) { near++; assert.deepEqual([...best].sort(), ['call', 'fold']) }
+    else { far++; assert.deepEqual(best, [gap > 0 ? 'call' : 'fold']) }
+  }
+  assert.ok(near > 0 && far > 10, `${near} ${far}`)
+})
+
+test('a una puntata minuscola non si folda una mano con equity sopra il prezzo', () => {
+  for (const hole of ['As 4d', 'Qs Jd', '6c 5c']) {
+    const { best, numbers } = ask(spot('r20 c b2', { hole, board: 'Jh 9d 6s', stacks: [200, 200], button: 0 }))
+    assert.ok(numbers.equity > numbers.required! + 0.03 && best[0] !== 'fold', hole)
+  }
+})
+
+test('con il punto imbattibile al river non dice mai fold, neanche se è di tutti', () => {
+  const rounds: [string, string][] = [['As 2d', 'Ks Qs Js Ts 3h'], ['9c 9d', '9h 9s 2c 4d 7h'], ['2c 3d', 'As Ks Qs Js Ts'], ['2h 3h', 'Ah Kd Qs Jc Th']]
+  for (const [hole, board] of rounds) for (const bet of [2, 20, 180]) for (const rake of [undefined, RULE]) {
+    const { best, okay } = ask(spot(`r20 c k k k k b${bet}`, { hole, board, stacks: [200, 200], rake }))
+    assert.ok(![...best, ...okay].includes('fold'), `${hole} su ${board}, puntata ${bet}`)
+  }
+})
+
+test('il consiglio non cambia se cambiano le carte che non vedo, né il mazzo', () => {
+  for (const [script, board] of [['', ''], ['r6 f f', ''], ['r6 f f c f f b8', 'Kh 8h 3c'], ['r6 f f c f f k', 'Kh 8h 3c'], ['r6 f f c f f b8 c k k b30', 'Kh 8h 3c 2d 9s']]) {
+    const button = script ? 0 : 3
+    const advices = [['4c 4d', '7c 7d', 'Ac Ad'], ['Qc Qh', '2s 3s', 'Th 9h']].map((others) => {
+      const state = spot(script, { hole: 'Ks Qd', board, button, others })
+      return ask(state)
+    })
+    assert.deepEqual(advices[0], advices[1], script)
+  }
+})
+
+test('stessa vista, stesso consiglio, e la vista non cambia', () => {
+  const state = spot('r6 c c', { hole: '8s 7s' })
+  const view = viewFor(state, 0)
+  const before = structuredClone(view)
+  assert.deepEqual(advise(view, Array(6).fill(null)), advise(structuredClone(view), Array(6).fill(null)))
+  assert.deepEqual(view, before)
+})
+
+test('un profilo visibile cambia i numeri, uno sconosciuto no', () => {
+  const state = spot('r6 f f c f f b12', { hole: 'Ks Td', board: 'Kh 8h 3c' })
+  const by = PROFILE_IDS.map((id) => ask(state, [null, null, null, id, null, null] as never).numbers.equity)
+  const [roccia, , solido, maniaco] = by
+  assert.ok(roccia < solido && solido < maniaco, String(by))
+  assert.equal(ask(state).numbers.equity, solido)
+})
+
+test('per puntare e rilanciare dichiara una regola e non dà un EV della puntata', () => {
+  const strong = ask(spot('r6 f f c f f k', { hole: '8s 8d', board: 'Kh 8h 3c' }))
+  assert.deepEqual([strong.best, strong.basis, strong.topic], [['bet'], 'regola', 'valore'])
+  assert.deepEqual([strong.numbers.callEv, strong.numbers.required], [null, null])
+  assert.equal(strong.to, 8, 'metà del piatto da 15')
+  const air = ask(spot('r6 f f c f f k', { hole: '6s 5s', board: 'Kh Jh 9c' }))
+  assert.deepEqual([air.best, air.topic], [['check'], 'bluff'])
+  const draw = ask(spot('r6 f f c f f k', { hole: 'Ah 5h', board: 'Kh 8h 3c' }))
+  assert.deepEqual([[...draw.best].sort(), draw.topic, draw.numbers.outs! >= 9], [['bet', 'check'], 'draw', true])
+  const raise = ask(spot('r6 f f c f f b8', { hole: '8s 8d', board: 'Kh 8h 3c' }))
+  assert.deepEqual([raise.best, raise.okay, raise.basis, raise.to], [['raise'], ['call'], 'regola', 24])
+})
+
+test('l’importo consigliato è sempre legale, e poche fiches diventano un all-in', () => {
+  const short = ask(spot('f f f', { hole: 'As Ah', stacks: [10, 200, 200, 200, 200, 200] }))
+  assert.deepEqual([short.best, short.to], [['raise'], 10])
+  assert.equal(ask(spot('f f f', { hole: 'As Ah' })).to, 6)
+  assert.equal(ask(spot('c c f', { hole: 'As Ah' })).to, 10)
+})
+
+test('preflop con fiches da giocare: contro un raise decide la regola della lezione, all-in decide il conto', () => {
+  const vsUtg = (hole: string, script = 'r6 f f') => ask(spot(script, { hole }))
+  // K-J offsuit da UTG non si apre: l’equity è vicina al prezzo, ma la lezione dice fold.
+  assert.deepEqual([vsUtg('Kc Jd').best, vsUtg('Kc Jd').topic], [['fold'], 'preflop-risposta'])
+  assert.deepEqual([vsUtg('Qs Qd').best, vsUtg('Qs Qd').to], [['raise'], 18])
+  assert.deepEqual([vsUtg('Js Jd').best, vsUtg('Js Jd').okay], [['call'], ['raise']])
+  // La mia mano si cerca nella tabella intera: togliere le carte che vedo non la deve far sparire.
+  assert.deepEqual([vsUtg('Kd Qd').best, vsUtg('Ad 5d').best, vsUtg('Ad 5d').okay], [['call'], ['fold'], ['call']])
+  const allIn = vsUtg('Kc Jd', 'r200 f f')
+  assert.deepEqual([allIn.best, allIn.basis], [['fold'], 'calcolo'])
+  // Una coppia piccola va a caccia del set solo se restano abbastanza fiches da vincere.
+  assert.equal(vsUtg('3c 3d', 'r5 f f').best[0], 'call')
+  assert.equal(ask(spot('r5 f f', { hole: '3c 3d', stacks: [200, 200, 200, 20, 200, 200] })).best[0], 'fold')
+})
+
+test('dal big blind contro il bottone la difesa è quella della lezione, ed è più stretta contro un raise grande', () => {
+  const defend = (hole: string, script = 'f f f r5 f') => ask(spot(script, { hole, button: 4 }))
+  for (const hole of ['Qs 8d', 'Kc 7d', '9c 8c']) assert.equal(defend(hole).best[0], 'call', hole)
+  assert.deepEqual([defend('7c 2d').best, defend('7c 2d').topic], [['fold'], 'difesa-bb'])
+  assert.deepEqual([defend('Ks Kd').best, defend('Ks Kd').to], [['raise'], 20])
+  assert.equal(defend('Kc 7d', 'f f f r12 f').best[0], 'fold')
+})
+
+test('in due dice che la tabella non c’è, e entrare con una mano debole non è un errore', () => {
+  const weak = ask(spot('', { hole: 'Jc 4d', stacks: [200, 200] }))
+  assert.deepEqual([weak.best, weak.okay], [['fold'], ['call', 'raise']])
+  assert.ok(weak.why.some((line) => /in due/i.test(line)))
+})
+
+test('coach e lezioni danno la stessa mossa', () => {
+  let compared = 0
+  const letter = (label: string) => label.split(' ')[0].toLowerCase()
+  for (const { steps, quiz } of LESSONS) for (const exercise of [...steps.map((s) => s.exercise), ...quiz]) {
+    if (exercise.kind !== 'choice' || !exercise.scene || !('view' in exercise.scene)) continue
+    const { view } = exercise.scene
+    const moves = exercise.options.map(letter)
+    if (!view.legal || !moves.every((m) => ['fold', 'check', 'call', 'raise', 'bet'].includes(m)) || !/che cosa fai/i.test(exercise.prompt)) continue
+    compared++
+    const { best } = advise(view, view.seats.map(() => null))
+    assert.ok(best[0] === moves[exercise.answer], `${exercise.id}: ${best} invece di ${moves[exercise.answer]}`)
+  }
+  assert.ok(compared >= 9, `solo ${compared} esercizi confrontati`)
+})
+
+test('in partite a caso il consiglio è sempre legale, completo e coerente con i suoi numeri', () => {
+  const rng = createRng('coach')
+  let asked = 0
+  for (let hand = 0; hand < 130; hand++) {
+    const seats = 2 + rng.int(8)
+    const deck = fullDeck()
+    for (let i = 51; i > 0; i--) { const j = rng.int(i + 1); [deck[i], deck[j]] = [deck[j], deck[i]] }
+    let state = createHand({
+      players: Array.from({ length: seats }, (_, i) => ({ id: `P${i}`, stack: rng.int(3) ? 200 : 1 + rng.int(60) })),
+      button: rng.int(seats), smallBlind: 1, bigBlind: 2, deck, ...(rng.int(2) && { rake: RULE }),
+    })
+    while (state.toAct !== null) {
+      const seat: number = state.toAct
+      const view = viewFor(state, seat)
+      const legal = view.legal!
+      if (rng.int(4) === 0) {
+        asked++
+        const known = view.seats.map((_, i) => (i === seat || rng.int(2) ? null : PROFILE_IDS[rng.int(4)]))
+        const { best, okay, to, numbers, assumptions, why } = advise(view, known)
+        const allowed = [...(legal.canCheck ? ['check'] : ['fold', 'call']), ...(legal.raise ? [legal.raise.type] : [])]
+        assert.ok(best.length && [...best, ...okay].every((m) => allowed.includes(m)), `${best} ${okay} tra ${allowed}`)
+        assert.ok(new Set([...best, ...okay]).size === best.length + okay.length)
+        const raises = best.some((m) => m === 'bet' || m === 'raise')
+        assert.equal(to !== null, raises)
+        if (to !== null) assert.ok(Number.isInteger(to) && to >= legal.raise!.min && to <= legal.raise!.max)
+        for (const n of Object.values(numbers)) assert.ok(n === null || Number.isFinite(n))
+        assert.ok(numbers.equity >= 0 && numbers.equity <= 1)
+        assert.equal(assumptions.length, view.seats.filter((s, i) => i !== seat && !s.folded).length)
+        assert.ok(why.length > 0)
+        if (best.includes('fold') && !best.includes('call') && numbers.callEv! > 0) assert.equal(view.street, 'preflop')
+      }
+      const roll = rng.int(10)
+      state = play(state, legal.raise && roll < 2 ? `${legal.raise.type[0]}${roll ? legal.raise.min : legal.raise.max}` : legal.canCheck ? 'k' : roll < 5 ? 'f' : 'c')
+    }
+  }
+  assert.ok(asked > 150, String(asked))
+})
