@@ -13,6 +13,8 @@ export interface LessonProgress {
 export interface Settings {
   seats: number
   speed: Speed
+  /** Manca nei file di v0.2.0: lo aggiunge `withDefaults`. */
+  showProfiles: boolean
 }
 
 export interface Progress {
@@ -34,7 +36,9 @@ const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 /** Risposte giuste, in giorni diversi, per uscire dal ripasso. */
 const DAYS_TO_CLEAR = 2
 
-export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale' } })
+export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale', showProfiles: true } })
+/** Le scelte nate dopo il file prendono il valore predefinito. */
+export const withDefaults = (progress: Progress): Progress => ({ ...progress, settings: { ...emptyProgress().settings, ...progress.settings } })
 export const NEW_LESSON: LessonProgress = { step: 0, best: null, passedAt: null }
 
 const localDay = (date: Date) =>
@@ -77,13 +81,17 @@ const isInt = (value: unknown, min: number, max: number): value is number =>
 const isSeats = (value: unknown): value is number => isInt(value, 2, 9)
 const isSpeed = (value: unknown): value is Speed => SPEEDS.includes(value as Speed)
 const isSettings = (value: unknown): value is Settings => isObject(value) && isSeats(value.seats) && isSpeed(value.speed)
+  && (value.showProfiles === undefined || typeof value.showProfiles === 'boolean')
 
 /** Le impostazioni valide tra quelle arrivate; null se una è sbagliata o non ce n'è nessuna. */
 function parseSettings(value: unknown): Partial<Settings> | null {
   if (!isObject(value)) return null
-  const { seats, speed } = value
+  const { seats, speed, showProfiles } = value
   if ((seats !== undefined && !isSeats(seats)) || (speed !== undefined && !isSpeed(speed))) return null
-  const changed = { ...(seats !== undefined && { seats }), ...(speed !== undefined && { speed }) }
+  if (showProfiles !== undefined && typeof showProfiles !== 'boolean') return null
+  const changed = {
+    ...(seats !== undefined && { seats }), ...(speed !== undefined && { speed }), ...(showProfiles !== undefined && { showProfiles }),
+  }
   return Object.keys(changed).length ? changed : null
 }
 

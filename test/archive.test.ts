@@ -58,7 +58,7 @@ test('due scelte al tavolo con il disco guasto arrivano entrambe quando torna a 
   await assert.rejects(archive.update(queue[0]))
   disk.broken = false
   for (const update of queue) await archive.update(update)
-  assert.deepEqual((await openArchive(disk, known)).progress().progress.settings, { seats: 9, speed: 'veloce' })
+  assert.deepEqual((await openArchive(disk, known)).progress().progress.settings, { seats: 9, speed: 'veloce', showProfiles: true })
 })
 
 test('salva una mano una volta sola e la restituisce come la vedo io', async () => {
@@ -84,6 +84,20 @@ test('la regola del rake si salva con la mano, e una regola senza senso la fa ri
   await archive.addHand({ ...hand, id: 'senza', rake: undefined })
   assert.ok(!('rake' in JSON.parse(disk.files['mani.json'])[1]))
   for (const rake of [{ percent: 500, cap: 10 }, {}, null, 'x']) assert.equal(await archive.addHand({ ...hand, id: 'no', rake }), false)
+})
+
+test('i profili si salvano con la mano solo se ci sono, e una lista senza senso la fa rifiutare', async () => {
+  const disk = memoryDisk()
+  const archive = await openArchive(disk, known)
+  const hand = finishedHand('mano-1')
+  assert.ok(!('profiles' in hand))
+  await archive.addHand(hand)
+  await archive.addHand({ ...hand, id: 'mano-2', profiles: [null, 'roccia'] })
+  const stored = JSON.parse(disk.files['mani.json'])
+  assert.ok(!('profiles' in stored[0]))
+  assert.deepEqual(stored[1].profiles, [null, 'roccia'])
+  assert.deepEqual(archive.hands().hands[0].view, archive.hands().hands[1].view, 'la mano si rigioca uguale')
+  for (const profiles of [[null], [null, 'mago'], [null, 'toString'], 'roccia', null, {}]) assert.equal(await archive.addHand({ ...hand, id: 'no', profiles }), false)
 })
 
 test('mani arrivate insieme non si perdono e non si doppiano', async () => {

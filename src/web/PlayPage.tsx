@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PROFILE_IDS, PROFILES } from '../bots/profiles.ts'
 import { eventLine, madeHand, resultLines } from '../cli/testo.ts'
 import { describe, evaluate } from '../engine/evaluator.ts'
 import type { Action } from '../engine/hand.ts'
@@ -6,10 +7,11 @@ import type { PlayerView } from '../engine/view.ts'
 import type { Settings } from '../data/progress.ts'
 import type { Speed } from '../table/controller.ts'
 import { betSizes, moveFacts } from '../table/facts.ts'
+import { fewHands, ratesText } from '../table/observe.ts'
 import { BLINDS, BUY_IN, RAKE } from '../table/session.ts'
 import { Felt } from './Felt.tsx'
 import { Text } from './Text.tsx'
-import type { Table } from './useTable.ts'
+import type { Table, TableState } from './useTable.ts'
 
 const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
@@ -42,13 +44,13 @@ export function PlayPage({ table, settings, saveSettings }: PlayProps) {
         {table.leaving === 'bloccato' ? (
           <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano finita non è ancora salvata: se ti alzi ora la perdi' : `${table.unsaved} mani finite non sono ancora salvate: se ti alzi ora le perdi`}. Controlla lo spazio sul disco, poi riprova.{' '}
             <button type="button" onClick={table.leave}>Riprova</button>{' '}
-            <button type="button" className="quiet" onClick={table.drop}>Alzati lo stesso</button></p>
+            <button type="button" className="quiet" onClick={table.leaveNow}>Alzati lo stesso</button></p>
         ) : table.unsaved > 0 && <p className="notice" role="alert">{table.unsaved === 1 ? 'Una mano non è stata salvata' : `${table.unsaved} mani non sono state salvate`}. Controlla lo spazio sul disco: riprovo alla fine della prossima mano.</p>}
         {table.refused && <p className="notice" role="alert">Una mano non è stata accettata per un errore di Fold School e non comparirà in Revisione.</p>}
         {table.error && <p className="notice" role="alert">{table.error}</p>}
         <Controls key={view.log.length} table={table} view={view} />
       </section>
-      <SidePanel view={view} />
+      <SidePanel state={table.state} />
     </div>
   )
 }
@@ -61,7 +63,13 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
         <p>Cash game, bui {BLINDS.smallBlind}/{BLINDS.bigBlind}, {BUY_IN} fiches finte a testa.</p>
       </header>
       <p><Text>{`Come in un casinò, la sala trattiene il [[rake]]: il ${RAKE.percent}% del piatto, al massimo ${RAKE.cap} fiches, solo se si vede il flop.`}</Text></p>
-      <p>I bot giocano in modo semplice: vedono solo le loro carte e quelle comuni, come te.</p>
+      {table.opponents && (
+        <section className="opponents" aria-live="polite">
+          <h2>Contro chi hai giocato</h2>
+          <ul>{table.opponents.map(({ id, profile, seen }) => <li key={id}><b>{id}: {PROFILES[profile].name}.</b> {ratesText(seen)}</li>)}</ul>
+          {fewHands(table.opponents.map(({ seen }) => seen)) && <p className="hint">{fewHands(table.opponents.map(({ seen }) => seen))}</p>}
+        </section>
+      )}
       <fieldset>
         <legend>Quanti posti, compreso il tuo?</legend>
         <div className="choices">
@@ -78,8 +86,28 @@ function SitDown({ table, settings, saveSettings }: PlayProps) {
           ))}
         </div>
       </fieldset>
+      <fieldset>
+        <legend>Mostra i profili?</legend>
+        <div className="choices">
+          {[true, false].map((showProfiles) => (
+            <button key={String(showProfiles)} type="button" aria-pressed={settings.showProfiles === showProfiles} onClick={() => saveSettings({ showProfiles })}>{showProfiles ? 'Sì' : 'No, li indovino'}</button>
+          ))}
+        </div>
+        <p className="hint">Sono i quattro modi di giocare descritti qui sotto. Se li nascondi, vedi solo quanto spesso ognuno entra e rilancia. Scopri chi erano quando ti alzi.</p>
+      </fieldset>
       {table.error && <p className="notice" role="alert">Il tavolo non si apre. Riprova; se succede ancora, chiudi e riapri Fold School.</p>}
-      <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed)}>Siediti al tavolo</button>
+      <button type="button" className="primary" onClick={() => table.sit(settings.seats, settings.speed, settings.showProfiles)}>Siediti al tavolo</button>
+      <section className="opponents">
+        <h2>I quattro profili</h2>
+        <p>I bot vedono solo le loro carte e quelle comuni, come te. Ognuno gioca in uno di quattro modi, che cambia a ogni sessione: il nome non dice quale. Le percentuali dicono in quante mani mette fiches per scelta, e in quante rilancia, prima del flop.</p>
+        <ul>
+          {PROFILE_IDS.map((id) => {
+            const { name, enters, raises, after } = PROFILES[id]
+            return <li key={id}><b><Text>{id === 'station' ? `[[calling station|${name}]]` : name}</Text></b>: entra {enters[0]}-{enters[1]}%, rilancia {raises[0]}-{raises[1]}%. Dopo il flop {after}.</li>
+          })}
+        </ul>
+        <p>Sono caricature, non statistiche di giocatori veri: gli intervalli li abbiamo scelti noi per renderli riconoscibili. Valgono in 6 posti: con più giocatori entrano meno, con meno giocatori di più.</p>
+      </section>
     </div>
   )
 }
@@ -160,7 +188,7 @@ function Controls({ table, view }: { table: Table; view: PlayerView }) {
   )
 }
 
-function SidePanel({ view }: { view: PlayerView }) {
+function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
   const me = view.seats[view.seat]
   const log = useRef<HTMLOListElement>(null)
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight) }, [view.log.length, view.result])
@@ -187,6 +215,15 @@ function SidePanel({ view }: { view: PlayerView }) {
       <section>
         <h2>Svolgimento</h2>
         <HandLog view={view} listRef={log} />
+      </section>
+      <section>
+        <h2>Avversari</h2>
+        <ul>
+          {view.seats.map(({ id }, seat) => seat !== view.seat && (
+            <li key={id}><b>{id}{profiles && `: ${PROFILES[profiles[seat]!].name}`}.</b> {ratesText(seen[seat])}</li>
+          ))}
+        </ul>
+        <p className="hint">{fewHands(seen)} {profiles ? 'Sono caricature, non giocatori veri.' : 'I profili sono nascosti: li scopri quando ti alzi.'}</p>
       </section>
     </aside>
   )

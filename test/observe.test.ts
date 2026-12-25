@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playBotTurn } from '../src/bots/profiles.ts'
 import { createRng } from '../src/engine/rng.ts'
-import { ENOUGH_HANDS, NOT_SEEN, observe, ratesText } from '../src/table/observe.ts'
+import { ENOUGH_HANDS, fewHands, NOT_SEEN, observe, ratesText } from '../src/table/observe.ts'
 import { act, createSession, nextHand } from '../src/table/session.ts'
 import { play, setup } from './helpers.ts'
 
@@ -31,8 +31,10 @@ test('i conti si sommano mano dopo mano senza toccare quelli di prima', () => {
 
 test('sotto 20 mani dice che sono poche, da 20 in su dà le percentuali', () => {
   assert.equal(ENOUGH_HANDS, 20)
-  assert.equal(ratesText({ hands: 19, entered: 10, raised: 2 }), 'Entra 10 su 19, rilancia 2 su 19. Poche mani per farsi un’idea: ne servono almeno 20.')
-  assert.equal(ratesText({ hands: 40, entered: 22, raised: 2 }), 'Entra nel 55% delle mani, rilancia nel 5%. Viste 40.')
+  assert.equal(ratesText({ hands: 19, entered: 10, raised: 2 }), 'Entra 10 su 19, rilancia 2 su 19.')
+  assert.match(fewHands([{ hands: 19, entered: 10, raised: 2 }])!, /poche mani.*almeno 20/)
+  assert.equal(fewHands([{ hands: 20, entered: 10, raised: 2 }]), null)
+  assert.equal(ratesText({ hands: 40, entered: 22, raised: 2 }), 'Entra 55%, rilancia 5%, su 40 mani.')
   assert.match(ratesText(NOT_SEEN), /Nessuna mano/)
 })
 

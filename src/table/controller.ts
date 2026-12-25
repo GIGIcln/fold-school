@@ -1,7 +1,8 @@
-import { profileBot } from '../bots/profiles.ts'
+import { profileBot, type ProfileId } from '../bots/profiles.ts'
 import type { Action } from '../engine/hand.ts'
 import { createRng } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
+import { NOT_SEEN, observe, type Seen } from './observe.ts'
 import { revealSteps } from './reveal.ts'
 import { act, BUY_IN, createSession, HERO, heroRake, nextHand, rebuy, record, type HandRecord } from './session.ts'
 
@@ -10,7 +11,15 @@ const PAUSE: Record<Speed, number> = { lenta: 1800, normale: 900, veloce: 300 }
 
 /** Quello che il tavolo manda all'interfaccia. Il mazzo e le carte coperte altrui non ci sono mai. */
 export type TableUpdate =
-  | { type: 'view'; view: PlayerView; handNumber: number; sessionNet: number; rakePaid: number }
+  | {
+    type: 'view'; view: PlayerView; handNumber: number; sessionNet: number; rakePaid: number
+    /** Per ogni posto, quanto spesso è entrato e ha rilanciato nelle mani già finite. */
+    seen: Seen[]
+    /** Null se l'utente ha scelto di non vederli: arrivano con `left`. */
+    profiles: (ProfileId | null)[] | null
+  }
+  /** Mi sono alzato: chi erano gli altri. */
+  | { type: 'left'; players: { id: string; profile: ProfileId; seen: Seen }[] }
   | { type: 'unsaved'; count: number }
   | { type: 'refused' }
   | { type: 'error'; message: string }
@@ -19,6 +28,7 @@ export interface TableOptions {
   seed: string
   seats: number
   speed: Speed
+  showProfiles: boolean
   emit(update: TableUpdate): void
   wait(ms: number): Promise<void>
   /** Falso se la mano è rifiutata e riprovare non serve; un errore se conviene riprovare. */
@@ -28,9 +38,10 @@ export interface TableOptions {
 }
 
 /** Conduce la sessione: fa giocare i bot con le pause, si ferma quando tocca a me, salva le mani finite. */
-export function createTable({ seed, seats, speed, emit, wait, save, newId, now }: TableOptions) {
+export function createTable({ seed, seats, speed, showProfiles, emit, wait, save, newId, now }: TableOptions) {
   let session = createSession(seed, seats)
   const rng = createRng(`${seed}/bot`)
+  let seen = session.players.map(() => NOT_SEEN)
   let busy = false
   let skip = false
   let unsaved: HandRecord[] = []
@@ -45,7 +56,11 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
     const mine = shown.result ? stack : stack + total
     // Finché la mano non si è vista finire, il suo rake direbbe in anticipo chi ha vinto.
     const rakePaid = session.rakePaid - (shown.result ? 0 : heroRake(session.hand!))
-    emit({ type: 'view', view: shown, handNumber: session.handNumber, sessionNet: mine - session.buyIns * BUY_IN, rakePaid })
+    if (shown.result) seen = observe(seen, shown.log) // la vista finale di ogni mano passa di qui una volta sola
+    emit({
+      type: 'view', view: shown, handNumber: session.handNumber, sessionNet: mine - session.buyIns * BUY_IN, rakePaid,
+      seen, profiles: showProfiles ? session.profiles : null,
+    })
   }
 
   async function move(action: Action) {
@@ -64,7 +79,7 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
       await move(profileBot(viewFor(session.hand!, seat), session.profiles[seat]!, rng))
     }
     if (session.hand!.result) {
-      const finished = record(session, newId(), now())
+      const finished = record(session, newId(), now(), showProfiles)
       saving = saving.then(() => store([...unsaved, finished]))
     }
   }
@@ -120,6 +135,16 @@ export function createTable({ seed, seats, speed, emit, wait, save, newId, now }
       saving = saving.then(() => store(unsaved))
       await saving
       return unsaved.length
+    },
+    /** Dopo `close`, quando mi alzo davvero: solo adesso si scopre chi erano gli altri. */
+    leave() {
+      emit({
+        type: 'left',
+        players: session.players.flatMap(({ id }, seat) => {
+          const profile = session.profiles[seat]
+          return profile ? [{ id, profile, seen: seen[seat] }] : []
+        }),
+      })
     },
   }
 }

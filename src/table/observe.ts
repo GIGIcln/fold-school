@@ -23,7 +23,11 @@ export function observe(seen: Seen[], log: HandEvent[]): Seen[] {
 
 export function ratesText({ hands, entered, raised }: Seen): string {
   if (hands === 0) return 'Nessuna mano finita.'
-  if (hands < ENOUGH_HANDS) return `Entra ${entered} su ${hands}, rilancia ${raised} su ${hands}. Poche mani per farsi un’idea: ne servono almeno ${ENOUGH_HANDS}.`
+  if (hands < ENOUGH_HANDS) return `Entra ${entered} su ${hands}, rilancia ${raised} su ${hands}.`
   const percent = (n: number) => `${Math.round((n / hands) * 100)}%`
-  return `Entra nel ${percent(entered)} delle mani, rilancia nel ${percent(raised)}. Viste ${hands}.`
+  return `Entra ${percent(entered)}, rilancia ${percent(raised)}, su ${hands} mani.`
 }
+
+/** L'avviso da mostrare finché le mani sono poche; null quando bastano. */
+export const fewHands = (seen: Seen[]): string | null =>
+  (seen.some(({ hands }) => hands < ENOUGH_HANDS) ? `Sono poche mani per farsi un’idea: ne servono almeno ${ENOUGH_HANDS}.` : null)

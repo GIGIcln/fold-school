@@ -20,6 +20,7 @@ export const GLOSSARY: Term[] = [
   { term: 'burn card', also: ['carta bruciata'], meaning: 'La carta che il dealer scarta coperta prima di flop, turn e river, per proteggersi da carte segnate o intraviste.' },
   { term: 'buy-in', meaning: 'Le fiches con cui ti siedi. Al tavolo di questa app sono 200, cioè 100 [[big blind]].' },
   { term: 'call', also: ['vedere', 'chiamare'], meaning: 'Pareggiare la puntata più alta per restare in gioco. Se non hai abbastanza fiches puoi chiamare con quelle che ti restano, andando [[all-in]].' },
+  { term: 'calling station', also: ['station'], meaning: 'Chi fa [[call]] troppo spesso e rilancia di rado: entra in tante mani e folda poco. Contro di lui si punta per [[valore]] e si evitano i [[bluff]].' },
   { term: 'carta alta', also: ['high card'], meaning: 'Il punto più debole: cinque carte che non formano nient’altro. Si confrontano dalla più alta in giù.' },
   { term: 'cash game', also: ['cash'], meaning: 'Partita in cui le fiches valgono denaro, i bui non crescono e puoi alzarti quando vuoi. È diversa dal torneo, dove si gioca finché si hanno fiches. In questa app le fiches sono finte.' },
   { term: 'check', also: ['passare la parola', 'bussare'], meaning: 'Restare in gioco senza mettere fiches. È possibile solo se non c’è una puntata da pareggiare.' },

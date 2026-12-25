@@ -39,6 +39,8 @@ export interface HandRecord {
   deck: Card[]
   /** Manca nelle mani giocate prima di F3: allora il rake non c'era. */
   rake?: RakeRule
+  /** Come giocava ogni posto, null al mio. Manca nelle mani vecchie e in quelle giocate a profili nascosti. */
+  profiles?: (ProfileId | null)[]
   actions: Action[]
 }
 
@@ -100,9 +102,10 @@ function settle(session: Session): Session {
   }
 }
 
-export function record(session: Session, id: string, at: string): HandRecord {
+/** `withProfiles`: solo se l'utente li vede, perché la mano passa dalla pagina prima di arrivare al disco. */
+export function record(session: Session, id: string, at: string, withProfiles = false): HandRecord {
   if (!session.hand?.result) throw new Error('La mano non è ancora finita')
-  return { id, at, ...session.hand.config, actions: session.actions }
+  return { id, at, ...session.hand.config, ...(withProfiles && { profiles: session.profiles }), actions: session.actions }
 }
 
 /** Rigioca una mano registrata; errore se non è valida o non arriva alla fine. */

@@ -1,17 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { assignProfiles, PROFILE_IDS } from '../src/bots/profiles.ts'
 import type { Action } from '../src/engine/hand.ts'
 import type { PlayerView } from '../src/engine/view.ts'
 import { createTable, type TableUpdate } from '../src/table/controller.ts'
+import { NOT_SEEN, observe } from '../src/table/observe.ts'
 import { replay, type HandRecord } from '../src/table/session.ts'
 
-function harness(seats: number, seed = 'tavolo', save: (r: HandRecord) => Promise<void | false> = async () => {}) {
+function harness(seats: number, seed = 'tavolo', save: (r: HandRecord) => Promise<void | false> = async () => {}, showProfiles = true) {
   const updates: TableUpdate[] = []
   const saved: HandRecord[] = []
   const waits: number[] = []
   let ids = 0
   const table = createTable({
-    seed, seats, speed: 'normale',
+    seed, seats, speed: 'normale', showProfiles,
     emit: (update) => updates.push(structuredClone(update)),
     wait: async (ms) => { waits.push(ms) },
     save: async (r) => {
@@ -56,6 +58,61 @@ test('nessun messaggio contiene carte altrui prima dello showdown', async () => 
     seats.forEach((s, seat) => assert.ok(seat === 0 || s.hole === null || result?.shown.includes(seat)))
     assert.ok(!('deck' in update.view) && !JSON.stringify(update).includes('deck'))
   }
+})
+
+/** Gioca `hands` mani facendo solo check e call. */
+async function playHands({ table, view }: ReturnType<typeof harness>, hands: number) {
+  for (let hand = 0; hand < hands; hand++) {
+    if (hand > 0 && view().seats[0].stack === 0) await table.rebuy()
+    await table.next()
+    while (!view().result) await table.act(passive(view()))
+  }
+}
+
+test('a profili nascosti nessun messaggio li contiene finché non mi alzo, neanche la mano da salvare', async () => {
+  const hidden = harness(6, 'nascosti', undefined, false)
+  await playHands(hidden, 5)
+  assert.equal(await hidden.table.close(), 0)
+  const sent = JSON.stringify([hidden.updates, hidden.saved])
+  for (const id of PROFILE_IDS) assert.ok(!sent.includes(id), id)
+  assert.ok(hidden.updates.every((u) => u.type !== 'view' || u.profiles === null))
+  assert.ok(hidden.saved.length === 5 && hidden.saved.every((r) => !('profiles' in r)))
+  // Chiudere non è alzarsi: la finestra può restare aperta e la partita continuare.
+  await playHands(hidden, 1)
+  assert.ok(!hidden.updates.some((u) => u.type === 'left'))
+
+  hidden.table.leave()
+  const left = hidden.updates.at(-1)!
+  assert.ok(left.type === 'left')
+  assert.deepEqual(left.players.map((p) => p.profile), assignProfiles('nascosti', 6).slice(1))
+  assert.deepEqual(left.players.map((p) => p.id), hidden.view().seats.slice(1).map((s) => s.id))
+  assert.ok(left.players.every((p) => p.seen.hands === 6))
+})
+
+test('a profili visibili arrivano con ogni vista e si salvano con la mano', async () => {
+  const shown = harness(6, 'nascosti')
+  await playHands(shown, 2)
+  const profiles = assignProfiles('nascosti', 6)
+  for (const update of shown.updates) if (update.type === 'view') assert.deepEqual(update.profiles, profiles)
+  assert.deepEqual(shown.saved.map((r) => r.profiles), [profiles, profiles])
+})
+
+test('nascondere i profili non cambia come giocano i bot', async () => {
+  const [shown, hidden] = [harness(6, 'uguali'), harness(6, 'uguali', undefined, false)]
+  for (const h of [shown, hidden]) await playHands(h, 5)
+  assert.deepEqual(shown.saved.map((r) => r.actions), hidden.saved.map((r) => r.actions))
+})
+
+test('i conti su chi entra e rilancia crescono solo quando la mano si è vista finire', async () => {
+  const h = harness(6, 'conti')
+  await playHands(h, 4)
+  for (const update of h.updates) {
+    if (update.type !== 'view') continue
+    const finished = update.view.result ? update.handNumber : update.handNumber - 1
+    assert.ok(update.seen.every((s) => s.hands === finished))
+  }
+  const last = h.updates.findLast((u) => u.type === 'view')!
+  assert.deepEqual(last.seen, h.saved.reduce((seen, r) => observe(seen, replay(r).log), last.seen.map(() => NOT_SEEN)))
 })
 
 test('il rake pagato compare solo quando la mano è finita', async () => {

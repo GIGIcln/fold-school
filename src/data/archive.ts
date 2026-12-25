@@ -1,6 +1,7 @@
+import { PROFILE_IDS } from '../bots/profiles.ts'
 import { viewFor } from '../engine/view.ts'
 import { HERO, replay, type HandRecord } from '../table/session.ts'
-import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, type Update } from './progress.ts'
+import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, withDefaults, type Update } from './progress.ts'
 import type { HandsReply, PlayedHand, ProgressReply } from './replies.ts'
 import { openStore, type Disk } from './store.ts'
 
@@ -27,15 +28,20 @@ function played(hand: HandRecord): PlayedHand {
   return { id: hand.id, at: hand.at, net: view.seats[HERO].stack - hand.players[HERO].stack, view }
 }
 
+const isProfiles = (value: unknown, seats: number) =>
+  Array.isArray(value) && value.length === seats && value.every((id) => id === null || PROFILE_IDS.includes(id))
+
 /** Una mano è valida se il motore la rigioca fino in fondo. */
 function parseHand(value: unknown): HandRecord | null {
   try {
-    const { id, at, players, button, smallBlind, bigBlind, deck, rake, actions } = value as HandRecord
+    const { id, at, players, button, smallBlind, bigBlind, deck, rake, profiles, actions } = value as HandRecord
     if (typeof id !== 'string' || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null
     const hand: HandRecord = {
       id, at, players: players.map(({ id: name, stack }) => ({ id: String(name), stack })), button, smallBlind, bigBlind, deck,
-      ...(rake !== undefined && { rake: { percent: rake.percent, cap: rake.cap } }), actions,
+      ...(rake !== undefined && { rake: { percent: rake.percent, cap: rake.cap } }),
+      ...(profiles !== undefined && { profiles }), actions,
     }
+    if (profiles !== undefined && !isProfiles(profiles, players.length)) return null
     played(hand)
     return hand
   } catch {
@@ -56,7 +62,7 @@ export async function openArchive(disk: Disk, known: Parameters<typeof parseUpda
   const reply = (): ProgressReply => {
     // Un esercizio tolto o rinominato non si può più ripassare: resta solo nel file.
     const review = Object.fromEntries(Object.entries(progress.value.review).filter(([id]) => known.exercises.has(id)))
-    const shown = { ...progress.value, review }
+    const shown = withDefaults({ ...progress.value, review })
     return { progress: shown, due: dueToday(shown, now()), notices, dataDir: disk.dir }
   }
 

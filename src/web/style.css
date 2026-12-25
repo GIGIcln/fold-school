@@ -47,6 +47,7 @@ fieldset { margin: 0; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: 0.5rem; font-weight: 600; }
 .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .choices [aria-pressed='true'] { background: var(--panno); border-color: var(--panno); color: #fff; }
+.choices + .hint { margin-top: 0.4rem; }
 
 /* Struttura */
 .app { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); min-height: 100vh; }
@@ -63,6 +64,8 @@ main { padding: 2rem clamp(1rem, 3vw, 3rem) 4rem; display: grid; gap: 1.25rem; a
 .column, .lesson, .step, .exercise { display: grid; gap: 1.1rem; align-content: start; }
 .column, .lesson { max-width: 46rem; width: 100%; margin-inline: auto; }
 .column.wide { max-width: 60rem; }
+.opponents { display: grid; gap: 0.6rem; }
+.opponents ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; max-width: 66ch; }
 .step ul, .column > ul:not(.hands) { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; max-width: 66ch; }
 .notices { position: sticky; top: 0; z-index: 4; }
 .notice { max-width: none; padding: 0.75rem 1rem; border-left: 5px solid var(--rosso); background: var(--foglio); }
