@@ -44,6 +44,7 @@ const overcards = { hole: 'Ac Qd', board: '9h 6s 2c' }
 const flushOuts = outsFor(flushDraw.hole, flushDraw.board, flush)
 const openOuts = outsFor(openEnded.hole, openEnded.board, straight)
 const gutOuts = outsFor(gutshot.hole, gutshot.board, straight)
+const oneSided = outsFor('Ac Kd', 'Qh Js 4c', straight)
 const overOuts = outsFor(overcards.hole, overcards.board, pair)
 const draws = (hole: string, board: string) => ({ rows: [{ label: 'Tu', cards: parseCards(hole) }, { label: 'Board', cards: parseCards(board) }] })
 const monster = { hole: 'Jh Th', board: '9h 8c 2h' }
@@ -60,6 +61,7 @@ const cleanHearts = hearts.filter((card) => ahead.includes(card)).length
 
 // Probabilità
 const unseenFlop = DECK - 2 - 3
+const unseenOpen = unseenFlop - 2 // con le carte dell'avversario scoperte
 const unseenTurn = DECK - 2 - 4
 const nextCard = hitProbability(flushOuts, unseenFlop, 1)
 const twoCards = hitProbability(flushOuts, unseenFlop, 2)
@@ -138,7 +140,7 @@ export const MATEMATICA: Lesson = {
       id: 'mate-combinazioni',
       title: 'Le combinazioni',
       body: [
-        { p: `Le tue due carte possono arrivare in ${num(all.length)} modi diversi. Ognuno è una [[combinazione]]: conta anche il seme.` },
+        { p: `Le tue due carte possono arrivare in ${num(all.length)} modi diversi. Ognuno è una [[combinazione]]: conta anche il seme. Non è la combinazione di cinque carte che forma il punto: qui si parla solo delle due coperte.` },
         { list: [
           `**Una coppia precisa, come A-A:** ${aces} combinazioni.`,
           `**Due carte diverse dello stesso seme**, dette [[suited]], come AKs: ${suited(ak)}, una per seme.`,
@@ -165,7 +167,7 @@ export const MATEMATICA: Lesson = {
         { p: 'I casi da ricordare:' },
         { list: [
           `[[flush draw|Flush draw]], quattro carte dello stesso seme: ${flushOuts} outs.`,
-          `[[open-ended|Open-ended]], quattro carte in fila aperte ai due lati, come 6-7-8-9: ${openOuts} outs, i quattro 5 e i quattro 10.`,
+          `[[open-ended|Open-ended]], quattro carte in fila aperte ai due lati, come 6-7-8-9: ${openOuts} outs, i quattro 5 e i quattro 10. Attento a J-Q-K-A e A-2-3-4: sono in fila, ma si chiudono da un lato e hanno solo ${oneSided} outs.`,
           `[[gutshot|Gutshot]], scala a cui manca una carta in mezzo, come 5-6-8-9: ${gutOuts} outs, i quattro 7.`,
           `Due [[overcard]], cioè due carte più alte del board, per fare coppia: ${overOuts} outs. Sono i più deboli, perché una coppia spesso non basta.`,
         ] },
@@ -207,7 +209,7 @@ export const MATEMATICA: Lesson = {
         { p: 'Ecco quanto sbaglia, partendo dal flop:' },
         { list: [gutOuts, openOuts, flushOuts, monsterOuts].map(compare) },
         { p: `Con pochi outs va benissimo. Con due carte e tanti outs promette troppo.` },
-        { p: '**Attento a usare il 4 al flop quando al turn si punta ancora.** Il 4 vale solo se vedrai tutte e due le carte senza pagare altro, per esempio perché qualcuno è all-in. Se al turn può arrivare un’altra puntata, per adesso stai comprando una carta sola: usa il 2.' },
+        { p: '**Attento a usare il 4 al flop quando al turn si punta ancora.** Il 4 vale solo se vedrai tutte e due le carte senza pagare altro, per esempio perché sei all-in tu, o lo sono tutti gli avversari rimasti. Se al turn può arrivare un’altra puntata, per adesso stai comprando una carta sola: usa il 2.' },
       ],
       exercise: count('mate-es-regola', 'Al flop hai una open-ended. Ada è all-in e tu chiami: vedrai turn e river senza pagare altro. Che probabilità ti dà la regola?',
         whole(ruleOfTwoAndFour(openOuts, 2)), '%',
@@ -226,10 +228,10 @@ export const MATEMATICA: Lesson = {
           `Ti serve vincere almeno ${call} / ${pot + call} = ${pct(needed, 0)} delle volte.`,
         ] },
         { p: `Si dice anche che il piatto ti dà ${num(pot / call)} a 1: rischi ${call} per vincerne ${pot}.` },
-        { p: 'La percentuale dipende solo da quanto è grande la puntata rispetto al piatto. Se la puntata è:' },
+        { p: 'Se hai abbastanza fiches per chiamare tutto, la percentuale dipende da quanto è grande la puntata rispetto al piatto. Se la puntata è:' },
         { list: bets.map(([name, size]) => `${name}, ti serve il ${pct(requiredEquity(1 + size, size), 0)};`).map((line, i) => (i === bets.length - 1 ? line.replace(';', '.') : line)) },
         { p: `Ora il confronto. Ada è all-in, quindi vedrai due carte: il flush draw si chiude il ${pct(twoCards)} delle volte e te ne basta il ${pct(needed, 0)}. **Il call conviene.** Se invece Ada avesse altre fiches da puntare al turn, conteresti su una carta sola, il ${pct(nextCard)}: da solo non basterebbe.` },
-        { p: `Il rake alza un po’ il prezzo. Qui la sala tratterrebbe ${rake} fiches, e la percentuale salirebbe dal ${pct(needed, 0)} al ${pct(call / (pot + call - rake), 0)}. Negli esercizi lo ignoriamo.` },
+        { p: `Il [[rake]], la parte di piatto che la sala trattiene, alza un po’ il prezzo. Al nostro tavolo è il ${RAKE.percent}%, al massimo ${RAKE.cap} fiches: qui il ${RAKE.percent}% di ${pot + call}, cioè ${rake} fiches. Se vinci ne prendi ${pot + call - rake}, e ti serve ${call} / ${pot + call - rake} = ${pct(call / (pot + call - rake), 0)}. Per tenere semplici i conti, negli altri esempi lo ignoriamo.` },
       ],
       exercise: percent('mate-es-pot-odds', `Ada punta ${full.call} in un piatto che era di ${full.pot - full.call}. Quante volte devi vincere, almeno, perché il call vada in pari? Ignora il rake.`, full.needed,
         `Il piatto ora è ${full.pot}, il tuo call ${full.call}: ${full.call} / ${full.pot + full.call} = ${pct(full.needed)}. Un errore facile è dividere per ${full.pot} e dimenticare il proprio call.`, { view: see(potBet) }),
@@ -238,12 +240,13 @@ export const MATEMATICA: Lesson = {
       id: 'mate-equity',
       title: 'L’equity',
       body: [
-        { p: 'L’[[equity]] è la parte di piatto che ti spetta in media se si arrivasse allo showdown senza altre puntate. È il numero giusto da confrontare con le pot odds.' },
+        { p: 'L’[[equity]] è la parte di piatto che ti spetterebbe in media se si arrivasse allo showdown senza altre puntate.' },
+        { p: 'Si confronta con le pot odds **quando non si punterà più**: siete al river, oppure tu o tutti gli avversari rimasti siete all-in. Se al turn può arrivare un’altra puntata, l’equity fino al river promette troppo: lo stesso errore del 4 al flop.' },
         { p: 'Gli outs la stimano, ma non sono la stessa cosa: puoi vincere anche senza chiudere il draw, e puoi chiuderlo e perdere.' },
         { rows: [{ label: 'Tu', cards: parseCards(flushDraw.hole) }, { label: 'Ada', cards: parseCards('As Kd') }, { label: 'Board', cards: parseCards(flushDraw.board) }],
-          caption: `Il colore arriva il ${pct(twoCards)} delle volte. La tua equity, contando tutti i modi di finire la mano, è del ${pct(againstAk)}.` },
+          caption: `Se vedi anche le carte di Ada, quelle ignote sono ${unseenOpen} e non ${unseenFlop}: il colore arriva il ${pct(hitProbability(flushOuts, unseenOpen, 2))} delle volte. La tua equity è del ${pct(againstAk)}: a volte vinci senza colore, a volte fai colore e Ada fa full.` },
         { p: 'Le carte di Ada però non le vedi. Puoi solo pensare a tutte le mani che giocherebbe così: è il suo [[range]]. L’equity è la media contro tutte quelle, e **vale quanto vale la tua ipotesi**.' },
-        { p: 'Al river non escono più carte, quindi basta contare le combinazioni che batti:' },
+        { p: 'Al river non escono più carte, quindi basta contare le combinazioni che batti. Quelle con cui pareggi valgono metà.' },
         { rows: [{ label: 'Tu', cards: parseCards(topPair.hole) }, { label: 'Board', cards: parseCards(topPair.board) }], caption: 'Secondo te Ada può avere A-Q, A-10 oppure 8-7, una scala mai arrivata. Ogni combinazione è ugualmente probabile.' },
         { steps: [
           `A-Q ti batte: ${showdown.sizes[0]} combinazioni, 2 assi rimasti per 4 donne.`,
@@ -268,7 +271,7 @@ export const MATEMATICA: Lesson = {
         { p: `Ogni volta che fai questo call guadagni in media circa ${num(gain)} fiches. In una mano sola non succede mai: o ne vinci ${pot} o ne perdi ${call}. La media si vede solo ripetendo.` },
         { p: 'Il fold ha EV zero: non metti e non prendi niente. **Quello che hai già messo nel piatto non è più tuo** e non deve entrare nel conto. Un call conviene se il suo EV è sopra lo zero, anche se perdi più spesso di quanto vinci.' },
       ],
-      exercise: count('mate-es-ev', `Nel piatto ci sono ${evExercise.pot} fiches, puntata compresa. Il call costa ${evExercise.call} e la tua equity è del ${pct(evExercise.equity, 0)}. Quanto guadagni in media con il call?`,
+      exercise: count('mate-es-ev', `Nel piatto ci sono ${evExercise.pot} fiches, puntata compresa. Il call costa ${evExercise.call} e la tua equity è del ${pct(evExercise.equity, 0)}. Quanto guadagni in media con il call? Ignora il rake.`,
         Math.round(callEv(evExercise.equity, evExercise.pot, evExercise.call)), 'fiches',
         `${num(evExercise.equity, 1)} × ${evExercise.pot + evExercise.call} = ${num(evExercise.equity * (evExercise.pot + evExercise.call))}, meno i ${evExercise.call} del call. Perdi sei volte su dieci e ci guadagni lo stesso.`),
     },
@@ -281,11 +284,11 @@ export const MATEMATICA: Lesson = {
         { steps: [
           `Su ${unseenTurn} carte possibili, ${misses} volte non chiudi e perdi ${turnBet.call}: ${misses} × ${turnBet.call} = ${num(misses * turnBet.call)}.`,
           `${flushOuts} volte chiudi e vinci ${turnBet.pot}: ${flushOuts} × ${turnBet.pot} = ${num(flushOuts * turnBet.pot)}.`,
-          `Mancano ${num(misses * turnBet.call)} − ${num(flushOuts * turnBet.pot)} = ${num(misses * turnBet.call - flushOuts * turnBet.pot)}, da dividere per le ${flushOuts} volte buone: circa ${num(Math.ceil(missing))} fiches in media.`,
+          `Mancano ${num(misses * turnBet.call)} − ${num(flushOuts * turnBet.pot)} = ${num(misses * turnBet.call - flushOuts * turnBet.pot)}, da dividere per le ${flushOuts} volte buone: ${num(missing, 1)}. Ti servono almeno ${num(Math.ceil(missing))} fiches in media.`,
         ] },
         { p: '“In media” comprende le volte in cui Ada vede il terzo cuore e fa fold. Quindi chiediti:' },
         { list: [
-          '**Ne ha abbastanza?** Non puoi vincere più dello stack che le resta.',
+          '**Ci sono abbastanza fiches?** Puoi vincere al massimo lo stack più piccolo tra il tuo e il suo.',
           '**Mi pagherà?** Un colore sul board si vede subito, una scala con una carta in mezzo molto meno.',
           '**Se chiudo, vinco davvero?** Con un colore basso puoi pagare tu un colore più alto.',
         ] },
@@ -304,10 +307,11 @@ export const MATEMATICA: Lesson = {
       title: 'La varianza',
       body: [
         { p: 'Puoi decidere bene e perdere, decidere male e vincere. Quanto i risultati ballano intorno alla media si chiama [[varianza]].' },
-        { p: `Prendiamo un call con un vantaggio piccolo: ${edge.pot} fiches nel piatto, ${edge.call} da pagare, equity del ${pct(edge.equity, 0)} contro il ${pct(needed, 0)} che serve. In media rende ${num(edgeEv, 1)} fiches. Il computer lo ha fatto ripetere a ${num(PLAYERS)} giocatori, tutti con lo stesso vantaggio:` },
+        { p: `Prendiamo un call con un vantaggio piccolo: ${edge.pot} fiches nel piatto, ${edge.call} da pagare, equity del ${pct(edge.equity, 0)} contro il ${pct(needed, 0)} che serve. Senza rake, in media rende ${num(edgeEv, 1)} fiches. Il computer lo ha fatto ripetere a ${num(PLAYERS)} giocatori, tutti con lo stesso vantaggio:` },
         { list: spreads.map(({ times, losing, low, high }) =>
           `**Dopo ${num(times)} volte** la media attesa è ${signed(edgeEv * times)}. In perdita: ${pct(losing, 0)} dei giocatori. Nove su dieci stanno tra ${signed(low)} e ${signed(high)}.`) },
         { p: 'Tutti hanno giocato allo stesso modo. Con il tempo il vantaggio emerge, ma ci vuole molto: mille decisioni come questa non stanno in una serata.' },
+        { p: `E il rake pesa proprio sui vantaggi piccoli: con quello del nostro tavolo questo call scenderebbe da ${num(edgeEv, 1)} a ${num(callEv(edge.equity, edge.pot - rake, edge.call), 1)} fiches in media.` },
         { list: [
           'Una sessione vinta non dimostra che giochi bene, e una persa non dimostra che giochi male.',
           '**Giudica la decisione, non il risultato:** con quello che sapevi in quel momento, il conto tornava?',
@@ -351,9 +355,9 @@ export const MATEMATICA: Lesson = {
       answer: hitProbability(monsterOuts, unseenFlop, 2) < ruleOfTwoAndFour(monsterOuts, 2) ? 2 : 1,
       why: 'Con tanti outs la regola conta due volte i casi in cui ne escono due. Resta comunque un draw molto forte.',
     },
-    percent('mate-q-meta', `Il piatto è di ${half.pot - half.call} e Ada punta ${half.call}. Quante volte devi vincere, almeno, per chiamare in pari?`, half.needed,
+    percent('mate-q-meta', `Il piatto è di ${half.pot - half.call} e Ada punta ${half.call}. Quante volte devi vincere, almeno, per chiamare in pari? Ignora il rake.`, half.needed,
       `${half.call} / (${half.pot} + ${half.call}) = ${pct(half.needed, 0)}. Contro una puntata di metà piatto è sempre così.`),
-    percent('mate-q-terzo', `Il piatto è di ${third.pot - third.call} e Ada punta ${third.call}. Quante volte devi vincere, almeno, per chiamare in pari?`, third.needed,
+    percent('mate-q-terzo', `Il piatto è di ${third.pot - third.call} e Ada punta ${third.call}. Quante volte devi vincere, almeno, per chiamare in pari? Ignora il rake.`, third.needed,
       `${third.call} / (${third.pot} + ${third.call}) = ${pct(third.needed, 0)}. Più la puntata è piccola, meno spesso devi vincere.`),
     {
       id: 'mate-q-caro', kind: 'choice', prompt: `Sei al turn con un flush draw. Il piatto è di ${dear.pot - dear.call} e Ada va all-in per ${dear.call}. Le pot odds bastano per chiamare?`,
@@ -377,7 +381,7 @@ export const MATEMATICA: Lesson = {
       answer: river(flushOuts) > cheap.needed ? 2 : 0,
       why: `${cheap.call} / ${cheap.pot + cheap.call} = ${pct(cheap.needed)}. Il prezzo è basso perché la puntata è piccola rispetto al piatto.`,
     },
-    count('mate-q-ev', `Nel piatto ci sono ${evQuiz.pot} fiches, puntata compresa. Il call costa ${evQuiz.call} e la tua equity è del ${pct(evQuiz.equity, 0)}. Quanto guadagni in media con il call?`,
+    count('mate-q-ev', `Nel piatto ci sono ${evQuiz.pot} fiches, puntata compresa. Il call costa ${evQuiz.call} e la tua equity è del ${pct(evQuiz.equity, 0)}. Quanto guadagni in media con il call? Ignora il rake.`,
       Math.round(callEv(evQuiz.equity, evQuiz.pot, evQuiz.call)), 'fiches', `Metà di ${evQuiz.pot + evQuiz.call} è ${num(evQuiz.equity * (evQuiz.pot + evQuiz.call))}, meno i ${evQuiz.call} del call.`),
     {
       id: 'mate-q-ev-fold', kind: 'choice', prompt: 'Hai già messo 40 fiches nel piatto. Ada punta e devi decidere. Qual è l’EV del fold?',
