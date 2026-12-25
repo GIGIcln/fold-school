@@ -4,7 +4,7 @@ import { createRng, type Rng } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
 import { allCombos, equity, type Combo } from '../math/equity.ts'
 import { callTerms, requiredEquity } from '../math/odds.ts'
-import { BB_VS_BUTTON, openRange, parseRange, percentOf } from '../strategy/ranges.ts'
+import { BB_VS_BUTTON, handName, openRange, parseRange, percentOf } from '../strategy/ranges.ts'
 
 export const PROFILE_IDS = ['roccia', 'station', 'solido', 'maniaco'] as const
 export type ProfileId = (typeof PROFILE_IDS)[number]
@@ -60,13 +60,19 @@ function strength(combo: Combo): number {
   return 1.6 * high + low - gap + (suitOf(combo[0]) === suitOf(combo[1]) ? 4 : 0)
 }
 const key = ([a, b]: Combo) => Math.max(a, b) * 52 + Math.min(a, b)
-const BY_STRENGTH = ALL.toSorted((a, b) => strength(b) - strength(a))
+const NAMES = new Map(ALL.map((combo) => [key(combo), handName(combo)]))
+const nameOf = (combo: Combo) => NAMES.get(key(combo))!
+/** A pari punteggio decide il nome, così i semi di una mano stanno sempre vicini. */
+const BY_STRENGTH = ALL.toSorted((a, b) => strength(b) - strength(a) || nameOf(a).localeCompare(nameOf(b)))
 
-/** Allarga o restringe un range fino a circa `percent`: toglie le mani più deboli o aggiunge le più forti tra quelle fuori. */
+/** Allarga o restringe un range fino a circa `percent`: toglie le mani più deboli o aggiunge le più forti tra quelle fuori. L'ultima mano entra con tutti i suoi semi. */
 export function resize(range: Combo[], percent: number): Combo[] {
-  const wanted = Math.round((percent / 100) * ALL.length)
+  const wanted = Math.max(1, Math.round((percent / 100) * ALL.length))
   const inside = new Set(range.map(key))
-  return [...BY_STRENGTH.filter((c) => inside.has(key(c))), ...BY_STRENGTH.filter((c) => !inside.has(key(c)))].slice(0, wanted)
+  const sorted = [...BY_STRENGTH.filter((c) => inside.has(key(c))), ...BY_STRENGTH.filter((c) => !inside.has(key(c)))]
+  let end = Math.min(wanted, sorted.length)
+  while (end < sorted.length && nameOf(sorted[end]) === nameOf(sorted[end - 1])) end++
+  return sorted.slice(0, end)
 }
 
 const scale = (range: Combo[], factor: number) => (factor === 1 ? range : resize(range, percentOf(range) * factor))
