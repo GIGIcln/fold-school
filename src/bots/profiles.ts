@@ -110,8 +110,8 @@ function preflop(view: PlayerView, style: Style, rng: Rng): Action {
   const level = tighten(currentBet / bigBlind)
   const { pot, call } = callTerms(view.seats, seat, legal!.callAmount)
   if (call >= view.seats[seat].stack * 0.4) {
-    // Si gioca quasi tutto: contano equity e prezzo, contro le mani con cui si rilancia tanto.
-    const range = resize(theirs, Math.max(4, percentOf(theirs) * level))
+    // Si gioca quasi tutto: contano equity e prezzo. Chi chiama tanto suppone che gli altri rilancino con più mani.
+    const range = resize(theirs, Math.max(5, percentOf(theirs) * level) * style.defend)
     const mine = equity({ hero: view.seats[seat].hole as Combo, opponents: [range], board: [] }, { rng, samples: 400, exactLimit: 0 }).equity
     return mine >= requiredEquity(pot, call) + style.margin / 2 ? stay(view) : { type: 'fold' }
   }
