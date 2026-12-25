@@ -77,10 +77,10 @@ export function resize(range: Combo[], percent: number): Combo[] {
 
 const scale = (range: Combo[], factor: number) => (factor === 1 ? range : resize(range, percentOf(range) * factor))
 
-/** Con che mani si apre da un posto. Dove manca la tabella: in due quella del bottone, al big blind quella di chi parla per primo in 9. */
+/** Con che mani si apre da un posto. Dove manca la tabella: in due quella del bottone per tutti e due, al big blind quella di chi parla per primo in 9. */
 function table(view: PlayerView, seat: number): Combo[] {
   const seats = view.seats.length
-  if (seats === 2 && seat === view.button) return openRange(0, 0, 3)!.range
+  if (seats === 2) return openRange(0, 0, 3)!.range
   return (openRange(seat, view.button, seats) ?? openRange(3, 0, 9)!).range
 }
 
@@ -117,9 +117,12 @@ function preflop(view: PlayerView, style: Style, rng: Rng): Action {
   const { pot, call } = callTerms(view.seats, seat, legal!.callAmount)
   if (call >= view.seats[seat].stack * 0.4) {
     // Si gioca quasi tutto: contano equity e prezzo. Chi chiama tanto suppone che gli altri rilancino con più mani.
-    const range = resize(theirs, Math.max(5, percentOf(theirs) * level) * style.defend)
-    const mine = equity({ hero: view.seats[seat].hole as Combo, opponents: [range], board: [] }, { rng, samples: 400, exactLimit: 0 }).equity
-    return mine >= requiredEquity(pot, call) + style.margin / 2 ? stay(view) : { type: 'fold' }
+    const range = resize(theirs, Math.max(5, percentOf(theirs) * Math.max(0.3, level)) * style.defend)
+    const since = moves.slice(moves.findLastIndex((e) => e.action === 'raise'))
+    // Contro chi ha rilanciato e chiunque altro sia già dentro: di tutti contano le fiches, quindi anche le carte.
+    const inside = view.seats.filter((s, i) => i !== seat && !s.folded && (s.allIn || since.some((e) => e.seat === i && e.action !== 'fold')))
+    const mine = equity({ hero: view.seats[seat].hole as Combo, opponents: inside.map(() => range), board: [] }, { rng, samples: 400, exactLimit: 0 }).equity
+    return mine >= requiredEquity(pot, call) * (1 + style.margin) ? stay(view) : { type: 'fold' }
   }
 
   const entered = moves.some((e) => e.seat === seat && e.action !== 'check')
@@ -129,7 +132,8 @@ function preflop(view: PlayerView, style: Style, rng: Rng): Action {
     : fromBigBlind ? scale(parseRange(BB_VS_BUTTON), Math.min(1, percentOf(theirs) / percentOf(openRange(0, 0, 3)!.range)))
     : scale(theirs, 0.6)
   if (legal!.raise && has(scale(base, style.reraise * level))) return raiseTo(view, currentBet * 3)
-  return has(scale(base, style.defend * level)) ? stay(view) : { type: 'fold' }
+  // Per chiamare c'è un limite a quanto ci si stringe, vicino a quello degli all-in qui sopra: così tra i due casi non c'è un salto.
+  return has(scale(base, style.defend * Math.max(0.25, level))) ? stay(view) : { type: 'fold' }
 }
 
 /** Che mani suppone in mano a un avversario, da come ha giocato prima del flop. */
