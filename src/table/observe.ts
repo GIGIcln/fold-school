@@ -30,4 +30,4 @@ export function ratesText({ hands, entered, raised }: Seen): string {
 
 /** L'avviso da mostrare finché le mani sono poche; null quando bastano. */
 export const fewHands = (seen: Seen[]): string | null =>
-  (seen.some(({ hands }) => hands < ENOUGH_HANDS) ? `Sono poche mani per farsi un’idea: ne servono almeno ${ENOUGH_HANDS}.` : null)
+  (seen.some(({ hands }) => hands < ENOUGH_HANDS) ? `Sono poche mani per farsi un’idea: ne servono almeno ${ENOUGH_HANDS}. Per distinguere una roccia da un solido anche 60.` : null)
