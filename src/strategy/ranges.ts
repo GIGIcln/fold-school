@@ -41,17 +41,17 @@ export const percentOf = (range: Combo[]): number => (range.length / ALL.length)
 
 /**
  * Con che mani aprire se nessuno è ancora entrato, secondo quanti devono ancora parlare, bui compresi.
- * Tabelle nostre, arrotondate per ricordarle: 100 big blind, raise a 2,5. Fonte di confronto in docs/fonti.md.
+ * Tabelle nostre, arrotondate per ricordarle: 100 big blind, raise da 2,5 a 3. Fonte di confronto in docs/fonti.md.
  */
 const EARLY = '77+, ATs+, KTs+, QTs+, JTs, AJo+, KQo'
 const OPEN_BY_PLAYERS_BEHIND: Record<number, string> = {
   8: EARLY,
   7: EARLY,
-  6: '55+, A2s+, KTs+, QTs+, JTs, T9s, ATo+, KQo',
-  5: '44+, A2s+, K9s+, Q9s+, J9s+, T9s, 98s, ATo+, KQo',
-  4: '33+, A2s+, K7s+, Q8s+, J8s+, T8s+, 98s, 87s, 76s, A9o+, KJo+, QJo',
-  3: '22+, A2s+, K5s+, Q7s+, J7s+, T7s+, 97s+, 86s+, 76s, 65s, 54s, A8o+, KTo+, QTo+, JTo',
-  2: '22+, A2s+, K2s+, Q4s+, J6s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A2o+, K8o+, Q9o+, J9o+, T9o',
+  6: '55+, A2s+, KTs+, QTs+, JTs, T9s, 98s, AJo+, KQo',
+  5: '44+, A2s+, K9s+, Q9s+, J9s+, T8s+, 98s, 87s, 76s, AJo+, KQo',
+  4: '33+, A2s+, K6s+, Q8s+, J8s+, T8s+, 97s+, 87s, 76s, 65s, ATo+, KJo+, QJo',
+  3: '22+, A2s+, K4s+, Q6s+, J7s+, T7s+, 97s+, 86s+, 75s+, 65s, 54s, A9o+, KTo+, QTo+, JTo',
+  2: '22+, A2s+, K2s+, Q2s+, J5s+, T6s+, 96s+, 85s+, 75s+, 64s+, 53s+, A5o+, K8o+, Q9o+, J9o+, T9o, 98o',
   1: '22+, A2s+, K5s+, Q7s+, J7s+, T7s+, 97s+, 86s+, 76s, 65s, 54s, A5o+, K9o+, QTo+, JTo',
 }
 

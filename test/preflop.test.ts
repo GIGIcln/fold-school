@@ -51,18 +51,25 @@ const bodies = Object.fromEntries(PREFLOP.steps.map((s) => [s.id, s.body.map((b)
 
 /** I numeri scritti nelle spiegazioni, anche questi calcolati a mano. */
 const IN_THE_TEXT: Record<string, string[]> = {
-  'pref-griglia': ['sono 169', '218 combinazioni, il 16,4%'],
+  'pref-griglia': ['sono 169', '218 combinazioni, il 16,4%', '7-7 e tutte le coppie più alte', 'una coppia vale 6 combinazioni, una suited 4, una offsuit 12'],
   'pref-posizione': ['il 2,6% delle volte: 34 combinazioni su 1.326', 'circa il 19%', 'circa il 5%'],
   'pref-tabelle': [
-    '218 combinazioni, il 16,4%', '288 combinazioni, il 21,7%', '378 combinazioni, il 28,5%', '558 combinazioni, il 42,1%', '426 combinazioni, il 32,1%', '136 combinazioni, il 10,3%',
-    'da 4-4 in su da UTG, da 3-3 da HJ, tutte dal cutoff', 'da A-10 in su da UTG, da A-9 da HJ, da A-8 dal cutoff, tutti dal bottone',
+    '218 combinazioni, il 16,4%', '288 combinazioni, il 21,7%', '378 combinazioni, il 28,5%', '550 combinazioni, il 41,5%', '426 combinazioni, il 32,1%', '136 combinazioni, il 10,3%', '188 combinazioni, il 14,2%',
+    'da 4-4 in su da UTG, da 3-3 da HJ, tutte dal cutoff', 'da A-J in su da UTG, da A-10 da HJ, da A-9 dal cutoff, da A-5 dal bottone', 'UTG ne ha 8', 'ne ha 5, come UTG in sei',
   ],
-  'pref-quanto': ['3 × 2 = 6', '2 × 2 = 4', '6 + 4 = 10'],
-  'pref-risposta': ['l’11,8%', 'una su 8,5'], // 1 − (48 × 47 × 46) / (50 × 49 × 48)
-  'pref-3bet': ['34 combinazioni', 'A-A scende da 6 a 3', 'A-K da 16 a 12'],
-  'pref-bui': ['In tutto 8', '3 / 11 = 27%', '666 combinazioni, il 50,2%', 'a 8 il prezzo sale al 35%'], // 6 / 17
+  'pref-quanto': ['3 × 2 = 6', '2 × 2 = 4', '6 + 4 = 10', 'da 2 a 4 big blind'],
+  'pref-risposta': ['l’11,8%', 'una su 8,5', 'apre il 42,4%', 'in tutto il 19,5%', 'non avresti aperto quella mano, foldala'], // 1 − (48 × 47 × 46) / (50 × 49 × 48)
+  'pref-3bet': ['34 combinazioni', 'A-A scende da 6 a 3', 'A-K da 16 a 12', 'pure 10-10, J-J e A-Q suited', '3 volte il raise** se dal flop parlerai dopo', '4 volte** se parlerai prima'],
+  'pref-bui': ['In tutto 8', '3 / 11 = 27%', '666 combinazioni, il 50,2%', 'a 8 il prezzo sale al 35%', 'tra 3-bet e fold: contro il bottone, 3-bet con 10-10 o meglio, A-Q suited e A-K'], // 6 / 17
   'pref-limiti': ['foldi l’84%'],
+  'pref-es-griglia': ['3 × 6 = 18', 'aggiunge 4 e AKo 12'],
   'pref-es-bui': ['4 / 13 = 30,8%'],
+  'pref-q-combo-tt': ['Cinque coppie da 6, cioè 30'],
+  'pref-q-a9-utg': ['partono da A-J'],
+  'pref-q-55-hj': ['da 3-3 in su'],
+  'pref-q-j7-btn': ['parte da J-9'],
+  'pref-q-qj-utg': ['circa del 41%'],
+  'pref-q-blocker': ['3 assi e 4 re: 3 × 4 = 12'],
   'pref-q-set': ['almeno altre 30'],
 }
 
@@ -76,7 +83,7 @@ test('i numeri nelle spiegazioni tornano con i conti fatti a mano', () => {
 })
 
 test('ogni tabella dice che è una baseline e da dove viene il confronto', () => {
-  assert.equal(grids.length, 8)
+  assert.equal(grids.length, 9)
   for (const { label, caption } of grids) assert.match(caption, /Baseline\]\] semplificata.*100 big blind.*PokerSkill \(22\/12\/2026\)/, label)
 })
 
@@ -84,6 +91,7 @@ test('le griglie mostrano le stesse tabelle che usa il codice', () => {
   const shown = Object.fromEntries(grids.map((g) => [g.label, g.range]))
   // Bottone al posto 0: SB 1, UTG 3, HJ 4, CO 5.
   for (const [label, seat] of Object.entries({ UTG: 3, HJ: 4, CO: 5, BTN: 0, SB: 1 })) assert.equal(shown[label], openRange(seat, 0, 6)!.text)
+  assert.equal(shown['UTG in sette'], openRange(3, 0, 7)!.text)
   assert.equal(shown['UTG in nove'], openRange(3, 0, 9)!.text)
   assert.equal(shown['BB contro BTN'], BB_VS_BUTTON)
 })
@@ -98,6 +106,17 @@ test('la carta mostrata è la mano di cui parla la domanda', () => {
     assert.ok(scene && 'view' in scene, id)
     assert.equal(handName(scene.view.seats[0].hole as Combo), hand, id)
   }
+})
+
+test('l’importo del raise nel testo è quello sul tavolo', () => {
+  let checked = 0
+  for (const { id, prompt, scene } of exercises) {
+    const written = /(?:raise|apre) a (\d+)/.exec(prompt)
+    if (!written || !scene || !('view' in scene)) continue
+    assert.equal(scene.view.currentBet, Number(written[1]), id)
+    checked++
+  }
+  assert.equal(checked, 5)
 })
 
 test('A-J contro bottone e UTG: le equity scritte reggono con un’altra simulazione', () => {

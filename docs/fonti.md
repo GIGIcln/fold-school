@@ -24,8 +24,9 @@ Il tavolo dell'app usa la percentuale di entrambe, il massimo di Mendrisio in pr
 
 Consultate il 25/12/2026.
 
-- [PokerSkill, opening ranges](https://www.pokerskill.com/charts/opening-ranges/) e [3-bet](https://www.pokerskill.com/charts/3bet-ranges/), 22/12/2026, cash, 100 big blind. Per UTG, HJ, CO e BTN dichiara le soluzioni di un solver, che non nomina, con raise a 2,5; small blind, big blind e tavoli da nove sono "simplified teaching ranges". Il sito riporta "All rights reserved": le tabelle dell'app sono scritte da noi e `ranges.test.ts` controlla che stiano entro 3 punti dalle sue percentuali.
-- Importi, letti da un agente: [PokerStrategy](https://www.pokerstrategy.com/strategy/weekly-no-limit/bet-raise-sizes-preflop/), [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/3-bet/), [BlackRain79](https://www.blackrain79.com/2022/08/preflop-bet-sizing.html). Per aprire vanno da 2 a 4 big blind, con uno in più per ogni limp; la 3-bet è circa 3 volte il raise in posizione e da 3,5 a 4 fuori. La lezione usa 3 e 4.
+- [PokerSkill, opening ranges](https://www.pokerskill.com/charts/opening-ranges/) , [tavoli da nove](https://www.pokerskill.com/charts/preflop/) e [3-bet](https://www.pokerskill.com/charts/3bet-ranges/), 22/12/2026, cash, 100 big blind. Per UTG, HJ, CO e BTN dichiara le soluzioni di un solver, che non nomina, con raise a 2,5 (3 dallo small blind); small blind, big blind e tavoli da nove sono "simplified teaching ranges". Il sito riporta "All rights reserved": le tabelle dell'app sono scritte da noi e `ranges.test.ts` controlla che stiano entro 3 punti dalle sue percentuali. Le singole mani non coincidono.
+- Importi, letti da un agente: [PokerStrategy](https://www.pokerstrategy.com/strategy/weekly-no-limit/bet-raise-sizes-preflop/), [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/3-bet/), [BlackRain79](https://www.blackrain79.com/2022/08/preflop-bet-sizing.html). Per aprire vanno da 2 a 4 big blind, con uno in più per ogni limp; la 3-bet è circa 3 volte il raise in posizione; fuori posizione va da 3,5 a 4 volte, o 3 volte più 1-2 big blind per PokerStrategy. La lezione usa 3 e 4.
+- 3-bet per valore dallo small blind contro il bottone, da 10-10 e A-Q suited in su, e quasi mai call: VIP-Grinders, stessa pagina.
 
 Lacune, dichiarate anche nella lezione:
 

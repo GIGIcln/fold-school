@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { BB_VS_BUTTON, GRID, handName, openRange, parseRange, percentOf } from '../src/strategy/ranges.ts'
 
 /**
- * Percentuali e liste dichiarate da PokerSkill (100 big blind, raise a 2,5), consultate il 25/12/2026.
+ * Percentuali e liste dichiarate da PokerSkill (100 big blind, raise a 2,5, 3 dallo small blind), consultate il 25/12/2026.
  * Servono solo da controllo: l'app usa le tabelle nostre.
  */
 const SOURCE = {
@@ -67,6 +67,28 @@ test('più ci si avvicina al bottone più mani si aprono, senza perderne nessuna
       assert.ok(wide.size >= tight.size && [...tight].every((hand) => wide.has(hand)), `${seats} posti, ${behind} dietro`)
     }
   }
+})
+
+test('lo small blind apre meno del bottone, e niente che il bottone non apra', () => {
+  const button = new Set(open(6, 2).range.map(handName))
+  assert.ok(open(6, 1).range.every((combo) => button.has(handName(combo))))
+})
+
+/** Le tabelle, riscritte: cambiarne una per sbaglio, anche a parità di combinazioni, deve far fallire il test. */
+const OURS: Record<number, string> = {
+  8: '77+, ATs+, KTs+, QTs+, JTs, AJo+, KQo',
+  7: '77+, ATs+, KTs+, QTs+, JTs, AJo+, KQo',
+  6: '55+, A2s+, KTs+, QTs+, JTs, T9s, 98s, AJo+, KQo',
+  5: '44+, A2s+, K9s+, Q9s+, J9s+, T8s+, 98s, 87s, 76s, AJo+, KQo',
+  4: '33+, A2s+, K6s+, Q8s+, J8s+, T8s+, 97s+, 87s, 76s, 65s, ATo+, KJo+, QJo',
+  3: '22+, A2s+, K4s+, Q6s+, J7s+, T7s+, 97s+, 86s+, 75s+, 65s, 54s, A9o+, KTo+, QTo+, JTo',
+  2: '22+, A2s+, K2s+, Q2s+, J5s+, T6s+, 96s+, 85s+, 75s+, 64s+, 53s+, A5o+, K8o+, Q9o+, J9o+, T9o, 98o',
+  1: '22+, A2s+, K5s+, Q7s+, J7s+, T7s+, 97s+, 86s+, 76s, 65s, 54s, A5o+, K9o+, QTo+, JTo',
+}
+
+test('le tabelle sono quelle approvate, mano per mano', () => {
+  for (const [behind, text] of Object.entries(OURS)) assert.equal(open(9, Number(behind)).text, text, `${behind} dietro`)
+  assert.equal(BB_VS_BUTTON, '22+, A2s+, K2s+, Q2s+, J4s+, T6s+, 95s+, 85s+, 74s+, 63s+, 53s+, 43s, A2o+, K7o+, Q8o+, J8o+, T8o+, 98o, 87o')
 })
 
 test('conta chi deve ancora parlare, non il nome del posto', () => {
