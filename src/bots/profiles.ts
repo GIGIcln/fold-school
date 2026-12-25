@@ -17,9 +17,9 @@ export const STATION_ENTERS_AT_9 = 37
  * distinguibili: caricature, non statistiche di giocatori veri. `profiles.test.ts` controlla che i bot ci stiano.
  */
 export const PROFILES: Record<ProfileId, { name: string; enters: [number, number]; raises: [number, number]; after: string }> = {
-  roccia: { name: 'Roccia', enters: [8, 16], raises: [3, 9], after: 'punta solo con punti forti e folda presto' },
-  station: { name: 'Calling station', enters: [45, 65], raises: [2, 8], after: 'chiama molto, punta di rado e quasi mai in bluff' },
-  solido: { name: 'Solido', enters: [18, 28], raises: [14, 22], after: 'punta per valore, ogni tanto in bluff, e guarda il prezzo prima di chiamare' },
+  roccia: { name: 'Roccia', enters: [8, 16], raises: [3, 9], after: 'punta solo con punti forti e [[fold|folda]] presto' },
+  station: { name: 'Calling station', enters: [45, 65], raises: [2, 8], after: 'chiama molto, punta di rado e quasi mai in [[bluff]]' },
+  solido: { name: 'Solido', enters: [18, 28], raises: [14, 22], after: 'punta per [[valore]], ogni tanto in bluff, e guarda il prezzo prima di chiamare' },
   maniaco: { name: 'Maniaco', enters: [55, 75], raises: [35, 55], after: 'punta e rilancia spesso, anche con poco' },
 }
 

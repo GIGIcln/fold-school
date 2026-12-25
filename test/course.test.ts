@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { evaluate, categoryOf } from '../src/engine/evaluator.ts'
 import { RANKING } from '../src/course/basi.ts'
 import { allExercises, LESSONS } from '../src/course/index.ts'
+import { PROFILES } from '../src/bots/profiles.ts'
 import { GLOSSARY, findTerm } from '../src/course/glossary.ts'
 import { grade, solution, type Block, type Exercise } from '../src/course/exercises.ts'
 import { QUIZ_SIZE } from '../src/data/progress.ts'
@@ -56,6 +57,9 @@ test('ogni rimando al glossario esiste e ogni voce ha una definizione', () => {
   for (const { where, text } of pages) {
     for (const [, term] of text.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g)) assert.ok(findTerm(term), `${where}: ${term}`)
   }
+  const linked = Object.values(PROFILES).flatMap(({ after }) => [...after.matchAll(/\[\[([^\]|]+)/g)].map(([, term]) => term))
+  assert.deepEqual(linked, ['fold', 'bluff', 'valore'])
+  for (const term of [...linked, 'flop', 'calling station']) assert.ok(findTerm(term), `profili: ${term}`)
   assert.equal(new Set(GLOSSARY.map((g) => g.term)).size, GLOSSARY.length)
   for (const g of GLOSSARY) {
     assert.ok(g.meaning.length > 10, g.term)

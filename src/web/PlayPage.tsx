@@ -111,9 +111,9 @@ function Profiles() {
   return (
     <>
       <ul>
-        {PROFILE_IDS.map((id) => {
+        {PROFILE_IDS.map((id, i) => {
           const { name, enters, raises, after } = PROFILES[id]
-          return <li key={id}><b><Text>{id === 'station' ? `[[calling station|${name}]]` : name}</Text></b>: entra {enters[0]}-{enters[1]}%, rilancia {raises[0]}-{raises[1]}%. Dopo il flop {after}.</li>
+          return <li key={id}><b><Text>{id === 'station' ? `[[calling station|${name}]]` : name}</Text></b>: entra {enters[0]}-{enters[1]}%, rilancia {raises[0]}-{raises[1]}%. <Text>{`Dopo il ${i === 0 ? '[[flop]]' : 'flop'} ${after}.`}</Text></li>
         })}
       </ul>
       <p>Sono caricature, non statistiche di giocatori veri: gli intervalli li abbiamo scelti noi per renderli riconoscibili. Valgono in 6 posti, se non rilanci quasi ogni mano. In 9 posti tutti entrano circa un terzo in meno: una calling station {STATION_ENTERS_AT_9} mani su 100. Con meno di 6 giocatori entrano di più.</p>
