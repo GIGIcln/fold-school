@@ -194,6 +194,14 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .log { margin: 0; padding: 0.6rem 0.9rem; list-style: none; max-height: 18rem; overflow-y: auto; background: var(--foglio); border-radius: 6px; font-size: 0.93rem; }
 .log .street { margin-top: 0.4rem; font-weight: 700; }
 
+/* Avversari */
+.rates { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rates caption { text-align: left; }
+.rates th, .rates td { padding: 0.1rem 0; text-align: right; }
+.rates thead th { font-weight: 500; color: var(--tenue); font-size: 0.93rem; }
+.rates tbody th { text-align: left; }
+.rates th span { font-weight: 500; }
+
 /* Revisione */
 .hands { list-style: none; margin: 0; padding: 0; }
 .hands > li { border-top: 1px solid var(--linea); }

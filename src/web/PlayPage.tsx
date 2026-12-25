@@ -7,7 +7,7 @@ import type { PlayerView } from '../engine/view.ts'
 import type { Settings } from '../data/progress.ts'
 import type { Speed } from '../table/controller.ts'
 import { betSizes, moveFacts } from '../table/facts.ts'
-import { fewHands, ratesText } from '../table/observe.ts'
+import { fewHands, rate, ratesText } from '../table/observe.ts'
 import { BLINDS, BUY_IN, RAKE } from '../table/session.ts'
 import { Felt } from './Felt.tsx'
 import { StepTitle } from './StepTitle.tsx'
@@ -204,6 +204,7 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
   useEffect(() => { log.current?.scrollTo(0, log.current.scrollHeight) }, [view.log.length, view.result])
   const point = view.board.length ? madeHand(me.hole!, view.board) : describe(evaluate(me.hole!))
   const folded = me.folded
+  const { hands } = seen[view.seat] // le stesse per tutti
 
   return (
     <aside className="panel">
@@ -227,11 +228,18 @@ function SidePanel({ state: { view, seen, profiles } }: { state: TableState }) {
       </section>
       <section>
         <h2>Avversari</h2>
-        <ul>
-          {view.seats.map(({ id }, seat) => seat !== view.seat && (
-            <li key={id}><b>{id}{profiles && `: ${PROFILES[profiles[seat]!].name}`}.</b> {ratesText(seen[seat])}</li>
-          ))}
-        </ul>
+        <table className="rates">
+          <caption>{hands === 0 ? 'Nessuna mano finita.' : `Quante volte entrano e rilanciano, su ${hands === 1 ? 'una mano' : `${hands} mani`}.`}</caption>
+          <thead><tr><td /><th scope="col">Entra</th><th scope="col">Rilancia</th></tr></thead>
+          <tbody>
+            {view.seats.map(({ id }, seat) => seat !== view.seat && (
+              <tr key={id}>
+                <th scope="row">{id}{profiles && <span>, {PROFILES[profiles[seat]!].name.toLowerCase()}</span>}</th>
+                <td>{rate(seen[seat].entered, hands)}</td><td>{rate(seen[seat].raised, hands)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <p className="hint">{fewHands(seen)} {profiles ? 'Sono caricature, non giocatori veri.' : 'I profili sono nascosti: li scopri quando ti alzi.'}</p>
         <details><summary>I quattro profili</summary><Profiles /></details>
       </section>

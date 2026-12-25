@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { playBotTurn } from '../src/bots/profiles.ts'
 import { createRng } from '../src/engine/rng.ts'
-import { ENOUGH_HANDS, fewHands, NOT_SEEN, observe, ratesText } from '../src/table/observe.ts'
+import { ENOUGH_HANDS, fewHands, NOT_SEEN, observe, rate, ratesText } from '../src/table/observe.ts'
 import { act, createSession, nextHand } from '../src/table/session.ts'
 import { play, setup } from './helpers.ts'
 
@@ -49,4 +49,8 @@ test('conta solo mosse pubbliche: lo stesso registro dà gli stessi numeri, chiu
   const seen = observe(session.players.map(() => NOT_SEEN), session.hand!.log)
   assert.ok(seen.some((s) => s.entered > 0))
   assert.deepEqual(Object.keys(seen[0]).sort(), ['entered', 'hands', 'raised'])
+})
+
+test('nella tabella degli avversari ci sono i conti finché le mani sono poche, poi le percentuali', () => {
+  assert.deepEqual([rate(3, 5), rate(0, 0), rate(10, 19), rate(10, 20), rate(1, 60)], ['3', '0', '10', '50%', '2%'])
 })
