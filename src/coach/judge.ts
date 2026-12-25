@@ -6,6 +6,8 @@ const GRADES = ['buona', 'al limite', 'errore'] as const
 const MOVES: Move[] = ['fold', 'check', 'call', 'bet', 'raise']
 /** Un importo oltre il doppio, o sotto la metà, di quello consigliato non è più la stessa mossa. */
 const FAR = 2
+/** Oltre tante volte quello normale è un errore, anche se puntare andava bene. È una scelta nostra. */
+export const TOO_BIG = 4
 
 /** Il voto a una decisione. Nasce dal consiglio, prima di sapere come finisce la mano. */
 export interface Verdict {
@@ -15,12 +17,15 @@ export interface Verdict {
   grade: (typeof GRADES)[number]
   /** Fiches perse in media rispetto alla mossa giusta: 0 se non è un errore, null se non si può calcolare. */
   cost: number | null
+  /** L'errore è l'importo, molto più grande del normale. */
+  tooBig?: true
   /** Che cosa consigliava il coach. */
   best: Move[]
 }
 
 export function judge({ best, okay, to, numbers: { callEv }, topic }: Advice, played: Action, action: number): Verdict {
   const verdict = (grade: Verdict['grade'], cost: number | null = 0): Verdict => ({ action, topic, grade, cost, best })
+  if ('to' in played && to !== null && played.to > to * TOO_BIG && [...best, ...okay].includes(played.type)) return { ...verdict('errore', null), tooBig: true }
   if (best.includes(played.type)) {
     const far = 'to' in played && to !== null && (played.to > to * FAR || played.to < to / FAR)
     return verdict(best.length > 1 || far ? 'al limite' : 'buona')
@@ -49,4 +54,5 @@ export const isVerdicts = (value: unknown, actions: number): value is Verdict[] 
     && Number.isInteger(v.action) && v.action >= 0 && v.action < actions
     && TOPICS.includes(v.topic) && GRADES.includes(v.grade)
     && (v.cost === null || (Number.isFinite(v.cost) && v.cost >= 0))
+    && (v.tooBig === undefined || v.tooBig === true)
     && Array.isArray(v.best) && v.best.length > 0 && v.best.every((move: Move) => MOVES.includes(move)))

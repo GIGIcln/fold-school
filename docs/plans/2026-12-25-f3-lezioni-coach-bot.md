@@ -128,7 +128,7 @@ export type Topic = 'preflop-apertura' | 'preflop-risposta' | 'difesa-bb' | 'pre
 export function advise(view: PlayerView, known: (ProfileId | null)[]): Advice
 
 // src/coach/judge.ts
-export interface Verdict { action: number; topic: Topic; grade: 'buona' | 'al limite' | 'errore'; cost: number | null; best: Move[] }
+export interface Verdict { action: number; topic: Topic; grade: 'buona' | 'al limite' | 'errore'; cost: number | null; tooBig?: true; best: Move[] }
 export function judge(advice: Advice, played: Action, actionIndex: number): Verdict
 
 // HandRecord, campi facoltativi: rake?, profiles?: ProfileId[] (solo se si vedevano), verdicts?: Verdict[]
@@ -202,8 +202,8 @@ Gli intervalli sono scelte di progetto per renderli distinguibili, a 6 posti; no
 
 1. **Range supposti** (`assume.ts`). Preflop: la tabella della posizione di chi apre, allargata o ristretta dal profilo solo se visibile. Dopo il flop, chi punta o rilancia tiene la parte alta del suo range su quel board più i draw; chi chiama perde la parte più debole. Le frazioni sono costanti in un solo posto e si mostrano: "Suppongo che Ada abbia 212 combinazioni, il 16%".
 2. **Numeri.** Equity contro quei range con l'errore della simulazione, prezzo da `callTerms`, rake atteso tolto dal piatto, outs. Con più piatti l'EV si calcola piatto per piatto, contro chi lo può vincere.
-3. **Consiglio.** Tra call e fold decide l'EV (`basis: 'calcolo'`). Per puntare e rilanciare servirebbe sapere quanto spesso gli altri foldano: il coach usa regole pratiche e lo dichiara (`basis: 'regola'`), senza inventare un EV. Entro 3 punti di equity dal prezzo la decisione è "al limite" e nessuna delle due mosse è un errore. Prima del flop, con più giocatori e fiches ancora da giocare, l'EV del solo call non dice quanto si perde dopo: valgono le regole della lezione 4 (`'regola'`), ma se l'equity è sotto il prezzo di oltre 3 punti decide l'EV.
-4. **Giudizio separato dal risultato.** Il voto nasce prima di sapere come finisce la mano. Se divergono, lo dice: "Decisione buona, risultato sfortunato".
+3. **Consiglio.** Tra call e fold decide l'EV (`basis: 'calcolo'`). Per puntare e rilanciare servirebbe sapere quanto spesso gli altri foldano: il coach usa regole pratiche e lo dichiara (`basis: 'regola'`), senza inventare un EV. Entro 3 punti di equity dal prezzo la decisione è "al limite" e nessuna delle due mosse è un errore. Prima del flop, con più giocatori e fiches ancora da giocare, l'EV del solo call non dice quanto si perde dopo: valgono le regole della lezione 4 (`'regola'`), ma se l'equity è sotto il prezzo di oltre 3 punti decide l'EV (confermato dall'utente il 25/12/2026). In due, dal big blind contro un raise, foldare una mano fuori dalla difesa della lezione non è un errore, anche se il prezzo basterebbe.
+4. **Giudizio separato dal risultato.** Il voto nasce prima di sapere come finisce la mano. Se divergono, lo dice: "Decisione buona, risultato sfortunato". Un importo oltre 4 volte quello normale è un errore, anche se puntare andava bene.
 5. **Modalità.** Guidata: consiglio prima della mossa. Feedback: commento subito dopo la mossa. Silenziosa: niente durante il gioco, riepilogo quando ci si alza con le decisioni più costose. Si cambia dal tavolo.
 6. **Dove gira.** Nel worker, sulla vista del posto dell'utente. Misurato su questo Mac con Node: da 3 a 24 ms per decisione. Va rimisurato nell'app.
 7. I giudizi si salvano nella mano e compaiono in Revisione.

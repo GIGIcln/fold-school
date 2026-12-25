@@ -1,7 +1,7 @@
 import { num, pct } from '../course/numbers.ts'
 import type { Street } from '../engine/hand.ts'
 import type { Advice, Move } from './advise.ts'
-import type { Verdict } from './judge.ts'
+import { TOO_BIG, type Verdict } from './judge.ts'
 
 /** "Flop: call 20". Dopo la fine della mano non si decide più niente. */
 const STREETS = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River', finished: '' }
@@ -32,9 +32,10 @@ export function numbersText({ equity, error, required, callEv }: Advice['numbers
 }
 
 /** Il giudizio in una frase. */
-export function verdictText({ grade, cost, best }: Pick<Verdict, 'grade' | 'cost' | 'best'>, to: number | null = null): string {
+export function verdictText({ grade, cost, best, tooBig }: Pick<Verdict, 'grade' | 'cost' | 'best' | 'tooBig'>, to: number | null = null): string {
   const better = adviceTitle({ best, to }).toLowerCase()
   if (grade === 'buona') return 'Decisione buona.'
   if (grade === 'al limite') return best.length > 1 ? `Al limite: ${better}, valgono quasi uguale.` : `Accettabile. Il coach avrebbe scelto ${better}.`
+  if (tooBig) return `Errore: l’importo è oltre ${TOO_BIG} volte quello normale. Il coach avrebbe scelto ${better}.`
   return `Errore: meglio ${better}. ${cost === null ? 'È una regola pratica: quanto costa non si può calcolare.' : `In media costa ${num(cost, 1)} fiches.`}`
 }

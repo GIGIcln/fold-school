@@ -157,6 +157,7 @@ test('l’importo consigliato è sempre legale, e poche fiches diventano un all-
   assert.deepEqual([short.best, short.to], [['raise'], 10])
   assert.equal(ask(spot('f f f', { hole: 'As Ah' })).to, 6)
   assert.equal(ask(spot('c c f', { hole: 'As Ah' })).to, 10)
+  assert.equal(ask(spot('r6 c f', { hole: 'As Ah' })).to, 24, '3 volte il raise, più una per il call')
 })
 
 test('preflop con fiches da giocare: contro un raise decide la regola della lezione, all-in decide il conto', () => {
@@ -235,7 +236,7 @@ test('le motivazioni dicono il vero', () => {
   assert.match(calc([200, 200, 200, 20, 60, 200], 'r20 r60 r200'), /Ogni piatto è contato da solo/)
   assert.ok(!calc(Array(6).fill(200), 'r200 f f').includes('Ogni piatto'))
   // In due il conto si ferma al call, e lo dice.
-  assert.match(why(spot('r6', { hole: 'Qs 2d', button: 1, stacks: [200, 200] })), /si ferma qui/)
+  assert.match(why(spot('r6', { hole: 'Ks 9s', button: 1, stacks: [200, 200] })), /si ferma qui/)
 })
 
 test('chi è all-in non può chiamare un raise: per valore si rilancia contro chi deve ancora rispondere', () => {
@@ -259,6 +260,16 @@ test('in due dice che la tabella non c’è, e entrare con una mano debole non �
   const weak = ask(spot('', { hole: 'Jc 4d', stacks: [200, 200] }))
   assert.deepEqual([weak.best, weak.okay], [['fold'], ['call', 'raise']])
   assert.ok(weak.why.some((line) => /in due/i.test(line)))
+})
+
+test('in due il fold di una mano fuori dalla difesa della lezione non è un errore, dentro sì', () => {
+  const two = (hole: string, script = 'r6', stacks = [200, 200]) => ask(spot(script, { hole, button: 1, stacks }))
+  const weak = two('Qs 2d')
+  assert.deepEqual([weak.best, weak.basis], [['call', 'fold'], 'regola'])
+  assert.ok(weak.numbers.callEv! > 0 && weak.why.some((line) => line.includes('dopo il flop')), weak.why.join(' '))
+  assert.deepEqual([two('Ks 9s').best, two('Ks 9s').basis], [['call'], 'calcolo'])
+  assert.deepEqual(two('7s 2d', 'r20').best, ['fold'], 'sotto il prezzo resta un fold')
+  assert.equal(two('Qs 2d', 'r6', [6, 200]).basis, 'calcolo', 'se non resta niente da puntare decide il conto')
 })
 
 test('coach e lezioni danno la stessa mossa', () => {
@@ -298,7 +309,7 @@ test('in partite a caso il consiglio è sempre legale, completo e coerente con i
         const allowed = [...(legal.canCheck ? ['check'] : ['fold', 'call']), ...(legal.raise ? [legal.raise.type] : [])]
         assert.ok(best.length && [...best, ...okay].every((m) => allowed.includes(m)), `${best} ${okay} tra ${allowed}`)
         assert.ok(new Set([...best, ...okay]).size === best.length + okay.length)
-        const raises = best.some((m) => m === 'bet' || m === 'raise')
+        const raises = [...best, ...okay].some((m) => m === 'bet' || m === 'raise')
         assert.equal(to !== null, raises)
         if (to !== null) assert.ok(Number.isInteger(to) && to >= legal.raise!.min && to <= legal.raise!.max)
         for (const n of Object.values(numbers)) assert.ok(n === null || Number.isFinite(n))

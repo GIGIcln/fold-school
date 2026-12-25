@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advise, type Advice } from '../src/coach/advise.ts'
 import { contrast, isVerdicts, judge, type Verdict } from '../src/coach/judge.ts'
-import { byTable } from '../src/coach/text.ts'
+import { byTable, verdictText } from '../src/coach/text.ts'
 import { applyAction, type Action } from '../src/engine/hand.ts'
 import { viewFor } from '../src/engine/view.ts'
 import { play, setup } from './helpers.ts'
@@ -35,7 +35,24 @@ test('dove l’EV non c’è, o dice il contrario della regola, il costo non si 
 test('la mossa giusta con un importo molto diverso è al limite', () => {
   const raise = advice({ best: ['raise'], to: 6, basis: 'regola' })
   assert.deepEqual([4, 6, 8, 12].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(4).fill('buona'))
-  assert.deepEqual([2, 13, 200].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(3).fill('al limite'))
+  assert.deepEqual([2, 13, 24].map((to) => judge(raise, { type: 'raise', to }, 0).grade), Array(3).fill('al limite'))
+})
+
+test('oltre quattro volte l’importo normale è un errore, anche se la mossa era giusta o tollerata', () => {
+  const big = judge(advice({ best: ['raise'], to: 6, basis: 'regola' }), { type: 'raise', to: 25 }, 0)
+  assert.deepEqual([big.grade, big.cost, big.tooBig], ['errore', null, true])
+  assert.match(verdictText(big), /oltre 4 volte quello normale/)
+  assert.ok(isVerdicts([big], 1) && !isVerdicts([{ ...big, tooBig: 'sì' }], 1))
+  const at = (script: string, hole: string, to: number, board = '', button = 4, stack = 200) => {
+    const state = play(setup({ stacks: [stack, 200, 200, 200, 200, 200], button, blinds: [1, 2], holes: [hole], board }), script)
+    const a = advise(viewFor(state, 0), Array(6).fill(null))
+    return judge(a, { type: viewFor(state, 0).legal!.raise!.type, to }, 0)
+  }
+  // 7-2 dal big blind dopo due limp: il raise è tollerato, l'all-in no.
+  assert.deepEqual([at('c c f f c', '7s 2d', 10).grade, at('c c f f c', '7s 2d', 200).grade], ['al limite', 'errore'])
+  assert.match(verdictText(at('c c f f c', '7s 2d', 200)), /avrebbe scelto check/)
+  assert.equal(at('', 'As Jd', 200, '', 3).grade, 'errore', 'apertura da cento big blind')
+  assert.equal(at('', 'As Jd', 9, '', 3, 9).grade, 'buona', 'con poche fiches l’all-in è l’importo normale')
 })
 
 /** In due al river: io chiamo una puntata, poi si vede come va. */
