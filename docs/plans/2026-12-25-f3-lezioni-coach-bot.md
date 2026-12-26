@@ -234,7 +234,7 @@ Qui si propone `verify-agent` sui consigli del coach: è la parte che può inseg
   > - **Rake:** 5,5%, con un massimo di 3,50 € se nella mano entrano almeno cinque giocatori. Su un piatto da 100 € paghi 3,50 €; al tavolo di questa app sarebbero 5 fiches. Ai bui più bassi il massimo è molto più alto in proporzione: a 0,01/0,02 € è di 100 big blind, quindi la percentuale si paga quasi sempre intera.
   > - **Tempo:** hai 10 secondi per decidere, più una piccola riserva.
   > - **Fiches:** le muove il programma. String bet e fiche singola sono problemi del tavolo vero.
-  > - **Aiuti:** una semplice tabella delle mani iniziali è ammessa. I consigli in tempo reale sono vietati: **non usare il coach di questa app mentre giochi online.**
+  > - **Aiuti:** è ammessa solo una semplice tabella delle mani da giocare quando nessuno, prima di te, ha fatto call o raise. Consigli in tempo reale e raccolte di tabelle più complete sono vietati, anche senza tavoli aperti: **finché il programma di PokerStars è acceso, tieni chiusa questa app.**
 - **Testa e soldi:** la maggior parte perde, con il dato PLOS ONE e il suo limite (online); quanto pesa il rake; bankroll e varianza con simulazioni del codice; tilt; limite di perdita deciso prima; quando alzarsi; dove chiedere aiuto. Il contatto per il gioco problematico si verifica su una fonte ufficiale prima di scriverlo, per Italia e Svizzera.
 - Nessuna frase promette guadagni.
 
