@@ -74,7 +74,7 @@ test('ogni termine inglese ha il rimando al glossario la prima volta che compare
     'stack', 'main pot', 'side pot', 'UTG', 'CO', 'HJ', 'BTN', 'SB', 'BB', 'no-limit', 'cash game',
     'suited', 'offsuit', 'blocker', 'outs', 'draw', 'flush draw', 'open-ended', 'gutshot', 'overcard', 'pot odds', 'equity', 'range', 'EV', 'implied odds', 'rake', 'limp', '3-bet', 'bluff', 'baseline',
     'top pair', 'overpair', 'c-bet', 'semi-bluff', 'pot control', 'tight', 'loose', 'calling station', 'tell',
-    'floor', 'buy-in', 'cap', 'string bet', 'muck',
+    'floor', 'buy-in', 'cap', 'string bet', 'muck', 'bankroll', 'tilt',
   ]
   const course = pages.map((p) => p.text).join('\n')
   for (const term of english) {

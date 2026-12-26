@@ -41,7 +41,7 @@ export function CoursePage({ progress, go }: { progress: Progress; go: (hash: st
           )
         })}
       </ol>
-      <p>Le lezioni su gestione dei soldi e tornei arriveranno con le prossime versioni.</p>
+      <p>La lezione sui tornei arriverà con una prossima versione.</p>
     </div>
   )
 }

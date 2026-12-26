@@ -46,6 +46,19 @@ Lacune, dichiarate anche nella lezione:
 - PokerStars.it: [rake](https://www.pokerstars.it/poker/room/rake) e [strumenti vietati](https://www.pokerstars.it/poker/room/policy-di-utilizzo), riletti il 26/12/2026; [tempo per agire](https://www.pokerstars.it/poker/faq), consultato il 25/12/2026. Pagine senza data: il rake va ricontrollato prima della release. Che le string bet online non esistano è un'inferenza.
 - Far aspettare chi ha perso prima di mostrare la mano vincente è maleducato: consuetudine diffusa, senza una fonte.
 
+## Testa e soldi (F3)
+
+- [Potter van Loon e altri, PLOS ONE 2015](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115479), letto il 26/12/2026 nella sezione dei dati: cash game online, ottobre 2009 - settembre 2010, oltre 600.000 giocatori, uno per account. In attivo dopo il rake il 32%, senza rake il 37,5%; il rake toglie in media 16 big blind ogni 100 mani. Gli autori avvertono che bonus e rakeback alzano un po' la quota vera. Per il gioco dal vivo una ricerca del 26/12/2026 non ha trovato misure, solo stime.
+- Mani all'ora dal vivo, da 20 a 30: [Deuces Cracked](https://www.deucescracked.com/learn/online-poker-vs-live-poker), 2026. È una guida, non una misura.
+- Rake a testa e scarto ogni cento mani: misurati sui bot (`table-costs.test.ts`), valgono solo per il tavolo dell'app. Le medie dei tre giocatori simulati (−28, 0, +28 fiches) sono ipotesi nostre, e la lezione lo dice.
+- Quanti buy-in portare in una serata e i segnali del tilt sono consigli nostri, senza una fonte.
+
+Contatti per il gioco problematico, controllati il 26/12/2026. **Da ricontrollare prima di ogni release:**
+
+- Italia: [Telefono Verde dell'Istituto Superiore di Sanità](https://www.iss.it/numeri-verdi), 800 558822, dal lunedì al venerdì, 10-16. Scheda modificata il 19/06/2026. Si raggiunge anche dal numero unico dipendenze, 800 940789.
+- Svizzera: [Gespa](https://www.gespa.ch/it/prevenzione-contro-la-dipendenza-dal-gioco), autorità intercantonale di vigilanza sui giochi in denaro: 0800 040 080, 24 ore su 24, anonimo, nelle tre lingue nazionali.
+- Ticino: [Ingrado, disturbi comportamentali GAT-P](https://ingrado.ch/prestazioni/disturbi-comportamentali-gat-p/), a cui rimanda Gespa. Riporta lo stesso numero.
+
 ## Nomi e convenzioni delle lezioni (F2)
 
 Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.
