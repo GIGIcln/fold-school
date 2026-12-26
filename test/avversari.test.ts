@@ -88,9 +88,10 @@ const IN_THE_TEXT: Record<string, string[]> = {
   'avv-roccia': ['folda circa 51 volte su 100', 'il 33% delle volte'],
   'avv-station': ['folda solo 14 volte su 100'],
   'avv-maniaco': ['ti dà il 59% di equity se le fa un maniaco, meno dell’1% se le fa un solido', 'folda circa 61 volte su 100'],
-  'avv-quante': ['la roccia ne gioca di solito 0-5, il solido 2-8, la calling station 7-15', '3-12, il solido 9-19, la calling station 27-39', '17-32, il solido 36-56, la calling station 98-122', 'Con 20 mani'],
+  'avv-quante': ['la roccia ne gioca di solito da 0 a 5, il solido da 2 a 8, la calling station da 7 a 15', 'da 3 a 12, il solido da 9 a 19, la calling station da 27 a 39', 'da 17 a 32, il solido da 36 a 56, la calling station da 98 a 122', 'Con 20 mani'],
   'avv-es-quante': ['entra 23 volte su 100', 'il 18% delle volte'],
   'avv-q-aj-roccia': ['il 36%'],
+  'avv-q-venti': ['di solito da 2 a 8: 3 ci sta'],
   'avv-q-tt-roccia': ['il 19%', 'il 32%'],
   'avv-q-bluff': ['circa 14 volte su 100, il solido 45, la roccia 51'],
 }

@@ -31,7 +31,7 @@ function usually(hands: number, rate: number): string {
   for (let times = 0; ; times++) {
     sum += exactly(hands, rate, times)
     if (low < 0 && sum > 0.05) low = times
-    if (sum >= 0.95) return `${low}-${times}`
+    if (sum >= 0.95) return `da ${low} a ${times}`
   }
 }
 const spread = (hands: number) => `**In ${hands} mani:** la roccia ne gioca di solito ${usually(hands, center('roccia'))}, il solido ${usually(hands, center('solido'))}, la calling station ${usually(hands, center('station'))}.`
