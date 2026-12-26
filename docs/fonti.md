@@ -16,7 +16,7 @@ TDA è un regolamento per tornei. Per il cash vedi sotto.
 Consultate il 25/12/2026.
 
 - [Regolamenti dei giochi, Casinò di Sanremo](https://trasparenza.comune.sanremo.im.it/downloadArchivio.php/sanremo/utente2668/Regolamenti%20Giochi%20Casino%20Sanremo.pdf?gtp=1&file=sanremo/utente2668/Regolamenti+Giochi+Casino+Sanremo.pdf), febbraio 2020, sezione cash: rake "solitamente" del 5% con un massimo, per difetto all'euro, niente senza flop e sui piatti divisi, le puntate non viste non contano. I test di `rake.test.ts` riproducono i suoi due esempi. Il massimo non è scritto: 30 € si ricava dal secondo esempio.
-- [Volantino poker, Casinò Admiral Mendrisio](https://mendrisio.admiral.ch/wp-content/uploads/2023/10/Flyer-Poker-Digital-ITA.pdf), ottobre 2023: ai tavoli 2/5 il 5%, massimo 25 €. La riga porta la sigla PLO: che valga anche per l'Hold'em è un'inferenza. La sala ha chiuso il 30 novembre 2026.
+- [Volantino poker, Casinò Admiral Mendrisio](https://mendrisio.admiral.ch/wp-content/uploads/2023/10/Flyer-Poker-Digital-ITA.pdf), ottobre 2023: ai tavoli 2/5 il 5%, massimo 25 €. La riga porta la sigla PLO: che valga anche per l'Hold'em è un'inferenza. La sala da poker ha chiuso il 30 novembre 2026, il casinò no.
 
 Il tavolo dell'app usa la percentuale di entrambe, il massimo di Mendrisio in proporzione (5 big blind, 10 fiches) e i dettagli di Sanremo. Non applica la sua soglia di 60 €, sotto cui il rake non si prende: è in euro fissi e il documento non la lega ai bui.
 
@@ -42,7 +42,7 @@ Lacune, dichiarate anche nella lezione:
 ## Casinò dal vivo (F3)
 
 - [Regolamenti dei giochi, Casinò di Sanremo](https://trasparenza.comune.sanremo.im.it/downloadArchivio.php/sanremo/utente2668/Regolamenti%20Giochi%20Casino%20Sanremo.pdf?gtp=1&file=sanremo/utente2668/Regolamenti+Giochi+Casino+Sanremo.pdf), febbraio 2020, sezione cash, riletta il 26/12/2026: lista e posto, buy-in, puntate, fiche singola, regola del 50%, showdown, etichetta. `casino.test.ts` riproduce i suoi esempi sulla regola del 50%. Sulle mance ai tavoli di poker non dice niente: la lezione invita a chiedere. Sulle assenze dal tavolo dà due limiti diversi, 20 e 40 minuti: la lezione non ne scrive nessuno.
-- Buy-in di Mendrisio nel 2023: il volantino citato in “Rake al tavolo”.
+- Buy-in di Mendrisio nel 2023: il volantino citato in “Rake al tavolo”. Anche questa riga porta la sigla PLO, e la lezione lo dice.
 - PokerStars.it: [rake](https://www.pokerstars.it/poker/room/rake) e [strumenti vietati](https://www.pokerstars.it/poker/room/policy-di-utilizzo), riletti il 26/12/2026; [tempo per agire](https://www.pokerstars.it/poker/faq), consultato il 25/12/2026. Pagine senza data: il rake va ricontrollato prima della release. Tra gli strumenti, sono ammesse solo semplici tabelle per i piatti in cui nessuno ha ancora puntato; tabelle più complete e consigli in tempo reale sono vietati quando il client è in funzione, anche senza tavoli aperti. Che le string bet online non esistano è un'inferenza.
 - Far aspettare chi ha perso prima di mostrare la mano vincente è maleducato: consuetudine diffusa, senza una fonte.
 

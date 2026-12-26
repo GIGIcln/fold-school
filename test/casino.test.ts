@@ -70,7 +70,7 @@ test('i numeri nelle spiegazioni tornano', () => {
 test('le regole di una sala portano il nome e l’anno, e la lezione invita a chiedere', () => {
   assert.match(bodies['cas-sedersi'], /Casinò di Sanremo del febbraio 2020/)
   assert.match(bodies['cas-sedersi'], /prima di giocare, chiedi come funziona/)
-  assert.match(bodies['cas-buy-in'], /nel 2023.*Mendrisio.*oggi è chiusa/)
+  assert.match(bodies['cas-buy-in'], /nel 2023.*Mendrisio.*sigla di un’altra variante.*ha chiuso la sala da poker, non il casinò/)
   assert.match(bodies['cas-rake'], /PokerStars\.it, tavoli 1\/2 €, dicembre 2026/)
   for (const word of ['Bui', 'Buy-in', 'Rake', 'Valuta', 'cap', 'ora', 'documento']) assert.ok(bodies['cas-domande'].includes(word), word)
 })

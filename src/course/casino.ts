@@ -69,7 +69,7 @@ export const CASINO: Lesson = {
       body: [
         { p: 'Un tavolo si chiama con i suoi bui: “2/5” vuol dire small blind 2 e big blind 5. La sala stabilisce un [[buy-in]] minimo e spesso uno massimo.' },
         { p: `Le cifre da sole ingannano: **conta in big blind.** Al tavolo di questa app ti siedi con ${BUY_IN} fiches e il big blind è ${BLINDS.bigBlind}, quindi hai ${HERE} big blind. Per averne altrettanti a un 2/5 servono ${HERE} × 5 = ${num(HERE * 5)} €.` },
-        { p: `Un esempio: nel 2023, ai tavoli di poker 2/5 del casinò di Mendrisio, ci si sedeva con una cifra tra ${MENDRISIO.min} e ${num(MENDRISIO.max)} €, cioè tra ${depth(MENDRISIO.min, MENDRISIO.bigBlind)} e ${depth(MENDRISIO.max, MENDRISIO.bigBlind)} big blind. Quella sala oggi è chiusa.` },
+        { p: `Un esempio: nel 2023, a un tavolo di poker 2/5 del casinò di Mendrisio, ci si sedeva con una cifra tra ${MENDRISIO.min} e ${num(MENDRISIO.max)} €, cioè tra ${depth(MENDRISIO.min, MENDRISIO.bigBlind)} e ${depth(MENDRISIO.max, MENDRISIO.bigBlind)} big blind. Il volantino da cui viene riporta la sigla di un’altra variante del poker: prendilo solo come esempio di conto. A fine novembre 2026 ha chiuso la sala da poker, non il casinò.` },
         { p: 'Tre regole che a Sanremo sono scritte:' },
         { list: [
           'giochi solo con le fiches che avevi davanti all’inizio della mano. Puoi aggiungerne **tra una mano e l’altra**, avvisando il dealer;',
