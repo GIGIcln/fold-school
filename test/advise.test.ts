@@ -8,7 +8,7 @@ import { createRng } from '../src/engine/rng.ts'
 import { viewFor } from '../src/engine/view.ts'
 import { equity, type Combo } from '../src/math/equity.ts'
 import { suppose } from '../src/coach/assume.ts'
-import { verdictText } from '../src/coach/text.ts'
+import { gradesText, verdictText } from '../src/coach/text.ts'
 import { LESSONS } from '../src/course/index.ts'
 import { play, setup } from './helpers.ts'
 
@@ -230,7 +230,11 @@ test('le motivazioni dicono il vero', () => {
   assert.ok(!reraised.includes('non si aprirebbe'), reraised)
   // Con cento big blind a testa il motivo non è quante fiches ho.
   assert.match(why(spot('r200 f f', { hole: '9s 9d' })), /100 big blind e raise normali/)
-  // L'importo detto è quello consigliato.
+  // L'importo detto è quello consigliato, e si capisce anche nel commento dopo una mossa con un altro importo.
+  for (const text of [why(spot('', { hole: 'As Ad', button: 3 })), why(spot('f f r6', { hole: 'As Ad' })), why(spot('f f f r6 f c k', { hole: 'Ks 8d', board: 'Kh 8h 3c' }))]) {
+    assert.ok(!text.includes('L’importo:'), text)
+  }
+  assert.match(why(spot('', { hole: 'As Ad', button: 3 })), /L’importo consigliato: 3 big blind/)
   const all = ask(spot('', { hole: '5s 5d', button: 3, stacks: [10, 200, 200, 200, 200, 200] }))
   assert.equal(all.to, 10)
   assert.ok(!all.why.join(' ').includes('3 big blind') && all.why.join(' ').includes('metti tutto'), all.why.join(' '))
@@ -366,4 +370,9 @@ test('in partite a caso il consiglio è sempre legale, completo e coerente con i
     }
   }
   assert.ok(asked > 150, String(asked))
+})
+
+test('il conto dei giudizi usa singolare e plurale', () => {
+  assert.equal(gradesText(1, 0, 1), '1 buona, 0 al limite, 1 errore')
+  assert.equal(gradesText(0, 1, 2), '0 buone, 1 al limite, 2 errori')
 })

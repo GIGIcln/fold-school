@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { showCards } from '../cli/testo.ts'
-import { verdictText } from '../coach/text.ts'
+import { gradesText, verdictText } from '../coach/text.ts'
 import { LESSONS } from '../course/index.ts'
 import type { Verdict } from '../coach/judge.ts'
 import type { PlayerView } from '../engine/view.ts'
@@ -42,7 +42,7 @@ export function SpotList({ start }: { start: (spot: SpotId) => void }) {
 
 const tally = (results: Verdict['grade'][]) => {
   const [good, close, errors] = GRADES.map((grade) => results.filter((result) => result === grade).length)
-  return `${good === 1 ? '1 buona' : `${good} buone`}, ${close} al limite, ${errors === 1 ? '1 errore' : `${errors} errori`}`
+  return gradesText(good, close, errors)
 }
 
 /** Una serie di mani con la stessa decisione: io scelgo, il coach giudica, si passa alla prossima. */

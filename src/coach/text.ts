@@ -39,3 +39,7 @@ export function verdictText({ grade, cost, best, tooBig }: Pick<Verdict, 'grade'
   if (tooBig) return `Errore: l’importo è oltre ${TOO_BIG} volte quello normale. Il coach avrebbe scelto ${better}.`
   return `Errore: meglio ${better}. ${cost === null ? 'È una regola pratica: quanto costa non si può calcolare.' : `In media costa ${num(cost, 1)} fiches.`}`
 }
+
+/** Quante decisioni per voto: "1 buona, 0 al limite, 2 errori". */
+export const gradesText = (good: number, close: number, errors: number): string =>
+  `${good === 1 ? '1 buona' : `${good} buone`}, ${close} al limite, ${errors === 1 ? '1 errore' : `${errors} errori`}`

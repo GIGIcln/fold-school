@@ -259,7 +259,7 @@ function enter(spot: Spot): Choice {
   const topic: Topic = 'preflop-apertura'
   const limpers = limps(view)
   const size = legal.raise && usual(spot) === legal.raise.max ? 'Dopo un raise normale ti resterebbe poco: metti tutto.'
-    : limpers ? 'L’importo: 3 big blind, più uno per ogni limp.' : 'L’importo: 3 big blind.'
+    : limpers ? 'L’importo consigliato: 3 big blind, più uno per ogni limp.' : 'L’importo consigliato: 3 big blind.'
   if (legal.canCheck) {
     return legal.raise && holds(parseRange(WIDE_VALUE), hole)
       ? { best: ['raise'], okay: ['check'], basis: 'regola', topic, why: ['È tra le mani migliori: rilancia per far pagare chi è entrato con meno.', size] }
@@ -304,7 +304,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   if (legal.raise && holds(parseRange(wide ? WIDE_VALUE : STRONG), hole) && (raises === 1 || share > 0.5)) {
     return {
       best: ['raise'], okay: gap > -RULES.margin ? ['call'] : [], basis: 'regola', topic,
-      why: [view.seats[raiser].allIn ? `${view.seats[raiser].id} è già all-in: rilanci per chi deve ancora parlare, che può chiamarti con mani peggiori.` : `Contro ${wide ? 'un range così largo' : 'queste mani'} rilanci per valore: possono chiamarti mani peggiori.`, usual(spot) === legal.raise.max ? 'Dopo un raise normale ti resterebbe poco: metti tutto.' : `L’importo: ${after ? '3 volte il raise, perché dal flop parli dopo' : '4 volte il raise, perché dal flop parli prima'}${callers ? ', più una per ogni call' : ''}.`],
+      why: [view.seats[raiser].allIn ? `${view.seats[raiser].id} è già all-in: rilanci per chi deve ancora parlare, che può chiamarti con mani peggiori.` : `Contro ${wide ? 'un range così largo' : 'queste mani'} rilanci per valore: possono chiamarti mani peggiori.`, usual(spot) === legal.raise.max ? 'Dopo un raise normale ti resterebbe poco: metti tutto.' : `L’importo consigliato: ${after ? '3 volte il raise, perché dal flop parli dopo' : '4 volte il raise, perché dal flop parli prima'}${callers ? ', più una per ogni call' : ''}.`],
     }
   }
   const steal = defending && raises === 1 && raiser === view.button
@@ -396,7 +396,7 @@ function postflop(spot: Spot): Choice {
       const clear = river && closing && edge >= RULES.clearValue
       return {
         best: ['bet'], okay: clear ? [] : ['check'], basis: 'regola', topic: 'valore',
-        why: [`Punta per valore: contro le mani che chiamerebbero hai ancora ${quota(called * 100)} di equity.`, usual(spot) === legal.raise.max ? 'Ti resta poco rispetto al piatto: metti tutto.' : 'L’importo: circa metà del piatto.', ...outsLine],
+        why: [`Punta per valore: contro le mani che chiamerebbero hai ancora ${quota(called * 100)} di equity.`, usual(spot) === legal.raise.max ? 'Ti resta poco rispetto al piatto: metti tutto.' : 'L’importo consigliato: circa metà del piatto.', ...outsLine],
       }
     }
     if (outs && drawing) {
@@ -425,7 +425,7 @@ function postflop(spot: Spot): Choice {
   if (legal.raise && (safe === 'wins' || (edge >= RULES.raiseValue && made > CATEGORY.highCard && gap > RULES.margin))) {
     return {
       best: ['raise'], okay: ['call'], basis: 'regola', topic: 'valore',
-      why: [`Rilancia per valore: anche contro le mani che chiamerebbero hai ${quota(called * 100)} di equity.`, usual(spot) === legal.raise.max ? 'Dopo un raise normale resterebbe poco: metti tutto.' : 'L’importo: 3 volte la puntata.', ...outsLine],
+      why: [`Rilancia per valore: anche contro le mani che chiamerebbero hai ${quota(called * 100)} di equity.`, usual(spot) === legal.raise.max ? 'Dopo un raise normale resterebbe poco: metti tutto.' : 'L’importo consigliato: 3 volte la puntata.', ...outsLine],
     }
   }
   const price = withRaise(byPrice(spot, topic), legal, edge >= 1 || (outs !== null && outs.draw >= RULES.semiBluff))

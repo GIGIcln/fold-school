@@ -1,6 +1,6 @@
 import type { Advice } from '../coach/advise.ts'
 import { contrast, type Verdict } from '../coach/judge.ts'
-import { adviceTitle, byTable, decisionText, moveText, numbersText, verdictText } from '../coach/text.ts'
+import { adviceTitle, byTable, decisionText, gradesText, moveText, numbersText, verdictText } from '../coach/text.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { COACH_MODES, type CoachMode, type CoachNote, type Review } from '../table/controller.ts'
 import { Text } from './Text.tsx'
@@ -54,7 +54,7 @@ export function ReviewSummary({ review: { total, good, close, errors, worst } }:
   return (
     <section className="opponents">
       <h2>Le tue decisioni</h2>
-      <p>{total === 1 ? 'Una decisione' : `${total} decisioni`} con il coach in silenzio: {good} buone, {close} al limite, {errors === 1 ? '1 errore' : `${errors} errori`}.</p>
+      <p>{total === 1 ? 'Una decisione' : `${total} decisioni`} con il coach in silenzio: {gradesText(good, close, errors)}.</p>
       {worst.length > 0 && (
         <>
           <p>{worst.length === errors ? 'Gli errori, dal più costoso:' : `I ${worst.length} più costosi:`}</p>
