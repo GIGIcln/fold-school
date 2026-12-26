@@ -208,6 +208,16 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .rates tbody th { text-align: left; }
 .rates th span { font-weight: 500; }
 
+/* Progressi */
+.column > * + h2 { margin-top: 0.75rem; }
+.column .rates { max-width: 40rem; }
+.column .rates th, .column .rates td { padding: 0.35rem 0 0.35rem 1rem; border-bottom: 1px solid var(--linea); }
+.column .rates th:first-child { padding-left: 0; text-align: left; }
+.column .rates tbody th { font-weight: 500; }
+.weak { display: grid; gap: 0.5rem; padding: 0.9rem 1.1rem; background: var(--foglio); border-left: 6px solid var(--panno); }
+.weak ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; }
+.weak a { color: var(--panno); }
+
 /* Revisione */
 .hands { list-style: none; margin: 0; padding: 0; }
 .hands > li { border-top: 1px solid var(--linea); }

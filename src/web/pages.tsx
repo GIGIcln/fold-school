@@ -3,7 +3,7 @@ import { resultLines } from '../cli/testo.ts'
 import { allExercises, LESSONS } from '../course/index.ts'
 import { NEW_LESSON, QUIZ_SIZE, type Progress, type Update } from '../data/progress.ts'
 import type { HandsReply, PlayedHand } from '../data/replies.ts'
-import { archive, exportData, reason } from './archive.ts'
+import { archive } from './archive.ts'
 import { HandVerdicts } from './CoachPanel.tsx'
 import { CardFace } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
@@ -11,7 +11,7 @@ import { Felt } from './Felt.tsx'
 import { HandLog, signed } from './PlayPage.tsx'
 import { StepTitle } from './StepTitle.tsx'
 
-const date = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+export const date = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 export function CoursePage({ progress, go }: { progress: Progress; go: (hash: string) => void }) {
   const isNew = LESSONS.every(({ id }) => !progress.lessons[id])
@@ -121,29 +121,5 @@ function HandRow({ hand: { at, net, view, verdicts }, open, toggle }: { hand: Pl
         </div>
       )}
     </li>
-  )
-}
-
-export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDir: string }) {
-  const review = Object.keys(progress.review).length
-  const [exported, setExported] = useState<string | null>(null)
-  return (
-    <div className="column">
-      <h1>Progressi</h1>
-      <ul>
-        {LESSONS.map(({ id, title }) => {
-          const { best, passedAt } = progress.lessons[id] ?? NEW_LESSON
-          return <li key={id}><b>{title}</b>: {passedAt ? `superata il ${date(passedAt)}, miglior risultato ${best} su ${QUIZ_SIZE}` : best !== null ? `non ancora superata, miglior risultato ${best} su ${QUIZ_SIZE}` : 'verifica da fare'}</li>
-        })}
-        <li><b>Esercizi da ripassare</b>: {review}</li>
-      </ul>
-      <h2>I tuoi dati</h2>
-      <p>Progressi e mani restano su questo Mac, nella cartella <code>{dataDir}</code>.</p>
-      <button type="button" onClick={() => {
-        setExported(null)
-        exportData().then((done) => setExported(done ? 'Esportazione riuscita.' : null), (error) => setExported(reason(error)))
-      }}>Esporta in un file</button>
-      {exported && <p role="status">{exported}</p>}
-    </div>
   )
 }
