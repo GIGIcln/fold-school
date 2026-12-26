@@ -41,7 +41,7 @@ export function CoursePage({ progress, go }: { progress: Progress; go: (hash: st
           )
         })}
       </ol>
-      <p>Le lezioni su gioco dopo il flop, avversari, casinò dal vivo, gestione dei soldi e tornei arriveranno con le prossime versioni.</p>
+      <p>Le lezioni su casinò dal vivo, gestione dei soldi e tornei arriveranno con le prossime versioni.</p>
     </div>
   )
 }

@@ -13,6 +13,12 @@ export type ProfileId = (typeof PROFILE_IDS)[number]
 export const STATION_ENTERS_AT_9 = 37
 
 /**
+ * Quante volte su cento foldano, da soli nel big blind contro il bottone, a una puntata di metà piatto al flop,
+ * dopo un raise a 5 e il loro check. Misurato, lo controlla `profiles-cbet.test.ts`.
+ */
+export const FOLDS_TO_CBET: Record<ProfileId, number> = { roccia: 51, station: 14, solido: 45, maniaco: 61 }
+
+/**
  * Come si presentano. Gli intervalli, in mani su cento a 6 posti, sono una scelta di progetto per renderli
  * distinguibili: caricature, non statistiche di giocatori veri. `profiles.test.ts` controlla che i bot ci stiano.
  */

@@ -33,6 +33,12 @@ Lacune, dichiarate anche nella lezione:
 - **Big blind contro le altre posizioni.** [PokerStrategy](https://www.pokerstrategy.com/strategy/bss/2258/) difende l'8% contro UTG e il 25% contro il cutoff, [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/big-blind-defense/) il 25-30% e il 40-48%. Troppo distanti per ricavarne una tabella: c'è solo quella contro il bottone.
 - **In due.** Trovate solo tabelle da torneo ([Poker Academy](https://poker.academy/blog/post/how-to-play-heads-up-poker-in-tournaments)) o percentuali senza condizioni ([DeucesCracked](https://www.deucescracked.com/blog/heads-up-poker-strategy-2026-guide)). `openRange` risponde `null`.
 
+## Avversari e tell (F3)
+
+- [Resoconto dell'Association for Psychological Science](https://www.psychologicalscience.org/news/were-only-human/calling-a-bluff-is-it-all-in-the-arms.html), 9 aprile 2013, riletto il 26/12/2026, sullo studio di Michael Slepian (Stanford): 20 video di meno di due secondi dalle World Series of Poker del 2009, giudicati da persone non esperte. Con il solo viso peggio del caso, con le sole braccia meglio. Il resoconto non dà percentuali né numero di partecipanti, e l'articolo originale non è stato letto: la lezione lo dice e non dà numeri.
+- I profili dei bot e quanto foldano alla c-bet non hanno una fonte: i primi sono scelte nostre, i secondi sono misurati sui bot (`profiles-cbet.test.ts`). La lezione dice tutte e due le cose.
+- Le frazioni con cui il coach restringe i range dopo il flop sono ipotesi nostre, dichiarate nella lezione “Postflop”.
+
 ## Nomi e convenzioni delle lezioni (F2)
 
 Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.
