@@ -37,19 +37,38 @@ test('ogni risposta torna con quella trovata a mano', () => {
   assert.deepEqual(Object.fromEntries(exercises.map((e) => [e.id, solution(e)])), BY_HAND)
 })
 
+/** I numeri scritti in ogni domanda con un conto: se ne cambia uno, la risposta trovata a mano va rifatta. */
+const IN_THE_PROMPT: Record<string, string> = {
+  'soldi-es-realta': '32 37,5 200',
+  'soldi-es-rake': '240', // in sei, scritto a parole
+  'soldi-es-bankroll': '3.000 2/5 100',
+  'soldi-q-costo': '28 300',
+  'soldi-q-buy-in': '2.400 1/3 100',
+  'soldi-q-ore': '25 1.000',
+}
+
+test('i dati nelle domande sono quelli usati per la risposta trovata a mano', () => {
+  const numbers = (text: string) => (text.match(/\d+(?:[.,/]\d+)*/g) ?? []).join(' ')
+  assert.deepEqual(Object.fromEntries(exercises.filter((e) => e.kind === 'number').map((e) => [e.id, numbers(e.prompt)])), IN_THE_PROMPT)
+})
+
 const bodies = Object.fromEntries(SOLDI.steps.map((s) => [s.id, s.body.map((b) => ('p' in b ? b.p : 'list' in b ? b.list.join('\n') : '')).join('\n')]))
 
 const IN_THE_TEXT: Record<string, string[]> = {
   'soldi-realta': ['PLOS ONE nel 2015', 'oltre 600.000 giocatori', 'il 32%', 'il 37,5%'],
   'soldi-rake': ['circa **28 fiches a testa ogni cento mani**', '28 × 6 = 168 fiches', 'in media 6,6 [[big blind]] ogni cento mani', 'Qui ne escono 14, circa il doppio'],
-  'soldi-serata': ['entro 260 fiches dalla sua media circa sette volte su dieci', 'perde in media 28 fiches', 'ne servono 10.000, cioè circa 400 ore'],
+  'soldi-serata': ['entro 260 fiches dalla sua media circa sette volte su dieci', 'perde in media 28 fiches', 'da 20 a 30 all’ora. È una stima', 'ne servono 10.000, cioè circa 400 ore'],
+  'soldi-es-serata': ['circa 10 volte su 100'], // (1 − 0,543)³ = 0,096
+  'soldi-es-rake': ['Siete in sei'],
+  'soldi-limite': ['al massimo un buy-in', 'Bancomat e carta di credito restano a casa'],
   'soldi-bankroll': ['con 5 buy-in**, 1.000 fiches', 'con 10 buy-in**, 2.000 fiches', 'con 20 buy-in**, 4.000 fiches'],
   'soldi-es-realta': ['37,5% − 32% = 5,5%'],
 }
 
 test('i numeri nelle spiegazioni tornano', () => {
   for (const [id, wanted] of Object.entries(IN_THE_TEXT)) {
-    const text = bodies[id] ?? exercises.find((e) => e.id === id)!.why
+    const exercise = exercises.find((e) => e.id === id)
+    const text = bodies[id] ?? `${exercise!.prompt} ${exercise!.why}`
     for (const piece of wanted) assert.ok(text.includes(piece), `${id}: manca "${piece}"`)
   }
   const texts = [...Object.values(bodies), ...exercises.map((e) => `${e.prompt} ${e.why}`)]
@@ -87,6 +106,7 @@ test('il dato dello studio porta i suoi limiti, e le medie simulate sono dette i
 
 test('i numeri di aiuto sono quelli controllati, con la data del controllo', () => {
   assert.match(bodies['soldi-aiuto'], /Italia: 800 558822\.\*\*.*Istituto Superiore di Sanità\. Dal lunedì al venerdì, dalle 10 alle 16/)
-  assert.match(bodies['soldi-aiuto'], /Svizzera: 0800 040 080\.\*\*/)
+  assert.match(bodies['soldi-aiuto'], /Svizzera: 0800 040 080\.\*\*.*Risponde 24 ore su 24/)
+  assert.match(bodies['soldi-aiuto'], /La sera e nel fine settimana il numero italiano è chiuso/)
   assert.match(bodies['soldi-aiuto'], /controllati il 26 dicembre 2026/)
 })

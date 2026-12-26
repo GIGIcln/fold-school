@@ -38,8 +38,10 @@ test('serate da cento mani: chi è in perdita torna con il conto esatto', () => 
   for (const mean of [-28, 0, 28]) {
     for (const times of [1, 10, 100]) {
       const exact = normal((-mean * times) / (260 * Math.sqrt(times)))
-      const { losing } = playHundreds({ mean, deviation: 260 }, times, players, createRng(`serate/${mean}/${times}`))
+      const { losing, low } = playHundreds({ mean, deviation: 260 }, times, players, createRng(`serate/${mean}/${times}`))
       assert.ok(Math.abs(losing - exact) < 4 * Math.sqrt((exact * (1 - exact)) / players), `${mean}, ${times}: ${losing} invece di ${exact}`)
+      // Anche la forma della curva: un giocatore su venti sta sotto la media di 1,645 scarti. Con una curva piatta sarebbero 1,56.
+      assert.ok(Math.abs((low - mean * times) / (260 * Math.sqrt(times)) + 1.645) < 0.05, `${mean}, ${times}: ${low}`)
     }
   }
 })

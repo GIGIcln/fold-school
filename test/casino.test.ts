@@ -46,21 +46,43 @@ test('la regola del 50% dà i risultati degli esempi di Sanremo', () => {
   assert.equal(halfRule(1000, 1800, 1795), 1800)
 })
 
+/** I numeri scritti in ogni domanda con un conto: se ne cambia uno, la risposta trovata a mano va rifatta. */
+const IN_THE_PROMPT: Record<string, string> = {
+  'cas-es-buy-in': '1/3 100',
+  'cas-es-rake': '5 30 330',
+  'cas-es-domande': '2/5 200 1.000 5 25 300',
+  'cas-q-profondita': '1/3 240',
+  'cas-q-rake': '5 25 90',
+  'cas-q-cap': '5 25 700',
+  'cas-q-meta': '20 50 70 50', // l’ultimo è il nome della regola
+}
+
+test('i dati nelle domande sono quelli usati per la risposta trovata a mano', () => {
+  const numbers = (text: string) => (text.match(/\d+(?:[.,/]\d+)*/g) ?? []).join(' ')
+  assert.deepEqual(Object.fromEntries(exercises.filter((e) => e.kind === 'number').map((e) => [e.id, numbers(e.prompt)])), IN_THE_PROMPT)
+})
+
 const bodies = Object.fromEntries(CASINO.steps.map((s) => [s.id, s.body.map((b) =>
   'p' in b ? b.p : 'list' in b ? b.list.join('\n') : 'steps' in b ? b.steps.join('\n') : 'caption' in b ? b.caption ?? '' : '').join('\n')]))
 
 const IN_THE_TEXT: Record<string, string[]> = {
   'cas-buy-in': ['ti siedi con 200 fiches e il big blind è 2, quindi hai 100 big blind', '100 × 5 = 500 €', 'tra 200 e 1.000 €, cioè tra 40 e 200 big blind'],
-  'cas-rake': ['è il 5%, al massimo 10 fiches', 'Piatto di 50 €: sotto i 60 € non si paga. Rake: 0 €', 'Piatto di 190 €: il 5% è 9,5 €, arrotondato per difetto. Rake: 9 €', 'Piatto di 1.300 €: il 5% sarebbe 65 €, ma il cap è 30. Rake: 30 €',
+  'cas-rake': ['è il 5%, al massimo 10 fiches', '“solitamente” del 5%, arrotondato per difetto all’euro', 'hai 10 secondi per decidere', 'Piatto di 50 €: sotto i 60 € non si paga. Rake: 0 €', 'Piatto di 190 €: il 5% è 9,5 €, arrotondato per difetto. Rake: 9 €', 'Piatto di 1.300 €: il 5% sarebbe 65 €, ma il cap è 30. Rake: 30 €',
     '5,5%, con un massimo di 3,50 €', 'Su un piatto da 100 € paghi 3,50 €; al tavolo di questa app sarebbero 5 fiches', 'a 0,01/0,02 € è di 100 big blind',
     'ammessa solo una semplice tabella delle mani da giocare quando nessuno ha ancora puntato', 'tieni chiusa questa app'],
-  'cas-meta': ['fa raise a 30. Per te il call è 30 e il raise minimo 50', 'l’aumento è di 20. La metà è 10', '30 + 10 = 40', 'Metti 36 senza parlare: è sotto. Diventa un call da 30', 'Metti 45 senza parlare: è sopra. Devi completare il raise a 50'],
+  'cas-puntare': ['Una fiche sola, senza parlare, è un call**', 'chi punta per primo dal flop in poi: lì vale per intero. Preflop no', 'davanti a te**, non nel mucchio al centro', 'resta un call'],
+  'cas-dealer': ['prima che il dealer cominci a mescolare'],
+  'cas-etichetta': ['hai un minuto, poi la mano è persa'],
+  'cas-es-rake': ['arrotondato per difetto'],
+  'cas-q-rake': ['arrotondato per difetto'],
+  'cas-meta': ['almeno metà dell’aumento', 'fa raise a 30. Per te il call è 30 e il raise minimo 50', 'l’aumento è di 20. La metà è 10', '30 + 10 = 40', 'Metti 36 senza parlare: è sotto. Diventa un call da 30', 'Metti 45 senza parlare: è sopra. Devi completare il raise a 50'],
   'cas-q-meta': ['minimo è 80: 30 più del call. La metà è 15, quindi il confine è 65'],
 }
 
 test('i numeri nelle spiegazioni tornano', () => {
   for (const [id, wanted] of Object.entries(IN_THE_TEXT)) {
-    const text = bodies[id] ?? exercises.find((e) => e.id === id)!.why
+    const exercise = exercises.find((e) => e.id === id)
+    const text = bodies[id] ?? `${exercise!.prompt} ${exercise!.why}`
     for (const piece of wanted) assert.ok(text.includes(piece), `${id}: manca "${piece}"`)
   }
   const texts = [...Object.values(bodies), ...exercises.map((e) => `${e.prompt} ${e.why}`)]
