@@ -26,7 +26,7 @@ const BY_HAND: Record<string, string> = {
   'soldi-q-grande': 'Gli dura di più, ma in media perde lo stesso',
   'soldi-q-perse': 'Il risultato dice poco: riguardo le mie decisioni',
   'soldi-q-quando': 'Prima di uscire di casa',
-  'soldi-q-rispettare': 'Portare solo quei soldi, senza carte',
+  'soldi-q-rispettare': 'Portare solo quei soldi, senza bancomat né carta di credito',
   'soldi-q-segnale': 'Chiami con mani deboli per rifarti di un piatto perso',
   'soldi-q-vincendo': 'È tilt anche questo',
   'soldi-q-recuperare': 'Se arrivassi adesso, mi siederei a questo tavolo?',

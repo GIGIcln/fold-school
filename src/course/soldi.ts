@@ -107,8 +107,8 @@ export const SOLDI: Lesson = {
       body: [
         { p: 'Prima di uscire di casa scegli due numeri: **quanto puoi perdere stasera** e **a che ora smetti.** Al tavolo, stanco e sotto di 300 €, non sei la persona giusta per deciderlo.' },
         { list: [
-          '**Per cominciare, uno o due buy-in.** È un consiglio nostro, non una regola.',
-          '**Porta solo quei soldi.** La carta di credito resta a casa.',
+          '**Parti da quanto puoi perdere senza conseguenze.** Per cominciare, al massimo un buy-in, anche quello minimo della sala. Se è troppo, quel tavolo non fa per te. È un consiglio nostro, non una regola.',
+          '**Porta solo quei soldi.** Bancomat e carta di credito restano a casa.',
           '**Il limite non si alza.** Se lo sposti quando ci arrivi, non era un limite.',
           '**Dillo a qualcuno**, prima. Cambiare idea diventa più difficile.',
         ] },
@@ -173,7 +173,7 @@ export const SOLDI: Lesson = {
           '**Svizzera: 0800 040 080.** È il numero verde nazionale per la dipendenza dal gioco d’azzardo. Risponde 24 ore su 24, è anonimo, anche in italiano.',
           '**In Ticino, di persona:** i consultori di Ingrado (GAT-P) seguono chi gioca e i familiari.',
         ] },
-        { p: 'Numeri e orari controllati il 26 dicembre 2026 sui siti di Istituto Superiore di Sanità, Gespa e Ingrado. Se non rispondono, cerca lì quelli aggiornati.' },
+        { p: 'Numeri e orari controllati il 26 dicembre 2026 sui siti di Istituto Superiore di Sanità, Gespa e Ingrado. La sera e nel fine settimana il numero italiano è chiuso: segnati di richiamare appena riapre. Se un numero non è più attivo, cerca su quei siti quello aggiornato.' },
       ],
       exercise: {
         id: 'soldi-es-aiuto', kind: 'choice', prompt: 'Un amico ha perso i soldi dell’affitto, non l’ha detto a casa e vuole tornare al casinò per recuperarli. Che cosa lo aiuta di più?',
@@ -216,7 +216,7 @@ export const SOLDI: Lesson = {
     },
     {
       id: 'soldi-q-rispettare', kind: 'choice', prompt: 'Qual è il modo più sicuro per rispettare il limite?',
-      options: ['Promettersi di stare attenti', 'Controllare lo stack ogni mezz’ora', 'Portare solo quei soldi, senza carte'], answer: 2, why: 'Così la decisione è già presa, e per cambiarla dovresti tornare a casa.',
+      options: ['Promettersi di stare attenti', 'Controllare lo stack ogni mezz’ora', 'Portare solo quei soldi, senza bancomat né carta di credito'], answer: 2, why: 'Così la decisione è già presa, e per cambiarla dovresti tornare a casa.',
     },
     {
       id: 'soldi-q-segnale', kind: 'choice', prompt: 'Quale di questi è un segnale di tilt?',

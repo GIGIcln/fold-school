@@ -26,7 +26,7 @@ const BY_HAND: Record<string, string> = {
   'cas-q-turno': 'Il tuo raise a 40 vale',
   'cas-q-showdown': 'Il full',
   'cas-q-carte': 'Dopo averle mostrate, quando il piatto è davanti a me',
-  'cas-q-aggiungere': 'No: posso aggiungerle solo prima della prossima mano',
+  'cas-q-aggiungere': 'No: posso aggiungerli solo prima della prossima mano',
   'cas-q-tasca': 'No: o gioco con tutto, o mi alzo',
   'cas-q-errore': 'Subito',
   'cas-q-ultimate': 'No: si gioca contro il banco',

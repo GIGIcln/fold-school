@@ -261,8 +261,8 @@ export const CASINO: Lesson = {
       options: ['Subito, se lo ha detto lui', 'Dopo averle mostrate, quando il piatto è davanti a me', 'Le butto coperte: non deve vederle'], answer: 1, why: 'Per vincere il piatto le tue due carte vanno scoperte. Le parole di Dino non sono un fold.',
     },
     {
-      id: 'cas-q-aggiungere', kind: 'choice', prompt: 'Hai 80 € davanti e altri 200 € di fiches in tasca. Ti arrivano due assi. Puoi giocarti anche quelle in tasca?',
-      options: ['Sì, se lo dico prima del flop', 'Sì, ma solo andando all-in', 'No: posso aggiungerle solo prima della prossima mano'], answer: 2, why: 'Vale quello che avevi davanti all’inizio della mano. Conviene rimettersi a posto quando lo stack scende, non quando arrivano le carte.',
+      id: 'cas-q-aggiungere', kind: 'choice', prompt: 'Hai 80 € di fiches davanti e 200 € in banconote nel portafoglio. Ti arrivano due assi. Puoi giocarti anche quei 200 €?',
+      options: ['Sì, se lo dico prima del flop', 'Sì, ma solo andando all-in', 'No: posso aggiungerli solo prima della prossima mano'], answer: 2, why: 'Vale quello che avevi davanti all’inizio della mano. Se vuoi aggiungerne, fallo tra una mano e l’altra, e solo entro il limite che avevi deciso prima di uscire.',
     },
     {
       id: 'cas-q-tasca', kind: 'choice', prompt: 'Ti sei seduto con 300 € e ora ne hai 900. Vuoi metterne via 600 e continuare. A Sanremo si può?',
