@@ -116,7 +116,7 @@ export const CASINO: Lesson = {
           `**Rake:** ${num(ONLINE.percent, 1)}%, con un massimo di ${num(ONLINE.cap, 2)} € se nella mano entrano almeno cinque giocatori. Su un piatto da ${onlinePot} € paghi ${num(onlineRake(onlinePot), 2)} €; al tavolo di questa app sarebbero ${takeRake([{ amount: onlinePot, split: false }], RAKE)[0]} fiches. Ai bui più bassi il massimo è molto più alto in proporzione: a 0,01/${num(ONLINE_LOW.bigBlind, 2)} € è di ${num(depth(ONLINE_LOW.cap, ONLINE_LOW.bigBlind))} big blind, quindi la percentuale si paga quasi sempre intera.`,
           '**Tempo:** hai 10 secondi per decidere, più una piccola riserva.',
           '**Fiches:** le muove il programma. [[string bet|String bet]] e fiche singola, che vedi nel prossimo passo, sono problemi del tavolo vero.',
-          '**Aiuti:** una semplice tabella delle mani iniziali è ammessa. I consigli in tempo reale sono vietati: **non usare il coach di questa app mentre giochi online.**',
+          '**Aiuti:** è ammessa solo una semplice tabella delle mani da giocare quando nessuno ha ancora puntato. Consigli in tempo reale e raccolte di tabelle più complete sono vietati, anche senza tavoli aperti: **finché il programma di PokerStars è acceso, tieni chiusa questa app.**',
         ] },
       ],
       exercise: amount('cas-es-rake', `In una sala il rake è del 5%, con un cap di ${SANREMO.cap} €, arrotondato per difetto all’euro. Il piatto è di 330 €. Quanto trattiene la sala?`, taken(330, SANREMO.cap), '€',
@@ -278,7 +278,7 @@ export const CASINO: Lesson = {
     },
     {
       id: 'cas-q-online', kind: 'choice', prompt: 'Giochi online su PokerStars.it e vorresti tenere aperto il coach di questa app per farti suggerire le mosse. Puoi?',
-      options: ['Sì: è un aiuto come un altro', 'No: i consigli in tempo reale sono vietati', 'Sì, se gioco ai bui più bassi'], answer: 1, why: 'Una semplice tabella delle mani iniziali è ammessa, uno strumento che ti dice che cosa fare no. Il coach serve qui, per imparare.',
+      options: ['Sì: è un aiuto come un altro', 'No: i consigli in tempo reale sono vietati', 'Sì, se gioco ai bui più bassi'], answer: 1, why: 'È ammessa solo una semplice tabella delle mani da giocare quando nessuno ha ancora puntato. Uno strumento che ti dice che cosa fare è vietato: il coach serve per imparare, prima o dopo.',
     },
     {
       id: 'cas-q-domanda', kind: 'choice', prompt: 'Quale domanda ti dice quanto costa giocare in quella sala?',

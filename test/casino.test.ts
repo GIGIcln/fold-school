@@ -52,7 +52,8 @@ const bodies = Object.fromEntries(CASINO.steps.map((s) => [s.id, s.body.map((b) 
 const IN_THE_TEXT: Record<string, string[]> = {
   'cas-buy-in': ['ti siedi con 200 fiches e il big blind è 2, quindi hai 100 big blind', '100 × 5 = 500 €', 'tra 200 e 1.000 €, cioè tra 40 e 200 big blind'],
   'cas-rake': ['è il 5%, al massimo 10 fiches', 'Piatto di 50 €: sotto i 60 € non si paga. Rake: 0 €', 'Piatto di 190 €: il 5% è 9,5 €, arrotondato per difetto. Rake: 9 €', 'Piatto di 1.300 €: il 5% sarebbe 65 €, ma il cap è 30. Rake: 30 €',
-    '5,5%, con un massimo di 3,50 €', 'Su un piatto da 100 € paghi 3,50 €; al tavolo di questa app sarebbero 5 fiches', 'a 0,01/0,02 € è di 100 big blind'],
+    '5,5%, con un massimo di 3,50 €', 'Su un piatto da 100 € paghi 3,50 €; al tavolo di questa app sarebbero 5 fiches', 'a 0,01/0,02 € è di 100 big blind',
+    'ammessa solo una semplice tabella delle mani da giocare quando nessuno ha ancora puntato', 'tieni chiusa questa app'],
   'cas-meta': ['fa raise a 30. Per te il call è 30 e il raise minimo 50', 'l’aumento è di 20. La metà è 10', '30 + 10 = 40', 'Metti 36 senza parlare: è sotto. Diventa un call da 30', 'Metti 45 senza parlare: è sopra. Devi completare il raise a 50'],
   'cas-q-meta': ['minimo è 80: 30 più del call. La metà è 15, quindi il confine è 65'],
 }
