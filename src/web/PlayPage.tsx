@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { PROFILE_IDS, PROFILES, STATION_ENTERS_AT_9 } from '../bots/profiles.ts'
 import { eventLine, madeHand, resultLines } from '../cli/testo.ts'
 import { describe, evaluate } from '../engine/evaluator.ts'
@@ -6,11 +6,12 @@ import type { Action } from '../engine/hand.ts'
 import type { PlayerView } from '../engine/view.ts'
 import type { Settings } from '../data/progress.ts'
 import type { CoachMode, Speed } from '../table/controller.ts'
-import { betSizes, moveFacts } from '../table/facts.ts'
+import { moveFacts } from '../table/facts.ts'
 import { fewHands, rate, ratesText } from '../table/observe.ts'
 import { BLINDS, BUY_IN, RAKE } from '../table/session.ts'
 import { CoachPanel, ReviewSummary } from './CoachPanel.tsx'
 import { Felt } from './Felt.tsx'
+import { Moves, useKeys } from './Moves.tsx'
 import { StepTitle } from './StepTitle.tsx'
 import { Text } from './Text.tsx'
 import type { Table, TableState } from './useTable.ts'
@@ -127,37 +128,17 @@ function Profiles() {
   )
 }
 
-/** Le mosse. Chi la usa le dà una `key` che cambia a ogni mossa, così l'importo riparte dal minimo. */
+/** Che cosa si può fare adesso: le mosse, la mano dopo, o aspettare. */
 function Controls({ table, view }: { table: Table; view: PlayerView }) {
-  const { legal } = view
-  const raise = legal?.raise
-  const [amount, setAmount] = useState(String(raise?.min ?? ''))
-  const field = useRef<HTMLInputElement>(null)
   const me = view.seats[view.seat]
-  const to = Number(amount)
-  const validAmount = raise && /^\d+$/.test(amount) && to >= raise.min && to <= raise.max
   const broke = view.result !== null && me.stack === 0
 
   const act = (action: Action) => { if (!table.waiting) table.request({ type: 'act', action }) }
   const goOn = () => { if (!table.waiting) table.request({ type: broke ? 'rebuy' : 'next' }) }
-  const fold = () => act({ type: 'fold' })
-  const stay = () => act({ type: legal!.canCheck ? 'check' : 'call' })
-  const increase = () => { if (raise && validAmount) act({ type: raise.type, to }) }
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.target instanceof HTMLSelectElement) return
-      if (event.target instanceof HTMLInputElement) return
-      const key = event.key.toLowerCase()
-      if (legal && key === 'f' && !legal.canCheck) fold()
-      else if (legal && key === 'c') stay()
-      else if (raise && key === 'r') field.current?.select()
-      else if (view.result && key === 'n') goOn()
-      else return
-      event.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+  useKeys((key) => {
+    if (!view.result || key !== 'n') return false
+    goOn()
+    return true
   })
 
   if (view.result) {
@@ -168,7 +149,7 @@ function Controls({ table, view }: { table: Table; view: PlayerView }) {
       </div>
     )
   }
-  if (!legal) {
+  if (!view.legal) {
     const out = me.folded || me.allIn
     return (
       <div className="controls">
@@ -177,30 +158,7 @@ function Controls({ table, view }: { table: Table; view: PlayerView }) {
       </div>
     )
   }
-  return (
-    <div className="controls">
-      <div className="moves">
-        {!legal.canCheck && <button type="button" disabled={table.waiting} onClick={fold}>Fold <kbd>F</kbd></button>}
-        <button type="button" disabled={table.waiting} onClick={stay}>{legal.canCheck ? 'Check' : `Call ${legal.callAmount}`} <kbd>C</kbd></button>
-        {raise && (
-          <form onSubmit={(event) => { event.preventDefault(); increase() }}>
-            <button type="submit" disabled={table.waiting || !validAmount}>{raise.type === 'bet' ? 'Bet' : 'Raise a'} {validAmount ? to : ''}{to === raise.max ? ' (all-in)' : ''}</button>
-            <input ref={field} inputMode="numeric" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value.trim())}
-              aria-label={`Importo, da ${raise.min} a ${raise.max}`} aria-invalid={!validAmount} />
-            <kbd>R</kbd>
-          </form>
-        )}
-      </div>
-      {raise && (
-        <div className="choices">
-          {betSizes(view).map(({ label, to: size }) => (
-            <button key={label} type="button" aria-pressed={to === size} onClick={() => setAmount(String(size))}>{label} <b>{size}</b></button>
-          ))}
-        </div>
-      )}
-      {raise && !validAmount && <p role="alert">Scrivi un numero intero da {raise.min} a {raise.max}.</p>}
-    </div>
-  )
+  return <div className="controls"><Moves view={view} disabled={table.waiting} act={act} /></div>
 }
 
 function SidePanel({ state: { view, seen, profiles, coach }, mode, setMode }: { state: TableState; mode: CoachMode; setMode: (mode: CoachMode) => void }) {
