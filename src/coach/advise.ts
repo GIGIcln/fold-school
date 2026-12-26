@@ -407,10 +407,13 @@ function postflop(spot: Spot): Choice {
       }
     }
     const showdown = made > categoryOf(evaluate(view.board)) || made > CATEGORY.pair
+    // Solo se il profilo si vede. Misurato: a ogni street e con ogni importo provato, contro di lei un bluff non rende più del check.
+    const station = inside.length === 1 && known[inside[0].seat] === 'station'
     return {
-      best: ['check'], okay: inside.length === 1 || showdown ? ['bet'] : [], basis: 'regola', topic: showdown ? 'valore' : 'bluff',
+      best: ['check'], okay: showdown || (inside.length === 1 && !station) ? ['bet'] : [], basis: 'regola', topic: showdown ? 'valore' : 'bluff',
       why: [
         showdown ? `Contro le mani che chiamerebbero una puntata hai ${quota(called * 100)} di equity: per puntare per valore ne serve nettamente più ${rivals === 1 ? 'della metà' : `della tua parte, ${quota(100 / (rivals + 1))}`}.`
+        : station ? 'Non hai ancora un punto: puntare sarebbe un bluff, e una calling station folda poco. Contro di lei punta quando hai un punto.'
         : inside.length === 1 ? 'Non hai ancora un punto: puntare sarebbe un bluff. Contro uno solo a volte funziona, ma non so dirti quanto spesso folderebbe.'
         : 'Non hai ancora un punto, e in tanti è facile che uno chiami: un bluff qui di solito perde.',
         ...outsLine,

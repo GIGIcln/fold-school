@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import type { ProfileId } from '../src/bots/profiles.ts'
 import { advise, type Advice } from '../src/coach/advise.ts'
 import { contrast, isVerdicts, judge, type Verdict } from '../src/coach/judge.ts'
 import { byTable, verdictText } from '../src/coach/text.ts'
@@ -68,6 +69,30 @@ test('oltre quattro volte l’importo normale è un errore, anche se la mossa er
   assert.match(verdictText(at('c c f f c', '7s 2d', 200)), /avrebbe scelto check/)
   assert.equal(at('', 'As Jd', 200, '', 3).grade, 'errore', 'apertura da cento big blind')
   assert.equal(at('', 'As Jd', 9, '', 3, 9).grade, 'buona', 'con poche fiches l’all-in è l’importo normale')
+})
+
+test('un bluff puro contro una calling station visibile è un errore; con un draw, un punto o un altro profilo no', () => {
+  const bluff = (hole: string, board: string, script: string, profile: ProfileId | null) => {
+    const view = viewFor(play(setup({ stacks: [200, 200], blinds: [1, 2], holes: [hole], board }), script), 0)
+    const a = advise(view, [null, profile])
+    const v = judge(a, { type: 'bet', to: Math.round(view.pot / 2) }, 0)
+    return { grade: v.grade, cost: v.cost, text: verdictText(v), why: a.why[0] }
+  }
+  const streets = [['Kh 9d 3c', 'r6 c k'], ['Kh 9d 3c 4s', 'r6 c k k k'], ['Kh 9d 3c 4s 2h', 'r6 c k k k k k']]
+  for (const [board, script] of streets) {
+    const station = bluff('Qs 7h', board, script, 'station')
+    assert.deepEqual([station.grade, station.cost], ['errore', null], board)
+    assert.match(station.text, /meglio check.*non si può calcolare/)
+    assert.match(station.why, /calling station folda poco/)
+    // A profili nascosti il voto e le parole sono quelli di uno sconosciuto.
+    const hidden = bluff('Qs 7h', board, script, null)
+    assert.equal(hidden.grade, 'al limite')
+    assert.doesNotMatch(hidden.why, /station/)
+    for (const profile of ['roccia', 'solido', 'maniaco'] as const) assert.equal(bluff('Qs 7h', board, script, profile).grade, 'al limite', profile)
+  }
+  assert.equal(bluff('Qs Jh', 'Kh 9d 3c', 'r6 c k', 'station').grade, 'al limite', 'gutshot')
+  assert.equal(bluff('7h 6h', 'Kh 8h 3c', 'r6 c k', 'station').grade, 'al limite', 'flush draw')
+  assert.equal(bluff('5s 3h', 'Kh 9d 3c', 'r6 c k', 'station').grade, 'al limite', 'coppia bassa')
 })
 
 /** In due al river: io chiamo una puntata, poi si vede come va. */
