@@ -19,6 +19,12 @@ const FREE_BELOW = 60
 const sanremo = (pot: number) => (pot < FREE_BELOW ? 0 : takeRake([{ amount: pot, split: false }], SANREMO)[0])
 const taken = (pot: number, cap: number) => takeRake([{ amount: pot, split: false }], { percent: 5, cap })[0]
 
+// PokerStars.it, dicembre 2026. Il suo rake non si arrotonda all'euro, quindi non passa da `takeRake`.
+const ONLINE = { percent: 5.5, bigBlind: 2, cap: 3.5 }
+const ONLINE_LOW = { bigBlind: 0.02, cap: 2 }
+const onlineRake = (pot: number) => Math.min((pot * ONLINE.percent) / 100, ONLINE.cap)
+const onlinePot = 100
+
 /** La regola del 50% di Sanremo: quanto vale una puntata più alta del call, senza annuncio, che non arriva al raise minimo. */
 export const halfRule = (call: number, minRaise: number, put: number): number => (put >= call + (minRaise - call) / 2 ? minRaise : call)
 
@@ -105,6 +111,13 @@ export const CASINO: Lesson = {
           return `Piatto di ${num(pot)} €: ${reason}. Rake: ${sanremo(pot)} €.`
         }) },
         { p: 'La sala può cambiare percentuale e cap quando vuole. Altrove la percentuale può essere più alta, oppure si paga a tempo. **Chiedilo prima di sederti:** è il costo del gioco.' },
+        { p: `**E online?** Le regole del gioco sono le stesse, il resto cambia. Esempio: PokerStars.it, tavoli 1/${ONLINE.bigBlind} €, dicembre 2026.` },
+        { list: [
+          `**Rake:** ${num(ONLINE.percent, 1)}%, con un massimo di ${num(ONLINE.cap, 2)} € se nella mano entrano almeno cinque giocatori. Su un piatto da ${onlinePot} € paghi ${num(onlineRake(onlinePot), 2)} €; al tavolo di questa app sarebbero ${takeRake([{ amount: onlinePot, split: false }], RAKE)[0]} fiches. Ai bui più bassi il massimo è molto più alto in proporzione: a 0,01/${num(ONLINE_LOW.bigBlind, 2)} € è di ${num(depth(ONLINE_LOW.cap, ONLINE_LOW.bigBlind))} big blind, quindi la percentuale si paga quasi sempre intera.`,
+          '**Tempo:** hai 10 secondi per decidere, più una piccola riserva.',
+          '**Fiches:** le muove il programma. [[string bet|String bet]] e fiche singola, che vedi nel prossimo passo, sono problemi del tavolo vero.',
+          '**Aiuti:** una semplice tabella delle mani iniziali è ammessa. I consigli in tempo reale sono vietati: **non usare il coach di questa app mentre giochi online.**',
+        ] },
       ],
       exercise: amount('cas-es-rake', `In una sala il rake è del 5%, con un cap di ${SANREMO.cap} €, arrotondato per difetto all’euro. Il piatto è di 330 €. Quanto trattiene la sala?`, taken(330, SANREMO.cap), '€',
         `Il 5% di 330 è ${num(330 * 0.05, 1)}, sotto il cap. Per difetto fa ${taken(330, SANREMO.cap)}.`),
@@ -262,6 +275,10 @@ export const CASINO: Lesson = {
     {
       id: 'cas-q-ultimate', kind: 'choice', prompt: 'Un casinò ti dice: “Niente cash game, ma abbiamo l’Ultimate Texas Hold’em”. Quello che hai imparato qui vale anche lì?',
       options: ['Sì, è lo stesso gioco', 'Sì, ma senza bui', 'No: si gioca contro il banco'], answer: 2, why: 'I punti sono gli stessi, ma non ci sono avversari da leggere né da far foldare. È un gioco da casinò con regole e premi suoi.',
+    },
+    {
+      id: 'cas-q-online', kind: 'choice', prompt: 'Giochi online su PokerStars.it e vorresti tenere aperto il coach di questa app per farti suggerire le mosse. Puoi?',
+      options: ['Sì: è un aiuto come un altro', 'No: i consigli in tempo reale sono vietati', 'Sì, se gioco ai bui più bassi'], answer: 1, why: 'Una semplice tabella delle mani iniziali è ammessa, uno strumento che ti dice che cosa fare no. Il coach serve qui, per imparare.',
     },
     {
       id: 'cas-q-domanda', kind: 'choice', prompt: 'Quale domanda ti dice quanto costa giocare in quella sala?',
