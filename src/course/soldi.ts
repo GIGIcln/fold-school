@@ -82,7 +82,7 @@ export const SOLDI: Lesson = {
         { p: 'Ecco quanti si trovano in perdita:' },
         { list: TIMES.map((times, i) => `**dopo ${num(times * 100)} mani:** ${three(spreads[i].map(({ losing }) => losing))}${i === TIMES.length - 1 ? '.' : ';'}`) },
         { p: `Cento mani sono una serata: secondo una guida, dal vivo se ne danno all’incirca da 20 a 30 all’ora. È una stima, non una misura. In quel tempo i tre si distinguono appena. Per vedere una differenza netta ne servono ${num(allHands)}, cioè circa ${num(allHands / PER_HOUR)} ore di gioco.` },
-        { p: 'E se vinci le prime serate, non sai ancora quale dei tre sei. **La cosa più probabile, per chi comincia, è essere il primo o stare peggio.**' },
+        { p: 'E se vinci le prime serate, non sai ancora quale dei tre sei. **La cosa più probabile, per chi comincia, è essere il primo o stare peggio.** Non è una misura, è una nostra deduzione: la maggior parte dei giocatori perde, e chi comincia ha ancora molto da imparare.' },
       ],
       exercise: {
         id: 'soldi-es-serata', kind: 'choice', prompt: 'Le tue prime tre serate al casinò finiscono tutte in attivo. Che cosa hai scoperto?',

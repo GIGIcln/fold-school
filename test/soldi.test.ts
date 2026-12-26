@@ -145,7 +145,7 @@ const RULES: Record<string, string[]> = {
     'Ecco quanti si trovano in perdita',
     'secondo una guida, dal vivo',
     'In quel tempo i tre si distinguono appena',
-    'E se vinci le prime serate, non sai ancora quale dei tre sei. **La cosa più probabile, per chi comincia, è essere il primo o stare peggio.**',
+    'E se vinci le prime serate, non sai ancora quale dei tre sei. **La cosa più probabile, per chi comincia, è essere il primo o stare peggio.** Non è una misura, è una nostra deduzione: la maggior parte dei giocatori perde, e chi comincia ha ancora molto da imparare.',
   ],
   'soldi-es-serata': [
     'Le tue prime tre serate al casinò finiscono tutte in attivo',
