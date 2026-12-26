@@ -43,7 +43,7 @@ export function eventLine(event: HandEvent, view: PlayerView): string {
 }
 
 export function resultLines(view: PlayerView): string[] {
-  const { shown, refund, pots } = view.result!
+  const { shown, refund, pots, rake } = view.result!
   const says = (seat: number, me: string, other: string) => `${view.seats[seat].id} ${view.seats[seat].id === 'Tu' ? me : other}`
   const lines = shown.map((seat) => {
     const all = [...view.seats[seat].hole!, ...view.board]
@@ -61,6 +61,8 @@ export function resultLines(view: PlayerView): string[] {
     const split = pot.winners.length > 1 ? ', diviso' : ''
     lines.push(`${label} (${pot.amount})${split}: ${pot.winners.map((w) => `${says(w.seat, 'vinci', 'vince')} ${w.amount}`).join(', ')}`)
   })
+  const taken = rake.reduce((sum, amount) => sum + amount, 0)
+  if (taken > 0) lines.push(`Rake: la sala trattiene ${taken === 1 ? '1 fiche' : `${taken} fiches`}`)
   return lines
 }
 

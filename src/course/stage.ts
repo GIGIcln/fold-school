@@ -1,5 +1,6 @@
 import { fullDeck, parseCards } from '../engine/cards.ts'
 import { applyAction, createHand, type Action, type HandState } from '../engine/hand.ts'
+import type { RakeRule } from '../engine/rake.ts'
 
 export interface Setup {
   stacks: number[]
@@ -9,10 +10,11 @@ export interface Setup {
   holes?: string[]
   board?: string
   names?: string[]
+  rake?: RakeRule
 }
 
 /** Prepara una mano con carte scelte, rispettando l'ordine di distribuzione vero. */
-export function setup({ stacks, button = 0, blinds = [50, 100], holes = [], board = '', names = [] }: Setup): HandState {
+export function setup({ stacks, button = 0, blinds = [50, 100], holes = [], board = '', names = [], rake }: Setup): HandState {
   const n = stacks.length
   const known = parseCards([...holes, board].join(' '))
   const spare = fullDeck().filter((card) => !known.includes(card))
@@ -25,7 +27,7 @@ export function setup({ stacks, button = 0, blinds = [50, 100], holes = [], boar
   deck.push(...spare) // il resto del mazzo, mai usato
   return createHand({
     players: stacks.map((stack, seat) => ({ id: names[seat] ?? `P${seat}`, stack })),
-    button, smallBlind: blinds[0], bigBlind: blinds[1], deck,
+    button, smallBlind: blinds[0], bigBlind: blinds[1], deck, rake,
   })
 }
 

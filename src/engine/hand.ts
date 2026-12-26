@@ -1,6 +1,7 @@
 import { fullDeck, type Card } from './cards.ts'
 import { evaluate } from './evaluator.ts'
 import { buildPots, refundUncalled, splitPot, type Pot, type Share } from './pots.ts'
+import { takeRake, type RakeRule } from './rake.ts'
 
 export type Street = 'preflop' | 'flop' | 'turn' | 'river' | 'finished'
 
@@ -19,6 +20,8 @@ export interface HandConfig {
   bigBlind: number
   /** Mazzo già mescolato: con lo stesso mazzo e le stesse azioni la mano è identica. */
   deck: Card[]
+  /** Manca nelle mani salvate prima di F3 e nelle lezioni: niente rake. */
+  rake?: RakeRule
 }
 
 export interface Seat {
@@ -42,7 +45,10 @@ export type HandEvent =
 
 export interface HandResult {
   refund: Share | null
+  /** `amount` è il piatto intero; ai vincitori va quello che resta dopo il rake. */
   pots: (Pot & { winners: Share[] })[]
+  /** Fiches trattenute dalla sala, una voce per piatto. */
+  rake: number[]
   /** Posti che mostrano le carte, in ordine. Vuoto se tutti gli altri hanno foldato. */
   shown: number[]
 }
@@ -72,13 +78,16 @@ export interface LegalActions {
 const NEXT_STREET = { preflop: 'flop', flop: 'turn', turn: 'river' } as const
 
 export function createHand(config: HandConfig): HandState {
-  const { players, button, smallBlind, bigBlind, deck } = config
+  const { players, button, smallBlind, bigBlind, deck, rake } = config
   const n = players.length
   if (n < 2 || n > 9) throw new Error('Servono da 2 a 9 giocatori')
   if (!(button >= 0 && button < n)) throw new Error('Bottone fuori dal tavolo')
   if (players.some((p) => !Number.isInteger(p.stack) || p.stack < 1)) throw new Error('Stack non valido')
   if (!Number.isInteger(smallBlind) || !Number.isInteger(bigBlind) || smallBlind < 1 || bigBlind < smallBlind) {
     throw new Error('Bui non validi')
+  }
+  if (rake !== undefined && !(rake.percent >= 0 && rake.percent <= 100 && Number.isInteger(rake.cap) && rake.cap >= 0)) {
+    throw new Error('Rake non valido')
   }
   if (deck.length !== 52 || !fullDeck().every((card) => deck.includes(card))) throw new Error('Il mazzo deve avere 52 carte diverse')
 
@@ -246,14 +255,20 @@ function finish(state: HandState) {
   const scores = new Map<number, number>()
   if (live.length > 1) for (const seat of live) scores.set(seat, evaluate([...seats[seat].hole, ...state.board]))
 
-  const pots = buildPots(seats.map((s) => ({ amount: s.total, folded: s.folded }))).map((pot) => {
+  const contested = buildPots(seats.map((s) => ({ amount: s.total, folded: s.folded }))).map((pot) => {
     const best = Math.max(...pot.eligible.map((seat) => scores.get(seat) ?? 0))
-    const winners = pot.eligible.filter((seat) => (scores.get(seat) ?? 0) === best)
-    return { ...pot, winners: splitPot(pot.amount, winners, config.button, seats.length) }
+    return { ...pot, best: pot.eligible.filter((seat) => (scores.get(seat) ?? 0) === best) }
   })
+  // "No flop, no drop": se la mano finisce prima del flop la sala non trattiene niente.
+  const rake = config.rake && state.board.length > 0
+    ? takeRake(contested.map(({ amount, best }) => ({ amount, split: best.length > 1 })), config.rake)
+    : contested.map(() => 0)
+  const pots = contested.map(({ best, ...pot }, i) => (
+    { ...pot, winners: splitPot(pot.amount - rake[i], best, config.button, seats.length) }
+  ))
   for (const pot of pots) for (const { seat, amount } of pot.winners) seats[seat].stack += amount
 
-  state.result = { refund, pots, shown: live.length > 1 ? showOrder(state, live, scores) : [] }
+  state.result = { refund, pots, rake, shown: live.length > 1 ? showOrder(state, live, scores) : [] }
   state.street = 'finished'
   state.toAct = null
 }

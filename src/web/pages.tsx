@@ -3,13 +3,17 @@ import { resultLines } from '../cli/testo.ts'
 import { allExercises, LESSONS } from '../course/index.ts'
 import { NEW_LESSON, QUIZ_SIZE, type Progress, type Update } from '../data/progress.ts'
 import type { HandsReply, PlayedHand } from '../data/replies.ts'
-import { archive, exportData, reason } from './archive.ts'
+import type { SpotId } from '../training/spots.ts'
+import { archive } from './archive.ts'
+import { HandVerdicts } from './CoachPanel.tsx'
 import { CardFace } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
 import { HandLog, signed } from './PlayPage.tsx'
+import { SpotList, SpotSeries } from './SpotTraining.tsx'
+import { StepTitle } from './StepTitle.tsx'
 
-const date = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+export const date = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 export function CoursePage({ progress, go }: { progress: Progress; go: (hash: string) => void }) {
   const isNew = LESSONS.every(({ id }) => !progress.lessons[id])
@@ -39,7 +43,7 @@ export function CoursePage({ progress, go }: { progress: Progress; go: (hash: st
           )
         })}
       </ol>
-      <p>Le lezioni su matematica, strategia, avversari, casinò dal vivo, gestione dei soldi e tornei arriveranno con le prossime versioni.</p>
+      <p>La lezione sui tornei arriverà con una prossima versione.</p>
     </div>
   )
 }
@@ -49,12 +53,18 @@ export function TrainingPage({ due, waiting, save }: { due: string[]; waiting: n
   const [series, setSeries] = useState<string[] | null>(null)
   const [index, setIndex] = useState(0)
   const exercise = series && allExercises.find(({ id }) => id === series[index])
+  /** La situazione che sto allenando; `round` cambia a ogni serie, così la nuova riparte da capo. */
+  const [training, setTraining] = useState<{ spot: SpotId; round: number } | null>(null)
 
+  if (training) {
+    const { spot, round } = training
+    return <SpotSeries key={round} spot={spot} again={() => setTraining({ spot, round: round + 1 })} exit={() => setTraining(null)} />
+  }
   if (exercise) {
     return (
       <div className="column">
         <h1>Allenamento</h1>
-        <p>Esercizio {index + 1} di {series.length}</p>
+        <StepTitle key={index}>Esercizio {index + 1} di {series.length}</StepTitle>
         <ExerciseView key={exercise.id} exercise={exercise} onAnswer={(correct) => save({ type: 'answer', exercise: exercise.id, correct })}
           next={{ label: index === series.length - 1 ? 'Fine' : 'Avanti', go: () => setIndex(index + 1) }} />
       </div>
@@ -63,11 +73,15 @@ export function TrainingPage({ due, waiting, save }: { due: string[]; waiting: n
   return (
     <div className="column">
       <h1>Allenamento</h1>
+      <h2>Ripasso</h2>
       <p>Qui tornano gli esercizi che hai sbagliato. Ognuno esce dal ripasso dopo due risposte giuste in giorni diversi.</p>
       {due.length > 0
         ? <button type="button" className="primary" onClick={() => { setSeries(due); setIndex(0) }}>{due.length === 1 ? 'Ripassa 1 esercizio' : `Ripassa ${due.length} esercizi`}</button>
         : <p>{waiting > 0 ? 'Per oggi hai finito.' : 'Non hai esercizi da ripassare.'}</p>}
       {waiting > 0 && <p>{waiting === 1 ? 'Un esercizio torna' : `${waiting} esercizi tornano`} un altro giorno.</p>}
+      <h2>Situazioni</h2>
+      <p>La stessa decisione, una mano dopo l’altra: tu scegli, il coach la commenta e si passa alla prossima. Queste mani non finiscono né in Revisione né nelle statistiche.</p>
+      <SpotList start={(spot) => setTraining({ spot, round: 0 })} />
     </div>
   )
 }
@@ -99,7 +113,7 @@ export function ReviewPage({ go }: { go: (hash: string) => void }) {
   )
 }
 
-function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; open: boolean; toggle: () => void }) {
+function HandRow({ hand: { at, net, view, verdicts }, open, toggle }: { hand: PlayedHand; open: boolean; toggle: () => void }) {
   return (
     <li>
       <button type="button" className="hand-row" aria-expanded={open} onClick={toggle}>
@@ -114,33 +128,10 @@ function HandRow({ hand: { at, net, view }, open, toggle }: { hand: PlayedHand; 
           <div>
             <HandLog view={view} />
             {resultLines(view).map((line) => <p key={line}>{line}.</p>)}
+            <HandVerdicts verdicts={verdicts} view={view} />
           </div>
         </div>
       )}
     </li>
-  )
-}
-
-export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDir: string }) {
-  const review = Object.keys(progress.review).length
-  const [exported, setExported] = useState<string | null>(null)
-  return (
-    <div className="column">
-      <h1>Progressi</h1>
-      <ul>
-        {LESSONS.map(({ id, title }) => {
-          const { best, passedAt } = progress.lessons[id] ?? NEW_LESSON
-          return <li key={id}><b>{title}</b>: {passedAt ? `superata il ${date(passedAt)}, miglior risultato ${best} su ${QUIZ_SIZE}` : best !== null ? `non ancora superata, miglior risultato ${best} su ${QUIZ_SIZE}` : 'verifica da fare'}</li>
-        })}
-        <li><b>Esercizi da ripassare</b>: {review}</li>
-      </ul>
-      <h2>I tuoi dati</h2>
-      <p>Progressi e mani restano su questo Mac, nella cartella <code>{dataDir}</code>.</p>
-      <button type="button" onClick={() => {
-        setExported(null)
-        exportData().then((done) => setExported(done ? 'Esportazione riuscita.' : null), (error) => setExported(reason(error)))
-      }}>Esporta in un file</button>
-      {exported && <p role="status">{exported}</p>}
-    </div>
   )
 }

@@ -1,21 +1,30 @@
+import { assignProfiles, type ProfileId } from '../bots/profiles.ts'
+import type { Verdict } from '../coach/judge.ts'
 import type { Card } from '../engine/cards.ts'
 import { applyAction, createHand, type Action, type HandState } from '../engine/hand.ts'
+import type { RakeRule } from '../engine/rake.ts'
 import { createRng, shuffledDeck } from '../engine/rng.ts'
 
 export const HERO = 0
 export const BUY_IN = 200
 export const BLINDS = { smallBlind: 1, bigBlind: 2 }
+/** Come i 2/5 di Mendrisio nel 2023: 5%, massimo 5 big blind. */
+export const RAKE: RakeRule = { percent: 5, cap: 10 }
 const BOT_NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gina', 'Ugo']
 
 /** Una sessione cash: quello che resta tra una mano e l'altra e la mano in corso. */
 export interface Session {
   seed: string
   players: { id: string; stack: number }[]
+  /** Come gioca ogni posto, per tutta la sessione; null al mio. */
+  profiles: (ProfileId | null)[]
   /** Bottone della prossima mano. */
   nextButton: number
   handNumber: number
   /** Quante volte ho comprato fiches, compresa la prima. */
   buyIns: number
+  /** Fiches trattenute dalla sala sui piatti che ho vinto. */
+  rakePaid: number
   hand: HandState | null
   actions: Action[]
 }
@@ -29,7 +38,13 @@ export interface HandRecord {
   smallBlind: number
   bigBlind: number
   deck: Card[]
+  /** Manca nelle mani giocate prima di F3: allora il rake non c'era. */
+  rake?: RakeRule
+  /** Come giocava ogni posto, null al mio. Manca nelle mani vecchie e in quelle giocate a profili nascosti. */
+  profiles?: (ProfileId | null)[]
   actions: Action[]
+  /** Che cosa pensava il coach delle mie mosse. Manca nelle mani giocate prima che ci fosse. */
+  verdicts?: Verdict[]
 }
 
 export function createSession(seed: string, seats: number): Session {
@@ -37,9 +52,11 @@ export function createSession(seed: string, seats: number): Session {
   return {
     seed,
     players: ['Tu', ...BOT_NAMES.slice(0, seats - 1)].map((id) => ({ id, stack: BUY_IN })),
+    profiles: assignProfiles(seed, seats),
     nextButton: createRng(`${seed}/bottone`).int(seats),
     handNumber: 0,
     buyIns: 1,
+    rakePaid: 0,
     hand: null,
     actions: [],
   }
@@ -53,7 +70,7 @@ export function nextHand(session: Session): Session {
   if (session.players[HERO].stack === 0) throw new Error('Hai finito le fiches: ricompra per continuare')
   const players = session.players.map((p) => ({ ...p, stack: p.stack || BUY_IN }))
   const button = session.nextButton
-  const hand = createHand({ players, button, ...BLINDS, deck: shuffledDeck(`${session.seed}/${session.handNumber}`) })
+  const hand = createHand({ players, button, ...BLINDS, rake: RAKE, deck: shuffledDeck(`${session.seed}/${session.handNumber}`) })
   return settle({
     ...session, players, hand, actions: [], nextButton: (button + 1) % players.length, handNumber: session.handNumber + 1,
   })
@@ -72,20 +89,34 @@ export function rebuy(session: Session): Session {
   }
 }
 
+/** Il rake della mano sui piatti che ho vinto; 0 finché non è finita. */
+export function heroRake({ result }: Pick<HandState, 'result'>): number {
+  if (!result) return 0
+  return result.pots.reduce((sum, { winners }, i) => (winners.some(({ seat }) => seat === HERO) ? sum + result.rake[i] : sum), 0)
+}
+
 /** A mano finita riporta gli stack ai giocatori. */
 function settle(session: Session): Session {
   if (inProgress(session)) return session
-  return { ...session, players: session.hand!.seats.map(({ id, stack }) => ({ id, stack })) }
+  return {
+    ...session,
+    players: session.hand!.seats.map(({ id, stack }) => ({ id, stack })),
+    rakePaid: session.rakePaid + heroRake(session.hand!),
+  }
 }
 
-export function record(session: Session, id: string, at: string): HandRecord {
+/** `withProfiles`: solo se l'utente li vede, perché la mano passa dalla pagina prima di arrivare al disco. */
+export function record(session: Session, id: string, at: string, withProfiles = false, verdicts: Verdict[] = []): HandRecord {
   if (!session.hand?.result) throw new Error('La mano non è ancora finita')
-  return { id, at, ...session.hand.config, actions: session.actions }
+  return {
+    id, at, ...session.hand.config, ...(withProfiles && { profiles: session.profiles }), actions: session.actions,
+    ...(verdicts.length > 0 && { verdicts }),
+  }
 }
 
 /** Rigioca una mano registrata; errore se non è valida o non arriva alla fine. */
-export function replay({ players, button, smallBlind, bigBlind, deck, actions }: HandRecord): HandState {
-  const hand = actions.reduce(applyAction, createHand({ players, button, smallBlind, bigBlind, deck }))
+export function replay({ players, button, smallBlind, bigBlind, deck, rake, actions }: HandRecord): HandState {
+  const hand = actions.reduce(applyAction, createHand({ players, button, smallBlind, bigBlind, deck, ...(rake !== undefined && { rake }) }))
   if (!hand.result) throw new Error('La mano registrata non è completa')
   return hand
 }

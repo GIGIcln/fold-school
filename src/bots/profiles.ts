@@ -1,0 +1,205 @@
+import { rankOf, suitOf } from '../engine/cards.ts'
+import { applyAction, type Action, type HandState } from '../engine/hand.ts'
+import { createRng, type Rng } from '../engine/rng.ts'
+import { viewFor, type PlayerView } from '../engine/view.ts'
+import { allCombos, equity, type Combo } from '../math/equity.ts'
+import { callTerms, requiredEquity } from '../math/odds.ts'
+import { BB_VS_BUTTON, handName, openRange, parseRange, percentOf } from '../strategy/ranges.ts'
+
+export const PROFILE_IDS = ['roccia', 'station', 'solido', 'maniaco'] as const
+export type ProfileId = (typeof PROFILE_IDS)[number]
+
+/** Quante mani su cento gioca una calling station in 9 posti: misurato, lo controlla `profiles-nine.test.ts`. */
+export const STATION_ENTERS_AT_9 = 37
+
+/**
+ * Quante volte su cento foldano, da soli nel big blind contro il bottone, a una puntata di metà piatto al flop,
+ * dopo un raise a 5 e il loro check. Misurato, lo controlla `profiles-cbet.test.ts`.
+ */
+export const FOLDS_TO_CBET: Record<ProfileId, number> = { roccia: 51, station: 14, solido: 45, maniaco: 61 }
+
+/**
+ * Cento mani a 6 posti, in fiches: il rake che paga in media ognuno, e lo scarto tipo dei risultati di un solido.
+ * Misurati su 36.000 mani tra bot; `table-costs.test.ts` li ricontrolla su 3.000.
+ */
+export const TABLE_PER_100 = { rake: 28, deviation: 260 }
+
+/**
+ * Come si presentano. Gli intervalli, in mani su cento a 6 posti, sono una scelta di progetto per renderli
+ * distinguibili: caricature, non statistiche di giocatori veri. `profiles.test.ts` controlla che i bot ci stiano.
+ */
+export const PROFILES: Record<ProfileId, { name: string; enters: [number, number]; raises: [number, number]; after: string }> = {
+  roccia: { name: 'Roccia', enters: [8, 16], raises: [3, 9], after: 'punta solo con punti forti e [[fold|folda]] presto' },
+  station: { name: 'Calling station', enters: [45, 65], raises: [2, 8], after: 'chiama molto, punta di rado e quasi mai in [[bluff]]' },
+  solido: { name: 'Solido', enters: [18, 28], raises: [14, 22], after: 'punta per [[valore]], ogni tanto in bluff, e guarda il prezzo prima di chiamare' },
+  maniaco: { name: 'Maniaco', enters: [55, 75], raises: [35, 55], after: 'punta e rilancia spesso, anche con poco' },
+}
+
+/** Le manopole di ogni profilo. Le prime quattro moltiplicano la larghezza delle tabelle preflop. */
+interface Style {
+  /** Con che mani entra se nessuno ha rilanciato, e con quali di queste rilancia. */
+  enter: number
+  open: number
+  /** Lo stesso contro un raise. */
+  defend: number
+  reraise: number
+  /** Dopo il flop punta se la sua equity supera di tante volte la parte che gli spetta, con questa frequenza. */
+  value: number
+  valueOften: number
+  /** Quanto spesso punta senza averne motivo. */
+  bluff: number
+  /** Come `value`, per rilanciare una puntata. */
+  raise: number
+  /** Equity in più, o in meno, rispetto al prezzo per chiamare. */
+  margin: number
+  /** Quanta equity si toglie per ogni puntata o raise altrui dopo il flop: chi punta di solito ha qualcosa. */
+  respect: number
+  /** Puntata, in parti di piatto. */
+  size: number
+}
+
+const STYLES: Record<ProfileId, Style> = {
+  roccia: { enter: 0.6, open: 0.28, defend: 0.5, reraise: 0.12, value: 1.5, valueOften: 0.8, bluff: 0.01, raise: 1.75, margin: 0.1, respect: 0.1, size: 0.6 },
+  station: { enter: 2.6, open: 0.2, defend: 2.2, reraise: 0.08, value: 1.65, valueOften: 0.35, bluff: 0.02, raise: 1.85, margin: -0.1, respect: 0.02, size: 0.4 },
+  solido: { enter: 1, open: 1, defend: 0.9, reraise: 0.3, value: 1.25, valueOften: 0.75, bluff: 0.15, raise: 1.65, margin: 0.03, respect: 0.06, size: 0.5 },
+  maniaco: { enter: 2.8, open: 2.2, defend: 2.2, reraise: 1.1, value: 1.15, valueOften: 0.75, bluff: 0.35, raise: 1.5, margin: 0, respect: 0.03, size: 0.6 },
+}
+
+const ALL = allCombos([])
+
+/** Quanto vale una mano prima del flop. Un punteggio nostro, che serve solo a scegliere quali mani aggiungere o togliere alle tabelle. */
+function strength(combo: Combo): number {
+  const [low, high] = combo.map(rankOf).sort((a, b) => a - b)
+  if (low === high) return 20 + 2 * high
+  const gap = Math.min(high - low - 1, 4)
+  return 1.6 * high + low - gap + (suitOf(combo[0]) === suitOf(combo[1]) ? 4 : 0)
+}
+const key = ([a, b]: Combo) => Math.max(a, b) * 52 + Math.min(a, b)
+const NAMES = new Map(ALL.map((combo) => [key(combo), handName(combo)]))
+const nameOf = (combo: Combo) => NAMES.get(key(combo))!
+/** A pari punteggio decide il nome, così i semi di una mano stanno sempre vicini. */
+const BY_STRENGTH = ALL.toSorted((a, b) => strength(b) - strength(a) || nameOf(a).localeCompare(nameOf(b)))
+
+/** Allarga o restringe un range fino a circa `percent`: toglie le mani più deboli o aggiunge le più forti tra quelle fuori. L'ultima mano entra con tutti i suoi semi. */
+export function resize(range: Combo[], percent: number): Combo[] {
+  const wanted = Math.max(1, Math.round((percent / 100) * ALL.length))
+  const inside = new Set(range.map(key))
+  const sorted = [...BY_STRENGTH.filter((c) => inside.has(key(c))), ...BY_STRENGTH.filter((c) => !inside.has(key(c)))]
+  let end = Math.min(wanted, sorted.length)
+  while (end < sorted.length && nameOf(sorted[end]) === nameOf(sorted[end - 1])) end++
+  return sorted.slice(0, end)
+}
+
+const scale = (range: Combo[], factor: number) => (factor === 1 ? range : resize(range, percentOf(range) * factor))
+
+/** Con che mani si apre da un posto. Dove manca la tabella: in due quella del bottone per tutti e due, al big blind quella di chi parla per primo in 9. */
+function table(view: PlayerView, seat: number): Combo[] {
+  const seats = view.seats.length
+  if (seats === 2) return openRange(0, 0, 3)!.range
+  return (openRange(seat, view.button, seats) ?? openRange(3, 0, 9)!).range
+}
+
+/** Quanto si stringe contro un raise: niente fino a 3 big blind, poi sempre di più. */
+const tighten = (level: number) => Math.min(1, (3 / level) ** 0.9)
+
+const preflopActions = (view: PlayerView) => view.log.flatMap((e) => (e.type === 'action' && e.street === 'preflop' ? [e] : []))
+
+/** Porta l'importo dentro i limiti e, se resterebbero poche fiches, le mette tutte. */
+function raiseTo(view: PlayerView, target: number): Action {
+  const { type, min, max } = view.legal!.raise!
+  const to = Math.max(min, Math.round(target))
+  return { type, to: to >= max * 0.7 ? max : to }
+}
+
+const stay = (view: PlayerView): Action => (view.legal!.canCheck ? { type: 'check' } : { type: 'call' })
+
+function preflop(view: PlayerView, style: Style, rng: Rng): Action {
+  const { legal, bigBlind, currentBet, button, seat } = view
+  const hand = key(view.seats[seat].hole as Combo)
+  const has = (range: Combo[]) => range.some((combo) => key(combo) === hand)
+  const moves = preflopActions(view)
+  const raiser = moves.findLast((e) => e.action === 'raise')?.seat
+
+  if (raiser === undefined) {
+    const mine = table(view, seat)
+    const limpers = moves.filter((e) => e.action === 'call').length
+    if (legal!.raise && has(scale(mine, style.open))) return raiseTo(view, bigBlind * (3 + limpers))
+    return legal!.canCheck || has(scale(mine, style.enter)) ? stay(view) : { type: 'fold' }
+  }
+
+  const theirs = table(view, raiser)
+  const level = tighten(currentBet / bigBlind)
+  const { pot, call } = callTerms(view.seats, seat, legal!.callAmount)
+  if (call >= view.seats[seat].stack * 0.4) {
+    // Si gioca quasi tutto: contano equity e prezzo. Chi chiama tanto suppone che gli altri rilancino con più mani.
+    const range = resize(theirs, Math.max(5, percentOf(theirs) * Math.max(0.3, level)) * style.defend)
+    const since = moves.slice(moves.findLastIndex((e) => e.action === 'raise'))
+    // Contro chi ha rilanciato e chiunque altro sia già dentro: di tutti contano le fiches, quindi anche le carte.
+    const inside = view.seats.filter((s, i) => i !== seat && !s.folded && (s.allIn || since.some((e) => e.seat === i && e.action !== 'fold')))
+    const mine = equity({ hero: view.seats[seat].hole as Combo, opponents: inside.map(() => range), board: [] }, { rng, samples: 400, exactLimit: 0 }).equity
+    return mine >= requiredEquity(pot, call) * (1 + style.margin) ? stay(view) : { type: 'fold' }
+  }
+
+  const entered = moves.some((e) => e.seat === seat && e.action !== 'check')
+  const fromBigBlind = (button + (view.seats.length === 2 ? 1 : 2)) % view.seats.length === seat
+  // Contro il bottone la difesa ha una tabella; contro gli altri si restringe in proporzione a quanto aprono.
+  const base = entered ? table(view, seat)
+    : fromBigBlind ? scale(parseRange(BB_VS_BUTTON), Math.min(1, percentOf(theirs) / percentOf(openRange(0, 0, 3)!.range)))
+    : scale(theirs, 0.6)
+  if (legal!.raise && has(scale(base, style.reraise * level))) return raiseTo(view, currentBet * 3)
+  // Per chiamare c'è un limite a quanto ci si stringe, vicino a quello degli all-in qui sopra: così tra i due casi non c'è un salto.
+  return has(scale(base, style.defend * Math.max(0.25, level))) ? stay(view) : { type: 'fold' }
+}
+
+/** Che mani suppone in mano a un avversario, da come ha giocato prima del flop. */
+function supposed(view: PlayerView, seat: number): Combo[] {
+  const moves = preflopActions(view).filter((e) => e.seat === seat).map((e) => e.action)
+  if (moves.includes('raise')) return table(view, seat)
+  return moves.includes('call') ? BY_STRENGTH.slice(0, ALL.length * 0.45) : ALL
+}
+
+function postflop(view: PlayerView, style: Style, rng: Rng): Action {
+  const { legal, seat, board, currentBet } = view
+  const live = view.seats.flatMap((s, i) => (i !== seat && !s.folded ? [i] : []))
+  const spot = { hero: view.seats[seat].hole as Combo, opponents: live.map((i) => supposed(view, i)), board }
+  const bets = view.log.filter((e) => e.type === 'action' && e.street !== 'preflop' && live.includes(e.seat) && (e.action === 'bet' || e.action === 'raise')).length
+  const { equity: mine, win, tie } = equity(spot, { rng, samples: 400, exactLimit: 0 })
+  // Se in nessuna prova perde, la prudenza non serve: non deve foldare un punto imbattibile, neanche se è di tutti.
+  const safe = win + tie > 0.9999
+  const believed = safe ? mine : mine - style.respect * bets
+  // 1 è la parte che spetterebbe a tutti se le mani fossero uguali.
+  const edge = believed * (live.length + 1)
+  const target = currentBet + (view.pot + legal!.callAmount) * style.size
+
+  if (legal!.canCheck) {
+    const bluffs = live.length <= 2 && rng.next() < style.bluff
+    return legal!.raise && (bluffs || (edge > style.value && rng.next() < style.valueOften)) ? raiseTo(view, target) : { type: 'check' }
+  }
+  if (legal!.raise && edge > style.raise && rng.next() < style.valueOften) return raiseTo(view, target)
+  const { pot, call } = callTerms(view.seats, seat, legal!.callAmount)
+  const price = requiredEquity(pot, call)
+  // La prudenza è intera da mezzo piatto in su: una puntata minuscola non spaventa e costa poco.
+  const caution = safe ? 0 : (style.margin + style.respect * bets) * Math.min(1, price / 0.25)
+  return mine >= price + caution ? { type: 'call' } : { type: 'fold' }
+}
+
+/** La mossa di un bot, dalla sola vista del suo posto. */
+export function profileBot(view: PlayerView, profile: ProfileId, rng: Rng): Action {
+  return (view.street === 'preflop' ? preflop : postflop)(view, STYLES[profile], rng)
+}
+
+/** Fa agire il bot di turno passandogli solo la sua vista. */
+export function playBotTurn(state: HandState, profile: ProfileId, rng: Rng): HandState {
+  return applyAction(state, profileBot(viewFor(state, state.toAct!), profile, rng))
+}
+
+/** Un profilo per bot, dal seed; al posto 0 siedo io. I primi quattro sono tutti diversi, poi si mescola chi siede dove. */
+export function assignProfiles(seed: string, seats: number): (ProfileId | null)[] {
+  const rng = createRng(`${seed}/profili`)
+  const shuffled = <T>(list: readonly T[]) => {
+    const rest = [...list]
+    return list.map(() => rest.splice(rng.int(rest.length), 1)[0])
+  }
+  const bots = [...shuffled(PROFILE_IDS), ...shuffled(PROFILE_IDS)].slice(0, seats - 1)
+  return [null, ...shuffled(bots)]
+}

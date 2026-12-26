@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PlayerView } from '../engine/view.ts'
-import type { Speed } from '../table/controller.ts'
+import type { CoachMode, Review, Speed, TableUpdate } from '../table/controller.ts'
 import { archive } from './archive.ts'
 import type { TableCommand, TableReply } from './table.worker.ts'
 
-export interface TableState {
-  view: PlayerView
-  handNumber: number
-  sessionNet: number
-}
+export type TableState = Extract<TableUpdate, { type: 'view' }>
+/** Gli avversari dell'ultima sessione, scoperti quando mi alzo. */
+export type Opponents = Extract<TableUpdate, { type: 'left' }>['players']
 
 /** La sessione al tavolo. Sta fuori dalla pagina Tavolo, così resta aperta mentre guardi una lezione. */
 export function useTable() {
@@ -17,6 +14,9 @@ export function useTable() {
   const [unsaved, setUnsaved] = useState(0)
   const [refused, setRefused] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [opponents, setOpponents] = useState<Opponents | null>(null)
+  /** Il riepilogo della modalità silenziosa. */
+  const [review, setReview] = useState<Review | null>(null)
   /** Vero dopo una mia mossa, finché il tavolo non risponde: evita i doppi clic. */
   const [waiting, setWaiting] = useState(false)
 
@@ -66,8 +66,13 @@ export function useTable() {
     send({ type: 'close' })
   }
 
-  function sit(seats: number, speed: Speed) {
+  /** Mi alzo anche se restano mani non salvate. */
+  const leaveNow = () => (worker.current ? send({ type: 'leave' }) : drop())
+
+  function sit(seats: number, speed: Speed, showProfiles: boolean, coach: CoachMode) {
     drop()
+    setOpponents(null)
+    setReview(null)
     const mine = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
     worker.current = mine
     mine.onmessage = ({ data }: MessageEvent<TableReply>) => {
@@ -81,7 +86,12 @@ export function useTable() {
         settling.current?.(data.unsaved)
         settling.current = null
         if (!closing.current) return
-        return data.unsaved ? setLeaving('bloccato') : drop()
+        return data.unsaved ? setLeaving('bloccato') : leaveNow()
+      }
+      if (data.type === 'left') {
+        setOpponents(data.players)
+        setReview(data.review)
+        return drop()
       }
       if (data.type === 'refused') return setRefused(true)
       if (data.type === 'unsaved') return setUnsaved(data.count)
@@ -95,10 +105,10 @@ export function useTable() {
       stopLeaving()
       setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')
     }
-    request({ type: 'start', seats, speed })
+    request({ type: 'start', seats, speed, showProfiles, coach })
   }
 
-  return { state, unsaved, refused, error, waiting, leaving, sit, leave, drop, settle, send, request }
+  return { state, opponents, review, unsaved, refused, error, waiting, leaving, sit, leave, leaveNow, settle, send, request }
 }
 
 export type Table = ReturnType<typeof useTable>

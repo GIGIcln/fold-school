@@ -32,6 +32,15 @@ test('un file illeggibile viene messo da parte, non cancellato', async () => {
   }
 })
 
+test('un byte rovinato dentro un testo mette da parte il file, anche se il JSON si legge', async () => {
+  // Rust mette U+FFFD al posto dei byte che non sono UTF-8.
+  const content = '["mano-\uFFFD1"]'
+  const disk = memoryDisk({ 'dati.json': content })
+  const store = await openStore(disk, 'dati.json', isList, [])
+  assert.deepEqual(store.value, [])
+  assert.equal(disk.files[store.setAside!], content)
+})
+
 test('se la scrittura fallisce il valore resta quello su disco', async () => {
   const disk = memoryDisk()
   const store = await openStore(disk, 'dati.json', isList, [])

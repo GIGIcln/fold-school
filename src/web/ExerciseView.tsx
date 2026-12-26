@@ -3,6 +3,7 @@ import { grade, shuffled, solution, type Answer, type Exercise } from '../course
 import { createRng } from '../engine/rng.ts'
 import { CardFace, Rows } from './Cards.tsx'
 import { Felt } from './Felt.tsx'
+import { RangeGrid } from './RangeGrid.tsx'
 import { Text } from './Text.tsx'
 
 interface ExerciseProps {
@@ -49,9 +50,9 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
         // Se il fuoco restasse su un'altra opzione cliccata prima, Invio la risceglierebbe.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       } else if (event.key === 'Enter') {
-        // Conferma dalla pagina o da una voce già scelta. Su link e altri pulsanti Invio fa il suo.
+        // Conferma dalla pagina, dal titolo che ha il fuoco o da una voce già scelta. Su link e altri pulsanti Invio fa il suo.
         const chosen = event.target.closest('.exercise') && event.target.getAttribute('aria-pressed') === 'true'
-        if (event.target !== document.body && !chosen) return
+        if (!event.target.matches('body, .step-title') && !chosen) return
         event.preventDefault() // altrimenti lo stesso Invio preme anche "Avanti", che prende il fuoco
         check()
       }
@@ -65,7 +66,7 @@ export function ExerciseView({ exercise, onAnswer, next }: ExerciseProps) {
   return (
     <form className="exercise" onSubmit={(event) => { event.preventDefault(); check() }}>
       <p className="prompt"><Text>{exercise.prompt}</Text></p>
-      {exercise.scene && ('rows' in exercise.scene ? <Rows rows={exercise.scene.rows} /> : <Felt view={exercise.scene.view} live />)}
+      {exercise.scene && ('rows' in exercise.scene ? <Rows rows={exercise.scene.rows} /> : 'grids' in exercise.scene ? <RangeGrid grids={exercise.scene.grids} /> : <Felt view={exercise.scene.view} live />)}
 
       {exercise.kind === 'choice' && (
         <div className="options">

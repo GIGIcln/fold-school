@@ -1,4 +1,4 @@
-import type { Speed } from '../table/controller.ts'
+import { COACH_MODES, type CoachMode, type Speed } from '../table/controller.ts'
 
 export const QUIZ_SIZE = 10
 export const QUIZ_PASS = 8
@@ -13,6 +13,10 @@ export interface LessonProgress {
 export interface Settings {
   seats: number
   speed: Speed
+  /** Manca nei file di v0.2.0: lo aggiunge `withDefaults`. */
+  showProfiles: boolean
+  /** Anche questa manca nei file di v0.2.0. */
+  coach: CoachMode
 }
 
 export interface Progress {
@@ -27,13 +31,16 @@ export type Update =
   | { type: 'step'; lesson: string; step: number }
   | { type: 'answer'; exercise: string; correct: boolean }
   | { type: 'quiz'; lesson: string; score: number }
-  | { type: 'settings'; settings: Settings }
+  /** Solo le impostazioni cambiate: le altre restano quelle salvate. */
+  | { type: 'settings'; settings: Partial<Settings> }
 
 const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 /** Risposte giuste, in giorni diversi, per uscire dal ripasso. */
 const DAYS_TO_CLEAR = 2
 
-export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale' } })
+export const emptyProgress = (): Progress => ({ lessons: {}, review: {}, settings: { seats: 6, speed: 'normale', showProfiles: true, coach: 'guidata' } })
+/** Una scelta che manca nel file, o che questa versione non riconosce, prende il valore predefinito: le altre restano. */
+export const withDefaults = (progress: Progress): Progress => ({ ...progress, settings: { ...emptyProgress().settings, ...validSettings(progress.settings) } })
 export const NEW_LESSON: LessonProgress = { step: 0, best: null, passedAt: null }
 
 const localDay = (date: Date) =>
@@ -43,7 +50,7 @@ export function applyUpdate(progress: Progress, update: Update, now: Date): Prog
   const { lessons, review } = progress
   switch (update.type) {
     case 'settings':
-      return { ...progress, settings: update.settings }
+      return { ...progress, settings: { ...progress.settings, ...update.settings } }
     case 'step':
       return { ...progress, lessons: { ...lessons, [update.lesson]: { ...NEW_LESSON, ...lessons[update.lesson], step: update.step } } }
     case 'quiz': {
@@ -73,8 +80,24 @@ type Fields = Record<string, unknown>
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max
-const isSettings = (value: unknown): value is Settings =>
-  isObject(value) && isInt(value.seats, 2, 9) && SPEEDS.includes(value.speed as Speed)
+const VALID: { [K in keyof Settings]: (value: unknown) => boolean } = {
+  seats: (value) => isInt(value, 2, 9),
+  speed: (value) => SPEEDS.includes(value as Speed),
+  showProfiles: (value) => typeof value === 'boolean',
+  coach: (value) => COACH_MODES.includes(value as CoachMode),
+}
+const FIELDS = Object.keys(VALID) as (keyof Settings)[]
+
+/** Le sole impostazioni che si riconoscono. */
+const validSettings = (value: unknown): Partial<Settings> =>
+  (isObject(value) ? Object.fromEntries(FIELDS.filter((field) => VALID[field](value[field])).map((field) => [field, value[field]])) : {})
+
+/** Le impostazioni valide tra quelle arrivate; null se una è sbagliata o non ce n'è nessuna. */
+function parseSettings(value: unknown): Partial<Settings> | null {
+  if (!isObject(value)) return null
+  const sent = FIELDS.filter((field) => value[field] !== undefined)
+  return sent.length && sent.every((field) => VALID[field](value[field])) ? validSettings(value) : null
+}
 
 /** Controlla un aggiornamento prima di salvarlo. */
 export function parseUpdate(value: unknown, known: { exercises: Set<string>; steps: Record<string, number> }): Update {
@@ -86,13 +109,15 @@ export function parseUpdate(value: unknown, known: { exercises: Set<string>; ste
     if (type === 'answer' && typeof exercise === 'string' && known.exercises.has(exercise) && typeof correct === 'boolean') {
       return { type, exercise, correct }
     }
-    if (type === 'settings' && isSettings(settings)) return { type, settings: { seats: settings.seats, speed: settings.speed } }
+    const changed = type === 'settings' && parseSettings(settings)
+    if (changed) return { type: 'settings', settings: changed }
   }
   throw new Error('Aggiornamento non valido')
 }
 
+/** Le impostazioni qui non contano: una sbagliata non deve far mettere da parte le lezioni. */
 export function isProgress(value: unknown): value is Progress {
-  return isObject(value) && isSettings(value.settings) && isObject(value.lessons) && isObject(value.review)
+  return isObject(value) && isObject(value.lessons) && isObject(value.review)
     && Object.values(value.lessons).every((l) => isObject(l) && isInt(l.step, 0, 1000)
       && (l.best === null || isInt(l.best, 0, QUIZ_SIZE)) && (l.passedAt === null || typeof l.passedAt === 'string'))
     && Object.values(value.review).every((days) => Array.isArray(days) && days.every((day) => typeof day === 'string'))

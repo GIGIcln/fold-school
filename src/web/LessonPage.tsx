@@ -6,13 +6,17 @@ import { QUIZ_PASS, QUIZ_SIZE, type LessonProgress, type Update } from '../data/
 import { Rows } from './Cards.tsx'
 import { ExerciseView } from './ExerciseView.tsx'
 import { Felt } from './Felt.tsx'
+import { RangeGrid } from './RangeGrid.tsx'
 import { Ranking } from './Ranking.tsx'
+import { StepTitle } from './StepTitle.tsx'
 import { Text } from './Text.tsx'
 
 function BlockView({ block }: { block: Block }) {
   if ('p' in block) return <p><Text>{block.p}</Text></p>
   if ('list' in block) return <ul>{block.list.map((item) => <li key={item}><Text>{item}</Text></li>)}</ul>
   if ('ranking' in block) return <Ranking />
+  if ('steps' in block) return <ol className="calc">{block.steps.map((line) => <li key={line}><Text>{line}</Text></li>)}</ol>
+  if ('grids' in block) return <RangeGrid grids={block.grids} />
   if ('rows' in block) return <Rows rows={block.rows} caption={block.caption} />
   return (
     <figure className="scene">
@@ -62,7 +66,7 @@ export function LessonPage({ lesson, progress, save, go }: LessonProps) {
       </nav>
       {quiz ? <Quiz lesson={lesson} passed={progress.passedAt !== null} save={save} go={go} /> : (
         <section key={current.id} className="step">
-          <h2>{current.title}</h2>
+          <StepTitle>{current.title}</StepTitle>
           {current.body.map((block, i) => <BlockView key={i} block={block} />)}
           <h3>Prova tu</h3>
           <ExerciseView exercise={current.exercise} onAnswer={(correct) => answer(current.exercise, correct)}
@@ -93,7 +97,7 @@ function Quiz({ lesson, passed, save, go }: { lesson: Lesson; passed: boolean; s
   if (!questions) {
     return (
       <section className="step">
-        <h2>Verifica</h2>
+        <StepTitle>Verifica</StepTitle>
         <p>{QUIZ_SIZE} domande. La superi con {QUIZ_PASS} risposte giuste e puoi ripeterla quando vuoi. Gli errori tornano in Allenamento.</p>
         {passed && <p>L’hai già superata.</p>}
         <button type="button" className="primary" onClick={start}>{passed ? 'Ripeti la verifica' : 'Inizia la verifica'}</button>
@@ -106,7 +110,7 @@ function Quiz({ lesson, passed, save, go }: { lesson: Lesson; passed: boolean; s
     const good = score >= QUIZ_PASS
     return (
       <section className="step">
-        <h2>{good ? 'Verifica superata' : 'Verifica non superata'}</h2>
+        <StepTitle key="esito">{good ? 'Verifica superata' : 'Verifica non superata'}</StepTitle>
         <p>{score === 1 ? '1 risposta giusta' : `${score} risposte giuste`} su {questions.length}.{!good && ` Ne servono ${QUIZ_PASS}.`}</p>
         {score < questions.length && <p>Le domande sbagliate ora sono in Allenamento.</p>}
         {good
@@ -120,7 +124,7 @@ function Quiz({ lesson, passed, save, go }: { lesson: Lesson; passed: boolean; s
   const exercise = questions[index]
   return (
     <section className="step">
-      <h2>Domanda {index + 1} di {questions.length}</h2>
+      <StepTitle key={index}>Domanda {index + 1} di {questions.length}</StepTitle>
       <ExerciseView key={exercise.id} exercise={exercise}
         onAnswer={(correct) => {
           const all = [...results, correct]

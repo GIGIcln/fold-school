@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { callEv, callTerms, combinations, hitProbability, impliedOddsNeeded, requiredEquity, ruleOfTwoAndFour } from '../src/math/odds.ts'
+import { callEv, callTerms, combinations, foldsNeeded, hitProbability, impliedOddsNeeded, requiredEquity, ruleOfTwoAndFour } from '../src/math/odds.ts'
 
 const near = (actual: number, expected: number, tolerance = 5e-5) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} invece di ${expected}`)
@@ -62,4 +62,13 @@ test('big blind corto: la parte che tornerebbe indietro non è rischiata', () =>
   assert.deepEqual(callTerms([seat(0), seat(20, { folded: true }), shortBlind], 0, 100), { pot: 50, call: 30 })
   // Se invece lo small blind può ancora chiamare, rischio tutto il call.
   assert.deepEqual(callTerms([seat(0), seat(20), shortBlind], 0, 100), { pot: 50, call: 100 })
+})
+
+test('quante volte devono foldare perché un bluff vada in pari', () => {
+  assert.equal(foldsNeeded(10, 5), 5 / 15)
+  assert.equal(foldsNeeded(20, 20), 0.5)
+  // Con 9 carte buone su 47 a mezzo piatto: 23 × 9/47 − 6 = −1,596 quando chiamano, 11 quando foldano.
+  assert.ok(Math.abs(foldsNeeded(11, 6, 9 / 47) - 1.5957 / 12.5957) < 1e-4)
+  // Se il conto è già in pari quando chiamano, non serve che foldi nessuno.
+  assert.equal(foldsNeeded(10, 5, 0.5), 0)
 })

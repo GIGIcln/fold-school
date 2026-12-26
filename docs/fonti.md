@@ -9,7 +9,59 @@ Consultate il 23/12/2026.
 - [Forum TDA, Big blind all-in for less](https://www.pokertda.com/forum/index.php?msg=9072): risposta di un amministratore del 2014, con esempi su big blind corto e apertura all-in sotto il minimo.
 - [Robert's Rules of Poker](https://www.pagat.com/docs/RobsPkrRulesHome.pdf), sezione 14: regole no-limit per cash e tornei; la regola 3 copre gli all-in incompleti dopo un check o un call.
 
-TDA è un regolamento per tornei. Le regole del cash nei casinò italiani vanno verificate in F3.
+TDA è un regolamento per tornei. Per il cash vedi sotto.
+
+## Rake al tavolo (F3)
+
+Consultate il 25/12/2026.
+
+- [Regolamenti dei giochi, Casinò di Sanremo](https://trasparenza.comune.sanremo.im.it/downloadArchivio.php/sanremo/utente2668/Regolamenti%20Giochi%20Casino%20Sanremo.pdf?gtp=1&file=sanremo/utente2668/Regolamenti+Giochi+Casino+Sanremo.pdf), febbraio 2020, sezione cash: rake "solitamente" del 5% con un massimo, per difetto all'euro, niente senza flop e sui piatti divisi, le puntate non viste non contano. I test di `rake.test.ts` riproducono i suoi due esempi. Il massimo non è scritto: 30 € si ricava dal secondo esempio.
+- [Volantino poker, Casinò Admiral Mendrisio](https://mendrisio.admiral.ch/wp-content/uploads/2023/10/Flyer-Poker-Digital-ITA.pdf), ottobre 2023: ai tavoli 2/5 il 5%, massimo 25 €. La riga porta la sigla PLO: che valga anche per l'Hold'em è un'inferenza. La sala da poker ha chiuso il 30 novembre 2026, il casinò no: la data è quella annunciata il 13 ottobre 2026 da [Tio.ch](https://www.tio.ch/ticino/attualita/1956222/poker-ruiu-mendrisio-marketing-casino-gioco-room-anni-azienda-admiral), letto il 26/12/2026.
+
+Il tavolo dell'app usa la percentuale di entrambe, il massimo di Mendrisio in proporzione (5 big blind, 10 fiches) e i dettagli di Sanremo. Non applica la sua soglia di 60 €, sotto cui il rake non si prende: è in euro fissi e il documento non la lega ai bui.
+
+## Preflop (F3)
+
+Consultate il 25/12/2026.
+
+- [PokerSkill, opening ranges](https://www.pokerskill.com/charts/opening-ranges/) , [tavoli da nove](https://www.pokerskill.com/charts/preflop/) e [3-bet](https://www.pokerskill.com/charts/3bet-ranges/), 22/12/2026, cash, 100 big blind. Per UTG, HJ, CO e BTN dichiara le soluzioni di un solver, che non nomina, con raise a 2,5 (3 dallo small blind); small blind, big blind e tavoli da nove sono "simplified teaching ranges". Il sito riporta "All rights reserved": le tabelle dell'app sono scritte da noi e `ranges.test.ts` controlla che stiano entro 3 punti dalle sue percentuali. Le singole mani non coincidono.
+- Importi, letti da un agente: [PokerStrategy](https://www.pokerstrategy.com/strategy/weekly-no-limit/bet-raise-sizes-preflop/), [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/3-bet/), [BlackRain79](https://www.blackrain79.com/2022/08/preflop-bet-sizing.html). Per aprire vanno da 2 a 4 big blind, con uno in più per ogni limp; la 3-bet è circa 3 volte il raise in posizione; fuori posizione va da 3,5 a 4 volte, o 3 volte più 1-2 big blind per PokerStrategy. La lezione usa 3 e 4.
+- 3-bet per valore dallo small blind contro il bottone, da 10-10 e A-Q suited in su, e quasi mai call: VIP-Grinders, stessa pagina.
+
+Lacune, dichiarate anche nella lezione:
+
+- **Big blind contro le altre posizioni.** [PokerStrategy](https://www.pokerstrategy.com/strategy/bss/2258/) difende l'8% contro UTG e il 25% contro il cutoff, [VIP-Grinders](https://www.vip-grinders.com/poker-strategy/big-blind-defense/) il 25-30% e il 40-48%. Troppo distanti per ricavarne una tabella: c'è solo quella contro il bottone.
+- **In due.** Trovate solo tabelle da torneo ([Poker Academy](https://poker.academy/blog/post/how-to-play-heads-up-poker-in-tournaments)) o percentuali senza condizioni ([DeucesCracked](https://www.deucescracked.com/blog/heads-up-poker-strategy-2026-guide)). `openRange` risponde `null`.
+
+## Avversari e tell (F3)
+
+- [Resoconto dell'Association for Psychological Science](https://www.psychologicalscience.org/news/were-only-human/calling-a-bluff-is-it-all-in-the-arms.html), 9 aprile 2013, riletto il 26/12/2026, sullo studio di Michael Slepian (Stanford): 20 video di meno di due secondi dalle World Series of Poker del 2009, giudicati da persone non esperte. Con il solo viso peggio del caso, con le sole braccia meglio. Il resoconto non dà percentuali né numero di partecipanti, e l'articolo originale non è stato letto: la lezione lo dice e non dà numeri.
+- I profili dei bot e quanto foldano alla c-bet non hanno una fonte: i primi sono scelte nostre, i secondi sono misurati sui bot (`profiles-cbet.test.ts`). La lezione dice tutte e due le cose.
+- Le frazioni con cui il coach restringe i range dopo il flop sono ipotesi nostre, dichiarate nella lezione “Postflop”.
+
+## Casinò dal vivo (F3)
+
+- [Regolamenti dei giochi, Casinò di Sanremo](https://trasparenza.comune.sanremo.im.it/downloadArchivio.php/sanremo/utente2668/Regolamenti%20Giochi%20Casino%20Sanremo.pdf?gtp=1&file=sanremo/utente2668/Regolamenti+Giochi+Casino+Sanremo.pdf), febbraio 2020, sezione cash, riletta il 26/12/2026: lista e posto, buy-in, puntate, fiche singola, regola del 50%, showdown, etichetta. `casino.test.ts` riproduce i suoi esempi sulla regola del 50%. La fiche singola che vale per intero ha come esempi solo flop, turn e river: che preflop non valga, perché ci sono i bui, è un'inferenza, sostenuta dalla regola TDA qui sotto. La mano nuova comincia quando il dealer inizia a mescolare. Sulle mance ai tavoli di poker non dice niente: la lezione invita a chiedere. Sulle assenze dal tavolo dà due limiti diversi, 20 e 40 minuti: la lezione non ne scrive nessuno.
+- [Regole TDA 2026](https://www.pokertda.com/view-poker-tda-rules/), versione 1.1 del 21 settembre 2026, regola 46, letta il 26/12/2026: davanti a una puntata **o a un buio**, una fiche sola è un call se non si dichiara prima il raise; se nessuno ha puntato, vale per intero. È un regolamento per tornei: per il cash conferma l'uso, non la regola di una sala.
+- Rake più alto o a tempo: [Pennsylvania Code, § 637a.17](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter637a/s637a.17.html), letto il 26/12/2026: ammette una percentuale fino al 10%, oppure una tariffa a tempo. È un limite di legge americano, non la tariffa di una sala: dice che i due modi esistono, non quanto si paga in Italia o in Svizzera.
+- Buy-in di Mendrisio nel 2023: il volantino citato in “Rake al tavolo”. Anche questa riga porta la sigla PLO, e la lezione lo dice.
+- PokerStars.it: [rake](https://www.pokerstars.it/poker/room/rake) e [strumenti vietati](https://www.pokerstars.it/poker/room/policy-di-utilizzo), riletti il 26/12/2026; [tempo per agire](https://www.pokerstars.it/poker/faq), riletto il 26/12/2026: nel cash 10 secondi, più una riserva di 15 preflop e 15 dopo, che cresce giocando. Pagine senza data: il rake va ricontrollato prima della release. Tra gli strumenti, sono ammesse solo semplici tabelle per i piatti non aperti, cioè quelli in cui nessuno ha ancora fatto call o raise; tabelle più complete e consigli in tempo reale sono vietati quando il client è in funzione, anche senza tavoli aperti. Che le string bet online non esistano è un'inferenza.
+- Far aspettare chi ha perso prima di mostrare la mano vincente è maleducato: consuetudine diffusa, senza una fonte.
+
+## Testa e soldi (F3)
+
+- [Potter van Loon e altri, PLOS ONE 2015](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115479), letto il 26/12/2026 nella sezione dei dati: cash game online, ottobre 2009 - settembre 2010, oltre 600.000 giocatori, uno per account. In attivo dopo il rake il 32%, senza rake il 37,5%; contando insieme tutte le mani, la perdita media è di 6,6 big blind ogni 100 (49 persi su 746 mani). Sono il rake: nella Tabella 1 la media per giocatore è −49 con il rake e 0 senza. I 16 big blind ogni 100 mani di rake che lo studio riporta sono una media per giocatore, dove chi ha giocato due mani pesa come chi ne ha giocate centomila: non si confrontano con il nostro tavolo. Gli autori avvertono che bonus e rakeback alzano un po' la quota vera. Per il gioco dal vivo una ricerca del 26/12/2026 non ha trovato misure, solo stime.
+- Mani all'ora dal vivo, da 20 a 30: [Deuces Cracked](https://www.deucescracked.com/learn/online-poker-vs-live-poker), 2026. È una guida, non una misura, e la lezione lo dice.
+- Rake a testa e scarto ogni cento mani: misurati sui bot (`table-costs.test.ts`), valgono solo per il tavolo dell'app. Circa sette serate su dieci entro 260 fiches dalla media: 71% su 1.800 serate del bot solido, misura del 26/12/2026 non ripetuta dai test. Le medie dei tre giocatori simulati (−28, 0, +28 fiches) sono ipotesi nostre, e la lezione lo dice.
+- Che chi comincia, con ogni probabilità, perda almeno il rake è una deduzione nostra: non abbiamo una misura sui soli principianti, e la lezione lo dice.
+- Quanti buy-in portare in una serata e i segnali del tilt sono consigli nostri, senza una fonte.
+- Descrizione del disturbo da gioco: [Istituto Superiore di Sanità, Gioco d'azzardo](https://www.iss.it/il-gioco-d-azzardo), pagina modificata il 14/01/2026, letta il 26/12/2026.
+
+Contatti per il gioco problematico, controllati il 26/12/2026. **Da ricontrollare prima di ogni release:**
+
+- Italia: [Telefono Verde dell'Istituto Superiore di Sanità](https://www.iss.it/numeri-verdi), 800 558822, dal lunedì al venerdì, 10-16. Scheda modificata il 19/06/2026. Si raggiunge anche dal numero unico dipendenze, 800 940789.
+- Svizzera: [Gespa](https://www.gespa.ch/it/prevenzione-contro-la-dipendenza-dal-gioco), autorità intercantonale di vigilanza sui giochi in denaro: 0800 040 080, 24 ore su 24, anonimo, nelle tre lingue nazionali.
+- Ticino: [Ingrado, disturbi comportamentali GAT-P](https://ingrado.ch/prestazioni/disturbi-comportamentali-gat-p/), a cui rimanda Gespa. Riporta lo stesso numero.
 
 ## Nomi e convenzioni delle lezioni (F2)
 

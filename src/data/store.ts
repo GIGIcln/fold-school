@@ -25,6 +25,8 @@ export async function openStore<T>(disk: Disk, file: string, isValid: (value: un
   const text = await disk.read(file)
   if (text !== null) {
     try {
+      // Rust mette U+FFFD al posto dei byte rovinati. Nei nostri dati quel segno non c'è mai.
+      if (text.includes('\uFFFD')) throw new Error('byte non leggibili')
       const parsed: unknown = JSON.parse(text)
       if (!isValid(parsed)) throw new Error('contenuto non riconosciuto')
       value = parsed
