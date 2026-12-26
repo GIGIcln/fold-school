@@ -6,7 +6,7 @@ import { COACH_MODES, type CoachMode, type CoachNote, type Review } from '../tab
 import { Text } from './Text.tsx'
 
 /** I numeri del consiglio, sempre insieme alle mani supposte e a che cosa decide: un conto o una regola. */
-function Reasons({ advice, view }: { advice: Advice; view: PlayerView }) {
+export function Reasons({ advice, view }: { advice: Advice; view: PlayerView }) {
   const { why, numbers, assumptions, basis, calc } = advice
   const reasons = why.map((line) => <p key={line}><Text>{line}</Text></p>)
   if (byTable(numbers)) return <>{reasons}<p className="basis">Decide una regola pratica.</p></>
