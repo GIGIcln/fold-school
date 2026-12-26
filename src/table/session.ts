@@ -90,7 +90,7 @@ export function rebuy(session: Session): Session {
 }
 
 /** Il rake della mano sui piatti che ho vinto; 0 finché non è finita. */
-export function heroRake({ result }: HandState): number {
+export function heroRake({ result }: Pick<HandState, 'result'>): number {
   if (!result) return 0
   return result.pots.reduce((sum, { winners }, i) => (winners.some(({ seat }) => seat === HERO) ? sum + result.rake[i] : sum), 0)
 }
