@@ -15,6 +15,15 @@ export const requiredEquity = (pot: number, call: number): number => call / (pot
 /** Valore atteso di un call, senza altre puntate dopo. */
 export const callEv = (equity: number, pot: number, call: number): number => equity * (pot + call) - call
 
+/**
+ * Quante volte devono foldare tutti perché una puntata senza valore vada in pari.
+ * `pot` è il piatto prima della puntata; `equity` quante volte vinco se chiamano, senza altre puntate dopo.
+ */
+export function foldsNeeded(pot: number, bet: number, equity = 0): number {
+  const called = equity * (pot + 2 * bet) - bet
+  return called >= 0 ? 0 : -called / (pot - called)
+}
+
 /** Probabilità esatta di vedere almeno un out nelle prossime `cards` carte. */
 export function hitProbability(outs: number, unseen: number, cards: number): number {
   return 1 - combinations(unseen - outs, cards) / combinations(unseen, cards)

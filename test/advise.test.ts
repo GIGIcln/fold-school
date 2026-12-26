@@ -326,7 +326,7 @@ test('coach e lezioni danno la stessa mossa', () => {
     const { best } = advise(view, view.seats.map(() => null))
     assert.ok(best[0] === moves[exercise.answer], `${exercise.id}: ${best} invece di ${moves[exercise.answer]}`)
   }
-  assert.ok(compared >= 9, `solo ${compared} esercizi confrontati`)
+  assert.ok(compared >= 15, `solo ${compared} esercizi confrontati`)
 })
 
 test('in partite a caso il consiglio è sempre legale, completo e coerente con i suoi numeri', () => {
