@@ -87,7 +87,7 @@ export const CASINO: Lesson = {
         { p: 'Il [[dealer]] dà le carte, raccoglie le puntate, dice a chi tocca e consegna il piatto. Non gioca contro di te e non ha interesse a farti perdere.' },
         { p: 'Se c’è un dubbio o una lite, decide il floor. Chiamarlo è normale, non è un’accusa: basta chiedere al dealer.' },
         { list: [
-          '**Hai visto un errore? Dillo subito.** A Sanremo una decisione su un piatto si può chiedere solo prima che inizi la mano dopo.',
+          '**Hai visto un errore? Dillo subito.** A Sanremo una decisione su un piatto si può chiedere solo prima che inizi la mano dopo, cioè prima che il dealer cominci a mescolare.',
           '**Non hai capito una puntata? Chiedi quanto è**, prima di muovere le fiches.',
           '**Quanto c’è nel piatto lo conti tu.** A Sanremo, in [[no-limit]], il dealer non è tenuto a dirtelo durante la mano.',
           '**Proteggi le tue carte:** tienici sopra una fiche. Se finiscono tra gli scarti, di solito la mano è persa.',
@@ -96,7 +96,7 @@ export const CASINO: Lesson = {
       exercise: {
         id: 'cas-es-dealer', kind: 'choice', prompt: 'Il dealer dà il piatto a un altro, ma secondo te avevi vinto tu. Che cosa fai?',
         options: ['Lo dico subito e, se serve, chiedo il floor', 'Aspetto la pausa e ne parlo con calma', 'Mi riprendo le fiches dal suo stack'], answer: 0,
-        why: 'Quando comincia la mano dopo, a Sanremo il risultato è definitivo. Le fiches degli altri non si toccano mai.',
+        why: 'A Sanremo il risultato è definitivo appena il dealer comincia a mescolare per la mano dopo. Le fiches degli altri non si toccano mai.',
       },
     },
     {
@@ -129,16 +129,17 @@ export const CASINO: Lesson = {
         { p: 'Nell’app clicchi un importo e non ci sono equivoci. Al tavolo vero contano le parole e i gesti. La regola che ti salva sempre è una: **di’ che cosa fai prima di muovere le fiches.** “Call.” “Raise a 30.” Poi le metti.' },
         { p: 'A Sanremo funziona così:' },
         { list: [
+          '**Metti le fiches davanti a te**, non nel mucchio al centro: le raccoglie il dealer.',
           '**Quello che dici vale.** Se dici “call” hai chiamato, anche se ci ripensi.',
           '**Senza parlare, un solo movimento.** Mettere il call e poi tornare allo stack per il raise è una [[string bet]]: resta un call.',
-          '**Una fiche sola, senza parlare, è un call**, anche se vale molto di più. Se invece nessuno ha ancora puntato, vale come puntata per intero.',
+          '**Una fiche sola, senza parlare, è un call**, anche se vale molto di più. Fa eccezione chi punta per primo dal flop in poi: lì vale per intero. Preflop no, perché i bui sono già una puntata.',
           '**Battere la mano sul tavolo è un check.** Attento ai gesti nervosi.',
           '**Aspetta il tuo turno.** Anche una dichiarazione fatta prima del tempo ti impegna, a meno che nel frattempo qualcuno prima di te punti o rilanci.',
         ] },
         { p: 'E di’ sempre il **totale**: “raise a 30”, non “raise di 20”. È anche il modo in cui conta questa app.' },
       ],
       exercise: {
-        id: 'cas-es-puntare', kind: 'choice', prompt: 'Ada punta 10. Vuoi fare raise a 50: senza dire niente metti nel piatto una sola fiche da 50. A Sanremo che cosa hai fatto?',
+        id: 'cas-es-puntare', kind: 'choice', prompt: 'Ada punta 10. Vuoi fare raise a 50: senza dire niente metti davanti a te una sola fiche da 50. A Sanremo che cosa hai fatto?',
         options: ['Raise a 50', 'Raise al minimo, 20', 'Call 10'], answer: 2, why: 'Una fiche sola senza annuncio è un call, e il dealer ti dà il resto. Bastava dire “raise a 50” prima di metterla.',
       },
     },
@@ -236,7 +237,7 @@ export const CASINO: Lesson = {
     amount('cas-q-cap', 'Il rake è del 5%, con un cap di 25 €. Il piatto è di 700 €. Quanto trattiene la sala?', taken(700, 25), '€', `Il 5% sarebbe ${num(35)}, ma oltre il cap non si va.`),
     {
       id: 'cas-q-prima-fiche', kind: 'choice', prompt: 'Al flop sei il primo a parlare. Metti una sola fiche da 25, senza dire niente. A Sanremo che cosa vale?',
-      options: ['Un bet di 25', 'Un check', 'Un bet pari al big blind'], answer: 0, why: 'Non c’è niente da chiamare, quindi la fiche vale per intero. È un call solo se qualcuno ha già puntato.',
+      options: ['Un bet di 25', 'Un check', 'Un bet pari al big blind'], answer: 0, why: 'Dal flop in poi, se nessuno ha ancora puntato, la fiche vale per intero. È un call quando c’è già una puntata, e preflop i bui lo sono.',
     },
     {
       id: 'cas-q-vedo-e', kind: 'choice', prompt: 'Bruno punta 20. Tu dici: “Call… anzi, raise a 60”. Che cosa vale, a Sanremo?',
@@ -245,7 +246,7 @@ export const CASINO: Lesson = {
     amount('cas-q-meta', `Ada punta ${quizHalf.bet}, Bruno fa raise a ${quizHalf.to}. Tu metti ${QUIZ_PUT} fiches senza parlare. Con la regola del 50%, a quanto viene portata la tua puntata?`, halfRule(quizHalf.to, quizHalf.min, QUIZ_PUT), 'fiches',
       `Il raise minimo è ${quizHalf.min}: ${quizHalf.min - quizHalf.to} più del call. La metà è ${(quizHalf.min - quizHalf.to) / 2}, quindi il confine è ${quizHalf.to + (quizHalf.min - quizHalf.to) / 2}. Con ${QUIZ_PUT} lo superi e devi completare.`, { view: quizHalf.view }),
     {
-      id: 'cas-q-due-tempi', kind: 'choice', prompt: 'Senza parlare metti nel piatto le fiches del call, poi torni al tuo stack e ne aggiungi altre per rilanciare. Come si chiama?',
+      id: 'cas-q-due-tempi', kind: 'choice', prompt: 'Senza parlare metti davanti a te le fiches del call, poi torni al tuo stack e ne aggiungi altre per rilanciare. Come si chiama?',
       options: ['Semi-bluff', 'String bet', '3-bet'], answer: 1, why: 'È una puntata in due tempi, e di solito resta un call. Così nessuno può guardare la reazione degli altri prima di decidere se rilanciare.',
     },
     {
@@ -270,7 +271,7 @@ export const CASINO: Lesson = {
     },
     {
       id: 'cas-q-errore', kind: 'choice', prompt: 'Ti accorgi che il dealer ha contato male il piatto. Quando lo dici?',
-      options: ['A fine serata, al floor', 'Subito', 'Mai: è scortese'], answer: 1, why: 'Dopo l’inizio della mano successiva di solito non si torna indietro.',
+      options: ['A fine serata, al floor', 'Subito', 'Mai: è scortese'], answer: 1, why: 'A Sanremo, quando il dealer comincia a mescolare per la mano dopo, non si torna più indietro.',
     },
     {
       id: 'cas-q-ultimate', kind: 'choice', prompt: 'Un casinò ti dice: “Niente cash game, ma abbiamo l’Ultimate Texas Hold’em”. Quello che hai imparato qui vale anche lì?',
