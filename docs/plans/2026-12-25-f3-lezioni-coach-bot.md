@@ -1,6 +1,6 @@
 # F3: lezioni 3-8, coach e bot con profili
 
-**Stato:** approvato dall’utente il 25/12/2026, con le proposte P1-P6. Si procede una consegna alla volta, con uno stop per il suo ok dopo ognuna.
+**Stato:** approvato dall’utente il 25/12/2026, con le proposte P1-P6. Otto consegne, ognuna con il suo ok. **F3 chiusa dall’utente il 26/12/2026**, a `56fecb8`: vedi "Esito" in fondo. Merge, push e release `v0.3.0` non ancora autorizzati.
 
 **Obiettivo:** l'utente completa le lezioni da "Matematica" a "Testa e soldi", gioca contro quattro tipi di bot riconoscibili e riceve dal coach consigli con i numeri. Le statistiche rimandano alla lezione giusta. Tutto offline, in italiano.
 
@@ -270,3 +270,10 @@ Tornei e ante al tavolo (F4), coach IA (F5), ripresa di una mano o di una verifi
 - Lezioni, coach nelle tre modalità, profili e statistiche provati nell'app vera, con dati separati.
 - Le mani e i progressi di `v0.2.0` si aprono senza avvisi e senza perdite.
 - Fonti nuove in `docs/fonti.md`.
+
+## Esito (26/12/2026, commit `56fecb8`)
+
+- 405 test su 405, 8 test Rust su 8, tipi e build.
+- **Nella build locale, con dati separati:** i 51 passi delle lezioni 3-8 e le sei verifiche, tutte 10 su 10; statistiche con 1, 2 e 300 mani (300 simulate); due serie da 10; le tre modalità del coach; dati di `v0.2.0` aperti senza avvisi né perdite; una mano, lezioni e Revisione con la rete negata al processo. Le lezioni sono state provate sull'ultimo commit, il resto su `caef4f7`: dopo sono cambiate solo alcune frasi.
+- **Non verificato:** le domande che le verifiche non hanno pescato, ⌘Q, Wi-Fi spento davvero, il `.dmg`, macOS prima della 27.3, lettore di schermo.
+- **Scelte fatte nella consegna 8:** i draw si allenano sempre davanti a una puntata, perché quando si può fare check quasi nessuna mossa è un errore; il margine del risultato non scende sotto quello misurato al nostro tavolo; in allenamento i profili sono nascosti anche al coach.
