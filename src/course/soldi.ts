@@ -60,7 +60,7 @@ export const SOLDI: Lesson = {
       id: 'soldi-rake',
       title: 'Quanto pesa il rake',
       body: [
-        { p: 'Il [[rake]] non si nota, perché lo paga chi ha appena vinto un piatto. Ma è lì a ogni mano.' },
+        { p: 'Il [[rake]] non si nota, perché lo paga chi ha appena vinto un piatto. Ma torna, piatto dopo piatto.' },
         { p: `Al tavolo di questa app, in ${SEATS} posti, i bot pagano in media circa **${rake} fiches a testa ogni cento mani**. In tutto fa ${rake} × ${SEATS} = ${rake * SEATS} fiches: ogni cento mani sparisce dal tavolo quasi un [[buy-in]] intero.` },
         { p: `È un numero di questo tavolo, dove i bot giocano piatti grandi, e non vale per tutte le sale. Nello studio online, contando insieme le mani di tutti, i giocatori perdevano in media ${num(STUDY.lossPer100, 1)} [[big blind]] ogni cento mani: sono quelli usciti dal tavolo con il rake. Qui ne escono ${rake / 2}, circa il doppio.` },
         { p: `Quindi per andare in pari non basta giocare bene quanto gli altri: **devi giocare meglio, abbastanza da coprire il rake.** Per questo conta dove ti siedi: quanto è il cap, e quanto sbagliano gli altri.` },
@@ -191,8 +191,8 @@ export const SOLDI: Lesson = {
       options: ['Circa uno su tre', 'Circa la metà', 'Circa due su tre'], answer: 0, why: `Il ${pct(STUDY.winners, 0)}. Senza rake sarebbero stati il ${pct(STUDY.withoutRake)}: comunque meno della metà.`,
     },
     {
-      id: 'soldi-q-limiti', kind: 'choice', prompt: 'Lo studio dice quanti vincono nei casinò dal vivo?',
-      options: ['Sì, il gioco è lo stesso', 'Sì, ma solo in Italia', 'No: i dati sono di partite online'], answer: 2, why: 'Le regole sono le stesse, ma rake, velocità e avversari cambiano. Dal vivo non abbiamo trovato dati simili.',
+      id: 'soldi-q-limiti', kind: 'choice', prompt: 'Uno studio ha misurato quanti giocatori di cash game online sono in attivo. Il risultato vale anche per i casinò dal vivo?',
+      options: ['Sì, il gioco è lo stesso', 'Sì, ma solo in Italia', 'Non si può dire: dal vivo mancano dati simili'], answer: 2, why: 'Le regole sono le stesse, ma rake, velocità e avversari cambiano. Misure fatte dal vivo non ne abbiamo trovate.',
     },
     {
       id: 'soldi-q-pari', kind: 'choice', prompt: 'Sei giocatori ugualmente bravi giocano insieme per anni, in una sala che prende il rake. Come va a finire, in media?',

@@ -17,7 +17,7 @@ const BY_HAND: Record<string, string> = {
   'soldi-es-alzarsi': 'Nessuna di queste',
   'soldi-es-aiuto': 'Parlargliene, e chiamare insieme un numero di aiuto',
   'soldi-q-studio': 'Circa uno su tre',
-  'soldi-q-limiti': 'No: i dati sono di partite online',
+  'soldi-q-limiti': 'Non si può dire: dal vivo mancano dati simili',
   'soldi-q-pari': 'Perdono tutti',
   'soldi-q-costo': '84 fiches', // 28 × 3
   'soldi-q-buy-in': '8 buy-in', // 2.400 / 300
