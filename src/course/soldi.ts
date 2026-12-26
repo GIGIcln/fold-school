@@ -62,7 +62,7 @@ export const SOLDI: Lesson = {
       body: [
         { p: 'Il [[rake]] non si nota, perché lo paga chi ha appena vinto un piatto. Ma torna, piatto dopo piatto.' },
         { p: `Al tavolo di questa app, in ${SEATS} posti, i bot pagano in media circa **${rake} fiches a testa ogni cento mani**. In tutto fa ${rake} × ${SEATS} = ${rake * SEATS} fiches: ogni cento mani sparisce dal tavolo quasi un [[buy-in]] intero.` },
-        { p: `È un numero di questo tavolo, dove i bot giocano piatti grandi, e non vale per tutte le sale. Nello studio online, contando insieme le mani di tutti, i giocatori perdevano in media ${num(STUDY.lossPer100, 1)} [[big blind]] ogni cento mani: sono quelli usciti dal tavolo con il rake. Qui ne escono ${rake / 2}, circa il doppio.` },
+        { p: `È un numero di questo tavolo, dove i bot giocano piatti grandi, e non vale per tutte le sale. Nello studio online, contando insieme le mani di tutti, i giocatori perdevano in media ${num(STUDY.lossPer100, 1)} [[big blind]] ogni cento mani: sono quelli usciti dal tavolo con il rake. Qui ${rake} fiches sono ${rake / 2} big blind, circa il doppio.` },
         { p: `Quindi per andare in pari non basta giocare bene quanto gli altri: **devi giocare meglio, abbastanza da coprire il rake.** Per questo conta dove ti siedi: quanto è il cap, e quanto sbagliano gli altri.` },
       ],
       exercise: amount('soldi-es-rake', 'Siete in sei e giocate tutti ugualmente bene. In una serata il rake ha preso 240 fiches. Quante ne perde in media ognuno?', 240 / SEATS, 'fiches',
@@ -81,7 +81,7 @@ export const SOLDI: Lesson = {
         ] },
         { p: 'Ecco quanti si trovano in perdita:' },
         { list: TIMES.map((times, i) => `**dopo ${num(times * 100)} mani:** ${three(spreads[i].map(({ losing }) => losing))}${i === TIMES.length - 1 ? '.' : ';'}`) },
-        { p: `Cento mani sono una serata: secondo le guide dal vivo se ne danno all’incirca da 20 a 30 all’ora. È una stima, non una misura. In quel tempo i tre si distinguono appena. Per vedere una differenza netta ne servono ${num(allHands)}, cioè circa ${num(allHands / PER_HOUR)} ore di gioco.` },
+        { p: `Cento mani sono una serata: secondo una guida, dal vivo se ne danno all’incirca da 20 a 30 all’ora. È una stima, non una misura. In quel tempo i tre si distinguono appena. Per vedere una differenza netta ne servono ${num(allHands)}, cioè circa ${num(allHands / PER_HOUR)} ore di gioco.` },
         { p: 'E se vinci le prime serate, non sai ancora quale dei tre sei. **La cosa più probabile, per chi comincia, è essere il primo o stare peggio.**' },
       ],
       exercise: {

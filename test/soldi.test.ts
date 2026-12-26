@@ -56,7 +56,7 @@ const bodies = Object.fromEntries(SOLDI.steps.map((s) => [s.id, s.body.map((b) =
 
 const IN_THE_TEXT: Record<string, string[]> = {
   'soldi-realta': ['PLOS ONE nel 2015', 'oltre 600.000 giocatori', 'il 32%', 'il 37,5%'],
-  'soldi-rake': ['circa **28 fiches a testa ogni cento mani**', '28 × 6 = 168 fiches', 'in media 6,6 [[big blind]] ogni cento mani', 'Qui ne escono 14, circa il doppio'],
+  'soldi-rake': ['circa **28 fiches a testa ogni cento mani**', '28 × 6 = 168 fiches', 'in media 6,6 [[big blind]] ogni cento mani', 'Qui 28 fiches sono 14 big blind, circa il doppio'],
   'soldi-serata': ['entro 260 fiches dalla sua media circa sette volte su dieci', 'perde in media 28 fiches', 'da 20 a 30 all’ora. È una stima', 'ne servono 10.000, cioè circa 400 ore'],
   'soldi-es-serata': ['circa 10 volte su 100'], // (1 − 0,543)³ = 0,096
   'soldi-es-rake': ['Siete in sei'],

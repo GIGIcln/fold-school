@@ -69,7 +69,7 @@ const IN_THE_TEXT: Record<string, string[]> = {
   'cas-buy-in': ['ti siedi con 200 fiches e il big blind è 2, quindi hai 100 big blind', '100 × 5 = 500 €', 'tra 200 e 1.000 €, cioè tra 40 e 200 big blind'],
   'cas-rake': ['è il 5%, al massimo 10 fiches', '“solitamente” del 5%, arrotondato per difetto all’euro', 'hai 10 secondi per decidere', 'Piatto di 50 €: sotto i 60 € non si paga. Rake: 0 €', 'Piatto di 190 €: il 5% è 9,5 €, arrotondato per difetto. Rake: 9 €', 'Piatto di 1.300 €: il 5% sarebbe 65 €, ma il cap è 30. Rake: 30 €',
     '5,5%, con un massimo di 3,50 €', 'Su un piatto da 100 € paghi 3,50 €; al tavolo di questa app sarebbero 5 fiches', 'a 0,01/0,02 € è di 100 big blind',
-    'ammessa solo una semplice tabella delle mani da giocare quando nessuno ha ancora puntato', 'tieni chiusa questa app'],
+    'ammessa solo una semplice tabella delle mani da giocare quando nessuno, prima di te, ha fatto call o raise', 'tieni chiusa questa app'],
   'cas-puntare': ['Una fiche sola, senza parlare, è un call**', 'chi punta per primo dal flop in poi: lì vale per intero. Preflop no', 'davanti a te**, non nel mucchio al centro', 'resta un call'],
   'cas-dealer': ['prima che il dealer cominci a mescolare'],
   'cas-etichetta': ['hai un minuto, poi la mano è persa'],
