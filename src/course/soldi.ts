@@ -10,7 +10,7 @@ const amount = (id: string, prompt: string, answer: number, unit: string, why: s
 const outOf100 = (share: number) => num(share * 100)
 
 // Potter van Loon e altri, PLOS ONE 2015
-const STUDY = { winners: 0.32, withoutRake: 0.375, rakePer100: 16 }
+const STUDY = { winners: 0.32, withoutRake: 0.375, lossPer100: 6.6 }
 const sample = 200
 const saved = Math.round((STUDY.withoutRake - STUDY.winners) * sample)
 
@@ -35,7 +35,7 @@ const PER_HOUR = 25
 export const SOLDI: Lesson = {
   id: 'soldi',
   title: 'Testa e soldi',
-  summary: 'Perché quasi tutti perdono, quanto puoi permetterti e quando alzarti.',
+  summary: 'Perché la maggior parte perde, quanto puoi permetterti e quando alzarti.',
   steps: [
     {
       id: 'soldi-realta',
@@ -60,7 +60,7 @@ export const SOLDI: Lesson = {
       body: [
         { p: 'Il [[rake]] non si nota, perché lo paga chi ha appena vinto un piatto. Ma è lì a ogni mano.' },
         { p: `Al tavolo di questa app, in ${SEATS} posti, i bot pagano in media circa **${rake} fiches a testa ogni cento mani**. In tutto fa ${rake} × ${SEATS} = ${rake * SEATS} fiches: ogni cento mani sparisce dal tavolo quasi un [[buy-in]] intero.` },
-        { p: `È un numero di questo tavolo, dove i bot giocano piatti grandi, e non vale per tutte le sale. Nello studio online il rake toglieva in media ${STUDY.rakePer100} [[big blind]] ogni cento mani; qui sono ${rake / 2}.` },
+        { p: `È un numero di questo tavolo, dove i bot giocano piatti grandi, e non vale per tutte le sale. Nello studio online, contando insieme le mani di tutti, i giocatori perdevano in media ${num(STUDY.lossPer100, 1)} [[big blind]] ogni cento mani: sono quelli usciti dal tavolo con il rake. Qui ne escono ${rake / 2}, circa il doppio.` },
         { p: `Quindi per andare in pari non basta giocare bene quanto gli altri: **devi giocare meglio, abbastanza da coprire il rake.** Per questo conta dove ti siedi: quanto è il cap, e quanto sbagliano gli altri.` },
       ],
       exercise: amount('soldi-es-rake', 'Siete in sei e giocate tutti ugualmente bene. In una serata il rake ha preso 240 fiches. Quante ne perde in media ognuno?', 240 / SEATS, 'fiches',
