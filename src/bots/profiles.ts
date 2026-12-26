@@ -19,6 +19,12 @@ export const STATION_ENTERS_AT_9 = 37
 export const FOLDS_TO_CBET: Record<ProfileId, number> = { roccia: 51, station: 14, solido: 45, maniaco: 61 }
 
 /**
+ * Cento mani a 6 posti, in fiches: il rake che paga in media ognuno, e lo scarto tipo dei risultati di un solido.
+ * Misurati su 36.000 mani tra bot; `table-costs.test.ts` li ricontrolla su 3.000.
+ */
+export const TABLE_PER_100 = { rake: 28, deviation: 260 }
+
+/**
  * Come si presentano. Gli intervalli, in mani su cento a 6 posti, sono una scelta di progetto per renderli
  * distinguibili: caricature, non statistiche di giocatori veri. `profiles.test.ts` controlla che i bot ci stiano.
  */
