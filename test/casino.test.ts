@@ -7,7 +7,7 @@ const exercises: Exercise[] = [...CASINO.steps.map((s) => s.exercise), ...CASINO
 
 /** Risposte trovate a mano, con il regolamento di Sanremo del 2020 davanti. */
 const BY_HAND: Record<string, string> = {
-  'cas-es-sedersi': 'Chiedi quali tavoli cash ci sono, Ti fai mettere in lista, Ti siedi quando chiamano il tuo nome, Compri le fiches, Giochi quando arriva il tuo big blind',
+  'cas-es-sedersi': 'Chiedi quali tavoli cash ci sono, Ti fai mettere in lista, Ti siedi quando chiamano il tuo nome, Giochi quando arriva il tuo big blind',
   'cas-es-buy-in': '300 €', // 100 × 3
   'cas-es-dealer': 'Lo dico subito e, se serve, chiedo il floor',
   'cas-es-rake': '16 €', // 16,5 per difetto

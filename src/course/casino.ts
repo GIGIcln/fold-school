@@ -53,13 +53,13 @@ export const CASINO: Lesson = {
         { list: [
           '**Chiedi del [[cash game]] di Texas Hold’em.** Molti casinò offrono l’[[Ultimate Texas Hold’em]]: il nome è simile, ma è un altro gioco, contro il banco.',
           '**Mettiti in lista.** Il posto lo assegna il responsabile dei tavoli, il [[floor]]. A Sanremo, se ti chiamano e non rispondi, finisci in fondo alla lista.',
-          '**Siediti e compra le fiches.** Le banconote non si giocano.',
+          '**Siediti e compra le fiches**, al tavolo o alla cassa: dipende dalla sala. Le banconote non si giocano.',
           '**Aspetta il tuo big blind.** A Sanremo puoi anche entrare subito, pagando una cifra pari al big blind. Aspettare non costa niente, e intanto guardi come giocano gli altri.',
         ] },
       ],
       exercise: {
         id: 'cas-es-sedersi', kind: 'order', prompt: 'Sei appena arrivato in sala. Metti in ordine quello che fai.',
-        items: ['Chiedi quali tavoli cash ci sono', 'Ti fai mettere in lista', 'Ti siedi quando chiamano il tuo nome', 'Compri le fiches', 'Giochi quando arriva il tuo big blind'],
+        items: ['Chiedi quali tavoli cash ci sono', 'Ti fai mettere in lista', 'Ti siedi quando chiamano il tuo nome', 'Giochi quando arriva il tuo big blind'],
         why: 'Prima si chiede, poi ci si siede. E le prime mani guardate da fuori sono informazioni gratis.',
       },
     },
