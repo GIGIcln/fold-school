@@ -45,6 +45,7 @@ Consultate il 25/12/2026. Vanno in `docs/fonti.md` con la consegna che le usa.
 | [Tio.ch, chiusura della poker room di Mendrisio](https://www.tio.ch/ticino/attualita/1956222/poker-ruiu-mendrisio-marketing-casino-gioco-room-anni-azienda-admiral) | Ultimo giorno: 30 novembre 2026 | Letta da un agente. Il sito del casinò elenca ancora i tavoli cash: pagina non aggiornata |
 | [Assopoker, sala PokerStars di Campione](https://www.assopoker.com/poker-live/pokerstars-campione/) | Cash tutti i giorni, con orari. Aggiornata il 21/12/2026 | Bui, buy-in e rake non indicati. [campione.poker](https://campione.poker/) scrive "Cash tables are not yet opened": non si capisce se non hanno mai aperto o se in quel momento erano chiusi |
 | [CasinoRating, Casinò Lugano](https://casinorating.ch/en/casinos/casino-lugano/) | Nessun tavolo cash, solo Ultimate Texas Hold'em contro il banco. Dicembre 2026 | Fonte non ufficiale |
+| PokerStars.it: [rake](https://www.pokerstars.it/poker/room/rake), [tempo per agire](https://www.pokerstars.it/poker/faq), [strumenti vietati](https://www.pokerstars.it/poker/room/policy-di-utilizzo) | Hold'em 1/2: 5,5%, massimo 1,50 € in 2, 2,50 € in 3-4, 3,50 € da 5 in su; 0,01/0,02: 5,5%, massimo 2 € da 5 in su. Niente rake senza flop. Cash: 10 secondi più il time bank. Vietati i consigli in tempo reale, ammesse semplici tabelle di mani iniziali | Pagine senza data: ricontrollare il rake prima della release. Regolamento Hold'em e contratto di conto non letti (i PDF non si aprono). Che le string bet non esistano online è un'inferenza |
 
 Costo misurato con i bot di oggi, 1.500 mani simulate: 5% con massimo 10 costa circa 4,6 big blind ogni 100 mani a testa in 6 posti e 5,3 in 9. Con i profili nuovi il numero cambierà e va rimisurato.
 
@@ -226,6 +227,14 @@ Qui si propone `verify-agent` sui consigli del coach: è la parte che può inseg
 
 - **Casinò dal vivo:** lista d'attesa e posto, buy-in, dealer, rake con l'esempio calcolato dal motore, dire la puntata prima di muovere le fiches, string bet, fiche singola, regola del 50%, etichetta, showdown, errori tipici. Dove le sale differiscono il testo dice "a Sanremo (regolamento 2020)" e invita a chiedere. Una scheda finale raccoglie le domande per la sala: bui, buy-in minimo e massimo, rake e cap, orari, valuta, documento.
 - Il tavolo dell'app ha bui 1/2; quello che risultava a Mendrisio era 2/5, con almeno 200 €. La lezione traduce in big blind: 200 fiches qui sono 100 big blind, a un 2/5 sono 500 €.
+- **Riquadro "E online?"** (chiesto dall'utente il 25/12/2026), in coda alla parte sul rake. Usa i blocchi che ci sono già (un paragrafo e un elenco), senza un tipo nuovo. I conti sul piatto li calcola il codice. Testo:
+
+  > **E online?** Le regole del gioco sono le stesse, il resto cambia. Esempio: PokerStars.it, tavoli 1/2 €, dicembre 2026.
+  >
+  > - **Rake:** 5,5%, con un massimo di 3,50 € se nella mano entrano almeno cinque giocatori. Su un piatto da 100 € paghi 3,50 €; al tavolo di questa app sarebbero 5 fiches. Ai bui più bassi il massimo è molto più alto in proporzione: a 0,01/0,02 € è di 100 big blind, quindi la percentuale si paga quasi sempre intera.
+  > - **Tempo:** hai 10 secondi per decidere, più una piccola riserva.
+  > - **Fiches:** le muove il programma. String bet e fiche singola sono problemi del tavolo vero.
+  > - **Aiuti:** una semplice tabella delle mani iniziali è ammessa. I consigli in tempo reale sono vietati: **non usare il coach di questa app mentre giochi online.**
 - **Testa e soldi:** la maggior parte perde, con il dato PLOS ONE e il suo limite (online); quanto pesa il rake; bankroll e varianza con simulazioni del codice; tilt; limite di perdita deciso prima; quando alzarsi; dove chiedere aiuto. Il contatto per il gioco problematico si verifica su una fonte ufficiale prima di scriverlo, per Italia e Svizzera.
 - Nessuna frase promette guadagni.
 
