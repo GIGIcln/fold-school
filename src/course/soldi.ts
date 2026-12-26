@@ -19,10 +19,12 @@ const { rake, deviation } = TABLE_PER_100
 const SEATS = 6
 const MEANS = [-rake, 0, rake]
 const PLAYERS = 2000
-const evenings = (times: number, bankroll?: number) =>
-  MEANS.map((mean) => playHundreds({ mean, deviation, bankroll }, times, PLAYERS, createRng(`serate/${times}/${bankroll ?? ''}`)))
+const evenings = (times: number, bankroll: number) =>
+  MEANS.map((mean) => playHundreds({ mean, deviation, bankroll }, times, PLAYERS, createRng(`serate/${times}/${bankroll}`)))
 const TIMES = [1, 10, 100]
-const spreads = TIMES.map((times) => evenings(times))
+// Senza bankroll la somma di tante serate è ancora una curva normale: basta un sorteggio a testa, e i giocatori possono essere molti di più
+const spreads = TIMES.map((times) => MEANS.map((mean) =>
+  playHundreds({ mean: mean * times, deviation: deviation * Math.sqrt(times) }, 1, 20 * PLAYERS, createRng(`serate/${times}`))))
 const [oneEvening] = spreads[0]
 const threeWins = (1 - oneEvening.losing) ** 3
 const BUY_INS = [5, 10, 20]
@@ -70,8 +72,8 @@ export const SOLDI: Lesson = {
       id: 'soldi-serata',
       title: 'Che cosa dice una serata',
       body: [
-        { p: `Quasi niente, per via della [[varianza]]. Al nostro tavolo, in cento mani i risultati di un bot solido si allontanano di solito dalla media di circa ${num(deviation)} fiches, molto più di quello che si vince o si perde in media.` },
-        { p: 'Abbiamo fatto giocare al computer tre tipi di giocatori. Le medie sono **ipotesi nostre**, non previsioni:' },
+        { p: `Quasi niente, per via della [[varianza]]. Al nostro tavolo, dopo cento mani un bot solido resta entro ${num(deviation)} fiches dalla sua media circa sette volte su dieci; le altre se ne allontana di più. Sono oscillazioni molto più grandi di quello che si vince o si perde in media.` },
+        { p: 'Abbiamo sorteggiato al computer i risultati di tre tipi di giocatori: nessuno ha giocato davvero quelle mani. Le medie sono **ipotesi nostre**, non previsioni, e a tutti e tre diamo le oscillazioni del bot solido:' },
         { list: [
           `**chi paga il rake:** bravo quanto gli altri, perde in media ${rake} fiches ogni cento mani;`,
           '**chi va in pari:** un po’ meglio degli altri, quanto basta a coprire il rake;',
@@ -79,13 +81,13 @@ export const SOLDI: Lesson = {
         ] },
         { p: 'Ecco quanti si trovano in perdita:' },
         { list: TIMES.map((times, i) => `**dopo ${num(times * 100)} mani:** ${three(spreads[i].map(({ losing }) => losing))}${i === TIMES.length - 1 ? '.' : ';'}`) },
-        { p: `Cento mani sono una serata: dal vivo se ne danno all’incirca da 20 a 30 all’ora. In quel tempo i tre si distinguono appena. Per vedere una differenza netta ne servono ${num(allHands)}, cioè circa ${num(allHands / PER_HOUR)} ore di gioco.` },
+        { p: `Cento mani sono una serata: secondo le guide dal vivo se ne danno all’incirca da 20 a 30 all’ora. È una stima, non una misura. In quel tempo i tre si distinguono appena. Per vedere una differenza netta ne servono ${num(allHands)}, cioè circa ${num(allHands / PER_HOUR)} ore di gioco.` },
         { p: 'E se vinci le prime serate, non sai ancora quale dei tre sei. **La cosa più probabile, per chi comincia, è essere il primo o stare peggio.**' },
       ],
       exercise: {
         id: 'soldi-es-serata', kind: 'choice', prompt: 'Le tue prime tre serate al casinò finiscono tutte in attivo. Che cosa hai scoperto?',
         options: ['Che sono un giocatore vincente', 'Che è ora di salire a bui più alti', 'Quasi niente: sono troppo poche mani'], answer: 2,
-        why: `Nella nostra simulazione tre serate vinte di fila, da cento mani l’una, capitano circa ${outOf100(threeWins)} volte su 100 anche a chi in media perde ${rake} fiches ogni cento mani.`,
+        why: `Nel nostro sorteggio tre serate vinte di fila, da cento mani l’una, capitano circa ${outOf100(threeWins)} volte su 100 anche a chi in media perde ${rake} fiches ogni cento mani.`,
       },
     },
     {
@@ -93,8 +95,9 @@ export const SOLDI: Lesson = {
       title: 'Il bankroll',
       body: [
         { p: 'Il [[bankroll]] sono i soldi messi da parte **solo** per giocare. La prova è semplice: se li perdi tutti, nella tua vita non cambia niente. Affitto, bollette, risparmi e soldi degli altri non ne fanno parte. Mai giocare con soldi presi in prestito.' },
-        { p: 'Si misura in buy-in, perché anche chi gioca bene ne perde diversi di fila. Riprendiamo i tre giocatori e diamo loro un bankroll. Quanti lo finiscono entro ' + num(allHands) + ' mani?' },
+        { p: 'Si misura in buy-in, perché anche chi gioca bene ne perde diversi di fila. Rifacciamo il sorteggio dando ai tre un bankroll. Quanti lo finiscono entro ' + num(allHands) + ' mani?' },
         { list: BUY_INS.map((count, i) => `**con ${count} buy-in**, ${num(count * BUY_IN)} fiches: ${three(ruins[i])}${i === BUY_INS.length - 1 ? '.' : ';'}`) },
+        { p: 'Guardiamo il bankroll solo ogni cento mani: contando anche quelle in mezzo, i numeri sarebbero un po’ più alti.' },
         { p: '**Un bankroll grande non fa vincere chi in media perde:** gli allunga i tempi e basta. Finché non sai quale sei, tratta i soldi che porti al tavolo come il prezzo della serata: già spesi.' },
         { p: 'Se il bankroll scende, scendi di bui o smetti per un po’. Non si ricarica per rifarsi.' },
       ],
@@ -197,7 +200,7 @@ export const SOLDI: Lesson = {
     },
     amount('soldi-q-costo', `In media paghi ${rake} fiches di rake ogni cento mani. Quante ne paghi in 300 mani?`, rake * 3, 'fiches', `${rake} × 3 = ${rake * 3}. Devi vincerne altrettante agli altri solo per andare in pari.`),
     amount('soldi-q-buy-in', 'Hai un bankroll di 2.400 €. A un tavolo 1/3, quanti buy-in da 100 big blind sono?', 2400 / 300, 'buy-in', `Un buy-in è 100 × 3 = 300 €, e 2.400 / 300 = ${2400 / 300}.`),
-    amount('soldi-q-ore', `Dal vivo si danno circa ${PER_HOUR} mani all’ora. Quante ore servono per giocarne 1.000?`, 1000 / PER_HOUR, 'ore', `1.000 / ${PER_HOUR} = ${1000 / PER_HOUR}. E mille mani sono ancora poche per capire se sei in attivo.`),
+    amount('soldi-q-ore', `Se dal vivo si danno circa ${PER_HOUR} mani all’ora, quante ore servono per giocarne 1.000?`, 1000 / PER_HOUR, 'ore', `1.000 / ${PER_HOUR} = ${1000 / PER_HOUR}. E mille mani sono ancora poche per capire se sei in attivo.`),
     {
       id: 'soldi-q-che-cosa', kind: 'choice', prompt: 'Quali soldi fanno parte del bankroll?',
       options: ['Quelli che posso perdere tutti senza conseguenze', 'Tutto quello che ho sul conto', 'I risparmi, se penso di vincere'], answer: 0, why: 'Se perderli cambia qualcosa nella tua vita, non sono bankroll. Quanto pensi di vincere non c’entra.',

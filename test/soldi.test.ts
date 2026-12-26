@@ -42,7 +42,7 @@ const bodies = Object.fromEntries(SOLDI.steps.map((s) => [s.id, s.body.map((b) =
 const IN_THE_TEXT: Record<string, string[]> = {
   'soldi-realta': ['PLOS ONE nel 2015', 'oltre 600.000 giocatori', 'il 32%', 'il 37,5%'],
   'soldi-rake': ['circa **28 fiches a testa ogni cento mani**', '28 × 6 = 168 fiches', 'in media 6,6 [[big blind]] ogni cento mani', 'Qui ne escono 14, circa il doppio'],
-  'soldi-serata': ['circa 260 fiches', 'perde in media 28 fiches', 'ne servono 10.000, cioè circa 400 ore'],
+  'soldi-serata': ['entro 260 fiches dalla sua media circa sette volte su dieci', 'perde in media 28 fiches', 'ne servono 10.000, cioè circa 400 ore'],
   'soldi-bankroll': ['con 5 buy-in**, 1.000 fiches', 'con 10 buy-in**, 2.000 fiches', 'con 20 buy-in**, 4.000 fiches'],
   'soldi-es-realta': ['37,5% − 32% = 5,5%'],
 }
@@ -65,10 +65,10 @@ test('le simulazioni mostrate sono tipiche: tornano con il conto esatto, fatto f
   const losing = [[54.3, 50, 45.7], [63.3, 50, 36.7], [85.9, 50, 14.1]]
   // Formula della rovina per un moto con deriva, con la barriera corretta perché si guarda ogni cento mani.
   const broke = [[90.4, 65.8, 34.8], [76.7, 40.8, 12.9], [41.8, 11.0, 1.3]]
-  for (const [shown, exact] of [[rows('soldi-serata', '**dopo'), losing], [rows('soldi-bankroll', '**con'), broke]]) {
+  // Scarto normale del sorteggio: 0,25 punti con 40.000 giocatori, 1,1 con 2.000. Il resto è arrotondamento.
+  for (const [shown, exact, tolerance] of [[rows('soldi-serata', '**dopo'), losing, 1], [rows('soldi-bankroll', '**con'), broke, 3]] as const) {
     assert.equal(shown.length, 3)
-    // Con 2.000 giocatori lo scarto normale della simulazione è di 1,1 punti.
-    shown.forEach((row, i) => row.forEach((value, j) => assert.ok(Math.abs(value - exact[i][j]) <= 3, `${value} invece di ${exact[i][j]}`)))
+    shown.forEach((row, i) => row.forEach((value, j) => assert.ok(Math.abs(value - exact[i][j]) <= tolerance, `${value} invece di ${exact[i][j]}`)))
   }
 })
 
