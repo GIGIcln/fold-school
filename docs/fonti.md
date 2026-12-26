@@ -39,6 +39,12 @@ Lacune, dichiarate anche nella lezione:
 - I profili dei bot e quanto foldano alla c-bet non hanno una fonte: i primi sono scelte nostre, i secondi sono misurati sui bot (`profiles-cbet.test.ts`). La lezione dice tutte e due le cose.
 - Le frazioni con cui il coach restringe i range dopo il flop sono ipotesi nostre, dichiarate nella lezione “Postflop”.
 
+## Casinò dal vivo (F3)
+
+- [Regolamenti dei giochi, Casinò di Sanremo](https://trasparenza.comune.sanremo.im.it/downloadArchivio.php/sanremo/utente2668/Regolamenti%20Giochi%20Casino%20Sanremo.pdf?gtp=1&file=sanremo/utente2668/Regolamenti+Giochi+Casino+Sanremo.pdf), febbraio 2020, sezione cash, riletta il 26/12/2026: lista e posto, buy-in, puntate, fiche singola, regola del 50%, showdown, etichetta. `casino.test.ts` riproduce i suoi esempi sulla regola del 50%. Sulle mance ai tavoli di poker non dice niente: la lezione invita a chiedere. Sulle assenze dal tavolo dà due limiti diversi, 20 e 40 minuti: la lezione non ne scrive nessuno.
+- Buy-in di Mendrisio nel 2023: il volantino citato in “Rake al tavolo”.
+- Far aspettare chi ha perso prima di mostrare la mano vincente è maleducato: consuetudine diffusa, senza una fonte.
+
 ## Nomi e convenzioni delle lezioni (F2)
 
 Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.
