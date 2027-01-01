@@ -88,7 +88,7 @@ Lacune:
 
 ### Push/fold
 
-- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. Su 18 mani il calcolo dell'app, con equity esatte, concorda con la pagina a ogni stack più lontano di 0,4 big blind dal limite (il caso peggiore è J2s: 8,9 contro 8,5). A ridosso del limite qualche mano va e viene: 92s non si spinge a 3,5 e 3,6, ma a 3,7 sì. Il test ammette 0,5.
+- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. L'app, con equity esatte, dà le stesse soglie su 17 delle 18 mani del test e non contraddice la diciottesima (54s: la pagina scrive solo "20+"). Su tutta la pagina lo scarto peggiore è 0,3 (74s). Poco sotto la soglia qualche mano va e viene: 92s, 94s, 84s, 74s, T5s e J8o a certi stack si foldano.
 - [PokerSkill, push/fold](https://www.pokerskill.com/charts/push-fold/), 29 dicembre 2026, “All rights reserved”: 9 posti, stack uguali, ante che in tutto valgono un big blind (non dice chi li paga), conta le fiches e non i premi. Percentuali di all-in per chi entra per primo, da UTG allo small blind:
 
   | Stack | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB |
@@ -99,8 +99,12 @@ Lacune:
   | 20 BB | 7,8 | 8,9 | 12,1 | 14,0 | 18,9 | 23,7 | 33,0 | 54,4 |
 
   Chiamare l'all-in di UTG a 10 BB, se gli altri foldano: 7,5% subito dopo di lui, 10,3% dallo small blind, 12,8% dal big blind. Per la pagina il push/fold è la linea più pulita sotto i 12 BB circa. I nomi dei posti centrali sono i nostri.
-- **Le nostre tabelle** (`src/strategy/push.ts`) sono scritte a 10 BB e perdono 10 punti a ogni raddoppio dello stack, una regola nostra. Tutte e 32 le percentuali stanno entro 3 punti da PokerSkill; quella dello small blind non è una tabella, la dà il calcolo in due con l'ante (82,2 / 71,0 / 62,0 / 54,4). La tabella a quattro giocatori dietro è stata ristretta a 30,0% perché a 15 BB usciva dai 3 punti. Quali mani scegliere viene da un nostro calcolo semplificato, con un call solo; la fonte dà il controllo sulla quantità, non le liste.
-- **Chiamare l'all-in di UTG a 10 BB**, con il solo prezzo: 9,4% subito dopo di lui, 10,0% dallo small blind, 10,7% dal big blind, contro 7,5 / 10,3 / 12,8 di PokerSkill. Subito dopo di lui siamo più larghi perché il conto ignora chi deve ancora parlare; dal big blind siamo più stretti, e il motivo non l'abbiamo verificato: la fonte non dice chi paga l'ante.
+- **Le nostre tabelle** (`src/strategy/push.ts`) sono scritte a 10 BB e perdono 10 punti a ogni raddoppio dello stack, una regola nostra. Tutte e 32 le percentuali stanno entro 3 punti da PokerSkill; quella dello small blind non è una tabella, la dà il calcolo in due con l'ante (82,2 / 71,0 / 61,7 / 53,5). La tabella a quattro giocatori dietro è stata ristretta a 30,0% perché a 15 BB usciva dai 3 punti. Quali mani scegliere viene da un nostro calcolo semplificato, con un call solo; della fonte abbiamo confrontato le percentuali, non le liste, che pure pubblica.
+- **Chiamare l'all-in di UTG a 10 BB**, con il solo prezzo: 9,4% subito dopo di lui, 10,0% dallo small blind, 11,9% dal big blind, che pagato l'ante ne gioca 9, contro 7,5 / 10,3 / 12,8 di PokerSkill. Subito dopo di lui siamo più larghi perché il conto ignora chi deve ancora parlare.
+- **Limiti trovati il 01/01/2027** da un revisore indipendente (un altro agente) e riconfermati con una nostra simulazione. Le percentuali tornano, le mani non sempre:
+  - dal bottone a 5 BB, contro bui che chiamano al prezzo, 53s perde circa mezzo big blind rispetto al fold e K4o lo guadagna, ma la regola spinge la prima e folda la seconda;
+  - a 10 BB, con cinque o più giocatori dietro, gli assi offsuit più deboli delle tabelle perdono (A9o da UTG: -0,36 BB);
+  - chiamare subito dopo l'all-in di UTG con il solo prezzo è troppo largo: a 10 BB ATo perde circa 0,6 BB.
 - **In 9 posti il nostro calcolo non è affidabile.** Tre metodi di prova danno, per UTG a 10 BB, 12,3%, 20,0% e 19,5-20,1%; a 5 BB 18,9%, 50,8% e 27,9%. Il terzo non si era ancora stabilizzato.
 
 ## Nomi e convenzioni delle lezioni (F2)
