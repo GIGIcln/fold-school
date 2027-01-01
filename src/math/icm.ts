@@ -1,7 +1,8 @@
 /**
  * Premio atteso di ognuno secondo l'ICM (metodo Malmuth-Harville): arrivo primo con probabilità pari alla mia parte di fiches;
  * tolto il primo, lo stesso vale per il secondo posto, e così via. Suppone tutti ugualmente bravi e non guarda chi sta per pagare i bui.
- * Chi è a zero è già uscito: prende i premi che restano in fondo, divisi in parti uguali.
+ * Vanno passati solo i giocatori in gioco all'inizio della mano. Chi è a zero è uscito adesso: prende i premi che restano in fondo,
+ * in parti uguali se sono più d'uno, perché con che fiches erano partiti qui non si sa.
  */
 export function icm(stacks: number[], prizes: number[]): number[] {
   const value = stacks.map(() => 0)

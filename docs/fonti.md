@@ -88,7 +88,7 @@ Lacune:
 
 ### Push/fold
 
-- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. Su 18 mani il calcolo dell'app, con equity esatte, sta entro 0,4 big blind (J2s: 8,9 contro 8,5); il test ammette 0,5.
+- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. Su 18 mani il calcolo dell'app, con equity esatte, concorda con la pagina a ogni stack più lontano di 0,4 big blind dal limite (il caso peggiore è J2s: 8,9 contro 8,5). A ridosso del limite qualche mano va e viene: 92s non si spinge a 3,5 e 3,6, ma a 3,7 sì. Il test ammette 0,5.
 - [PokerSkill, push/fold](https://www.pokerskill.com/charts/push-fold/), 29 dicembre 2026, “All rights reserved”: 9 posti, stack uguali, ante che in tutto valgono un big blind (non dice chi li paga), conta le fiches e non i premi. Percentuali di all-in per chi entra per primo, da UTG allo small blind:
 
   | Stack | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB |
