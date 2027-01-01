@@ -43,6 +43,15 @@ test('in due, senza ante, si spinge e si chiama fin dove dice HoldemResources, e
   }
 })
 
+test('in due il calcolo si assesta, e con l’ante le percentuali sono queste', () => {
+  // T8o: la pagina dice 17,5. Con una media che pesa uguale tutti i giri restava dentro fino a 19,5.
+  assert.ok(!names(headsUp(18.5, 0).push).has('T8o'))
+  // E con l'ante, che HoldemResources qui non ha: percentuali nostre, fissate.
+  const percents = [5, 10, 15].map((stack) => Object.values(headsUp(stack, 1)).map((range) => percentOf(range).toFixed(1)))
+  assert.deepEqual(percents, [['82.2', '82.2'], ['71.0', '53.2'], ['61.7', '40.6']])
+  assert.deepEqual(names(pushRange(1, 10)), names(headsUp(10, 1).push), 'con il solo big blind dietro l’ante è intero')
+})
+
 test('in due con un big blind o meno non c’è niente da foldare', () => {
   for (const stack of [0.3, 0.5, 1]) for (const range of Object.values(headsUp(stack, 1))) assert.equal(range.length, 1326, String(stack))
 })
@@ -89,10 +98,10 @@ test('in due il range di call è lo stesso che dà il prezzo contro chi spinge',
 })
 
 test('contro l’all-in di chi parla per primo in nove a 10 big blind, con il solo prezzo', () => {
-  // In palio 10 + bui + ante; l'ante il big blind l'ha già pagato. PokerSkill: 7,5, 10,3 e 12,8 (docs/fonti.md).
+  // In palio 10 + bui + ante. Il big blind, pagato l'ante, ne gioca solo 9. PokerSkill: 7,5, 10,3 e 12,8 (docs/fonti.md).
   const push = pushRange(8, 10)
-  const percent = (call: number) => percentOf(callRange(push, call / (12.5 + call))).toFixed(1)
-  assert.deepEqual([percent(10), percent(9.5), percent(9)], ['9.4', '10.0', '10.7'])
+  const percent = (call: number, pot: number) => percentOf(callRange(push, call / (pot + call))).toFixed(1)
+  assert.deepEqual([percent(10, 12.5), percent(9.5, 12.5), percent(8, 11.5)], ['9.4', '10.0', '11.9'])
 })
 
 /** Le tabelle, riscritte: cambiarne una per sbaglio, anche a parità di combinazioni, deve far fallire il test. */

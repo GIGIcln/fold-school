@@ -47,7 +47,7 @@ export function headsUp(stack: number, ante: number): { push: Combo[]; call: Com
   const pot = 2 * stack + ante
   const push = new Float64Array(N).fill(1)
   const call = new Float64Array(N).fill(1)
-  // Ognuno risponde al meglio alla media di quello che l'altro ha fatto finora.
+  // Ognuno risponde al meglio alla media di quello che l'altro ha fatto finora; i giri recenti contano di più, così si assesta prima.
   for (let round = 1; round <= ROUNDS; round++) {
     const answers = NAMES.map((_, hand) => {
       const called = against(hand, call)
@@ -57,8 +57,8 @@ export function headsUp(stack: number, ante: number): { push: Combo[]; call: Com
       return [shove > -small, facing.equity * pot - stack > -big]
     })
     answers.forEach(([shoves, calls], hand) => {
-      push[hand] += (Number(shoves) - push[hand]) / (round + 1)
-      call[hand] += (Number(calls) - call[hand]) / (round + 1)
+      push[hand] += (2 * (Number(shoves) - push[hand])) / (round + 2)
+      call[hand] += (2 * (Number(calls) - call[hand])) / (round + 2)
     })
   }
   const chosen = (range: Float64Array) => COMBOS.flatMap((combos, hand) => (range[hand] >= 0.5 ? combos : []))
@@ -95,7 +95,8 @@ const ORDER: string[] = (() => {
 })()
 
 /**
- * Con che mani entrare in all-in per primi. `behind`: quanti devono ancora parlare; `stack`: in big blind, il più corto tra il mio e il più lungo di loro.
+ * Con che mani entrare in all-in per primi. `behind`: quanti devono ancora parlare; `stack`: in big blind, quello che si può giocare davvero:
+ * il più corto tra il mio e il più lungo di loro, tolto l'ante a chi lo paga. Con 10 a testa, in due se ne giocano 9.
  * Confrontata con una fonte da 5 a 20 big blind; fuori di lì prosegue con la stessa regola, senza controllo. Con il solo big blind dietro decide il calcolo.
  */
 export function pushRange(behind: number, stack: number): Combo[] {
