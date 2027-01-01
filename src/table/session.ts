@@ -29,6 +29,17 @@ export interface Session {
   actions: Action[]
 }
 
+/** Di che torneo è una mano, e a che punto era. */
+export interface TournamentTag {
+  id: string
+  /** Numero della mano nel torneo, da 1. */
+  hand: number
+  /** Livello dei bui, da 1. */
+  level: number
+  /** Quanti erano già stati eliminati. */
+  out: number
+}
+
 /** Tutto quello che serve per rigiocare una mano identica. */
 export interface HandRecord {
   id: string
@@ -40,6 +51,10 @@ export interface HandRecord {
   deck: Card[]
   /** Manca nelle mani giocate prima di F3: allora il rake non c'era. */
   rake?: RakeRule
+  /** Solo nei tornei, come i due che seguono. */
+  ante?: number
+  deadSmall?: true
+  tournament?: TournamentTag
   /** Come giocava ogni posto, null al mio. Manca nelle mani vecchie e in quelle giocate a profili nascosti. */
   profiles?: (ProfileId | null)[]
   actions: Action[]
@@ -115,8 +130,9 @@ export function record(session: Session, id: string, at: string, withProfiles = 
 }
 
 /** Rigioca una mano registrata; errore se non è valida o non arriva alla fine. */
-export function replay({ players, button, smallBlind, bigBlind, deck, rake, actions }: HandRecord): HandState {
-  const hand = actions.reduce(applyAction, createHand({ players, button, smallBlind, bigBlind, deck, ...(rake !== undefined && { rake }) }))
+export function replay({ players, button, smallBlind, bigBlind, deck, rake, ante, deadSmall, actions }: HandRecord): HandState {
+  const config = { players, button, smallBlind, bigBlind, deck, ...(rake !== undefined && { rake }), ...(ante !== undefined && { ante }), ...(deadSmall && { deadSmall }) }
+  const hand = actions.reduce(applyAction, createHand(config))
   if (!hand.result) throw new Error('La mano registrata non è completa')
   return hand
 }

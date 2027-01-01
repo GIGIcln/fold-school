@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Invalid, openArchive } from '../src/data/archive.ts'
+import { shuffledDeck } from '../src/engine/rng.ts'
 import { act, createSession, nextHand, record, type HandRecord } from '../src/table/session.ts'
 import { memoryDisk } from './disk.ts'
 
@@ -184,4 +185,25 @@ test('se un file non si legge, quello rovinato si mette da parte solo al tentati
   await assert.rejects(openArchive(disk, known), /disco/)
   disk.read = read
   assert.equal((await openArchive(disk, known)).progress().notices.length, 1)
+})
+
+test('una mano di torneo si salva e si rilegge con ante, small blind assente e torneo', async () => {
+  const config = {
+    players: [{ id: 'Tu', stack: 800 }, { id: 'Ada', stack: 900 }, { id: 'Bruno', stack: 700 }],
+    button: 0, smallBlind: 50, bigBlind: 100, ante: 100, deadSmall: true as const, deck: shuffledDeck('torneo'),
+  }
+  const hand: HandRecord = {
+    id: 't1-4', at: '2027-01-02T10:00:00.000Z', ...config, tournament: { id: 't1', hand: 4, level: 1, out: 6 },
+    actions: [{ type: 'fold' }, { type: 'raise', to: 250 }, { type: 'fold' }],
+  }
+  const disk = memoryDisk()
+  const archive = await openArchive(disk, known)
+  assert.equal(await archive.addHand(hand), true)
+  assert.deepEqual(JSON.parse(disk.files['mani.json']), [hand])
+  // Parla Bruno, poi io rilancio e Ada, che è il big blind, lascia buio e ante.
+  assert.deepEqual(archive.hands().hands.map(({ net, view }) => [net, view.seats[1].ante]), [[200, 100]])
+
+  for (const bad of [{ ante: -1 }, { ante: '100' }, { deadSmall: false }, { tournament: {} }, { tournament: null }, { tournament: { ...hand.tournament, hand: 0 } }, { tournament: { ...hand.tournament, out: 9 } }]) {
+    assert.equal(await archive.addHand({ ...hand, id: 'altra', ...bad }), false, JSON.stringify(bad))
+  }
 })

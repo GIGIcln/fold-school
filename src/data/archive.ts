@@ -2,7 +2,7 @@ import { PROFILE_IDS } from '../bots/profiles.ts'
 import { isVerdicts } from '../coach/judge.ts'
 import { viewFor } from '../engine/view.ts'
 import { factsOf, stats, type HandFacts, type Stats } from '../stats/stats.ts'
-import { HERO, replay, type HandRecord } from '../table/session.ts'
+import { HERO, replay, type HandRecord, type TournamentTag } from '../table/session.ts'
 import { applyUpdate, dueToday, emptyProgress, isProgress, parseUpdate, withDefaults, type Update } from './progress.ts'
 import type { HandsReply, PlayedHand, ProgressReply } from './replies.ts'
 import { openStore, type Disk } from './store.ts'
@@ -39,18 +39,26 @@ function played(hand: HandRecord): PlayedHand {
 const isProfiles = (value: unknown, seats: number) =>
   Array.isArray(value) && value.length === seats && value.every((id) => id === null || PROFILE_IDS.includes(id))
 
+const isTournament = (value: TournamentTag | null, seats: number) =>
+  value !== null && typeof value === 'object' && typeof value.id === 'string'
+    && [value.hand, value.level, value.out + 1].every((n) => Number.isInteger(n) && n >= 1) && seats + value.out <= 9
+
 /** Una mano è valida se il motore la rigioca fino in fondo. */
 function parseHand(value: unknown): HandRecord | null {
   try {
-    const { id, at, players, button, smallBlind, bigBlind, deck, rake, profiles, actions, verdicts } = value as HandRecord
+    const { id, at, players, button, smallBlind, bigBlind, deck, rake, ante, deadSmall, tournament, profiles, actions, verdicts } = value as HandRecord
     if (typeof id !== 'string' || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null
     const hand: HandRecord = {
       id, at, players: players.map(({ id: name, stack }) => ({ id: String(name), stack })), button, smallBlind, bigBlind, deck,
       ...(rake !== undefined && { rake: { percent: rake.percent, cap: rake.cap } }),
+      ...(ante !== undefined && { ante }), ...(deadSmall !== undefined && { deadSmall }),
+      ...(tournament !== undefined && { tournament }),
       ...(profiles !== undefined && { profiles }), actions,
       ...(verdicts !== undefined && { verdicts }),
     }
     if (verdicts !== undefined && !isVerdicts(verdicts, actions.length)) return null
+    if (deadSmall !== undefined && deadSmall !== true) return null
+    if (tournament !== undefined && !isTournament(tournament, players.length)) return null
     if (profiles !== undefined && !isProfiles(profiles, players.length)) return null
     played(hand)
     return hand
