@@ -88,7 +88,7 @@ Lacune:
 
 ### Push/fold
 
-- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. Su 18 mani il calcolo di prova, a passi di mezzo big blind e con equity simulate, sta entro 0,7 (92s: 3 contro 3,7).
+- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. Su 18 mani il calcolo dell'app, con equity esatte, sta entro 0,4 big blind (J2s: 8,9 contro 8,5); il test ammette 0,5.
 - [PokerSkill, push/fold](https://www.pokerskill.com/charts/push-fold/), 29 dicembre 2026, “All rights reserved”: 9 posti, stack uguali, ante che in tutto valgono un big blind (non dice chi li paga), conta le fiches e non i premi. Percentuali di all-in per chi entra per primo, da UTG allo small blind:
 
   | Stack | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB |
@@ -99,6 +99,8 @@ Lacune:
   | 20 BB | 7,8 | 8,9 | 12,1 | 14,0 | 18,9 | 23,7 | 33,0 | 54,4 |
 
   Chiamare l'all-in di UTG a 10 BB, se gli altri foldano: 7,5% subito dopo di lui, 10,3% dallo small blind, 12,8% dal big blind. Per la pagina il push/fold è la linea più pulita sotto i 12 BB circa. I nomi dei posti centrali sono i nostri.
+- **Le nostre tabelle** (`src/strategy/push.ts`) sono scritte a 10 BB e perdono 10 punti a ogni raddoppio dello stack, una regola nostra. Tutte e 32 le percentuali stanno entro 3 punti da PokerSkill; quella dello small blind non è una tabella, la dà il calcolo in due con l'ante (82,2 / 71,0 / 62,0 / 54,4). La tabella a quattro giocatori dietro è stata ristretta a 30,0% perché a 15 BB usciva dai 3 punti. Quali mani scegliere viene da un nostro calcolo semplificato, con un call solo; la fonte dà il controllo sulla quantità, non le liste.
+- **Chiamare l'all-in di UTG a 10 BB**, con il solo prezzo: 9,4% subito dopo di lui, 10,0% dallo small blind, 10,7% dal big blind, contro 7,5 / 10,3 / 12,8 di PokerSkill. Subito dopo di lui siamo più larghi perché il conto ignora chi deve ancora parlare; dal big blind siamo più stretti, e il motivo non l'abbiamo verificato: la fonte non dice chi paga l'ante.
 - **In 9 posti il nostro calcolo non è affidabile.** Tre metodi di prova danno, per UTG a 10 BB, 12,3%, 20,0% e 19,5-20,1%; a 5 BB 18,9%, 50,8% e 27,9%. Il terzo non si era ancora stabilizzato.
 
 ## Nomi e convenzioni delle lezioni (F2)
