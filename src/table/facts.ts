@@ -12,8 +12,10 @@ const MIDDLE: Record<number, string[]> = {
   9: ['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO'],
 }
 
-export function positionName(seat: number, button: number, seatCount: number): string {
-  const names = seatCount === 2 ? ['BTN/SB', 'BB'] : ['BTN', 'SB', 'BB', ...MIDDLE[seatCount]]
+/** Senza small blind i nomi sono quelli di un tavolo con un posto in più: manca solo SB. */
+export function positionName(seat: number, button: number, seatCount: number, deadSmall = false): string {
+  const names = seatCount === 2 ? ['BTN/SB', 'BB']
+    : deadSmall ? ['BTN', 'BB', ...MIDDLE[seatCount + 1]] : ['BTN', 'SB', 'BB', ...MIDDLE[seatCount]]
   return names[(seat - button + seatCount) % seatCount]
 }
 
@@ -33,14 +35,15 @@ export function betSizes(view: PlayerView): { label: string; to: number }[] {
 export function moveFacts(view: PlayerView): string[] {
   const { canCheck, callAmount, raise } = view.legal!
   const me = view.seats[view.seat]
+  const paid = me.total + me.ante
   const facts: string[] = []
 
   if (canCheck) facts.push('Check: passi la parola senza mettere fiches.')
   else {
     facts.push(`Fold: lasci la mano. ${
-      me.total === 0 ? 'Non hai messo fiches, quindi non perdi niente.'
-      : me.total === 1 ? 'La fiche che hai già messo resta nel piatto.'
-      : `Le ${me.total} fiches che hai già messo restano nel piatto.`}`)
+      paid === 0 ? 'Non hai messo fiches, quindi non perdi niente.'
+      : paid === 1 ? 'La fiche che hai già messo resta nel piatto.'
+      : `Le ${paid} fiches che hai già messo restano nel piatto.`}`)
     const { pot, call } = callTerms(view.seats, view.seat, callAmount)
     facts.push([
       `Call: aggiungi ${callAmount}${callAmount === me.stack ? ' e sei all-in' : ''}.`,

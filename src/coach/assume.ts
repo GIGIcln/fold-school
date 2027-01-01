@@ -1,4 +1,5 @@
 import { PROFILES, resize, type ProfileId } from '../bots/profiles.ts'
+import { bigBlindSeat } from '../engine/blinds.ts'
 import type { Card } from '../engine/cards.ts'
 import { CATEGORY, categoryOf, evaluate } from '../engine/evaluator.ts'
 import type { PlayerView } from '../engine/view.ts'
@@ -65,13 +66,11 @@ const drop = (range: Combo[], text: string) => {
   return range.filter((combo) => !gone.has(handName(combo)))
 }
 
-export const bigBlindSeat = ({ button, seats }: PlayerView) => (button + (seats.length === 2 ? 1 : 2)) % seats.length
-
 /** Con che mani apre un posto. In due non c'è una tabella: si suppone quella del bottone. */
 export function opening(view: PlayerView, seat: number): Combo[] {
   const seats = view.seats.length
   if (seats === 2) return openRange(0, 0, 3)!.range
-  return openRange(seat, view.button, seats)?.range ?? top(SHARES.bigBlindRaise)
+  return openRange(seat, view.button, seats, view.deadSmall)?.range ?? top(SHARES.bigBlindRaise)
 }
 
 /** "il 16%", "l’8%". */

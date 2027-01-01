@@ -1,3 +1,4 @@
+import { bigBlindSeat } from '../engine/blinds.ts'
 import { rankOf, suitOf } from '../engine/cards.ts'
 import { applyAction, type Action, type HandState } from '../engine/hand.ts'
 import { createRng, type Rng } from '../engine/rng.ts'
@@ -96,7 +97,7 @@ const scale = (range: Combo[], factor: number) => (factor === 1 ? range : resize
 function table(view: PlayerView, seat: number): Combo[] {
   const seats = view.seats.length
   if (seats === 2) return openRange(0, 0, 3)!.range
-  return (openRange(seat, view.button, seats) ?? openRange(3, 0, 9)!).range
+  return (openRange(seat, view.button, seats, view.deadSmall) ?? openRange(3, 0, 9)!).range
 }
 
 /** Quanto si stringe contro un raise: niente fino a 3 big blind, poi sempre di più. */
@@ -114,7 +115,7 @@ function raiseTo(view: PlayerView, target: number): Action {
 const stay = (view: PlayerView): Action => (view.legal!.canCheck ? { type: 'check' } : { type: 'call' })
 
 function preflop(view: PlayerView, style: Style, rng: Rng): Action {
-  const { legal, bigBlind, currentBet, button, seat } = view
+  const { legal, bigBlind, currentBet, seat } = view
   const hand = key(view.seats[seat].hole as Combo)
   const has = (range: Combo[]) => range.some((combo) => key(combo) === hand)
   const moves = preflopActions(view)
@@ -141,7 +142,7 @@ function preflop(view: PlayerView, style: Style, rng: Rng): Action {
   }
 
   const entered = moves.some((e) => e.seat === seat && e.action !== 'check')
-  const fromBigBlind = (button + (view.seats.length === 2 ? 1 : 2)) % view.seats.length === seat
+  const fromBigBlind = bigBlindSeat(view) === seat
   // Contro il bottone la difesa ha una tabella; contro gli altri si restringe in proporzione a quanto aprono.
   const base = entered ? table(view, seat)
     : fromBigBlind ? scale(parseRange(BB_VS_BUTTON), Math.min(1, percentOf(theirs) / percentOf(openRange(0, 0, 3)!.range)))

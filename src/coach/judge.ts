@@ -42,7 +42,7 @@ export function judge({ best, okay, to, reach, numbers: { callEv }, topic }: Adv
 export function contrast(verdicts: Verdict[], { seat, seats, result }: PlayerView): string | null {
   if (!result || verdicts.length === 0) return null
   const won = result.pots.flatMap(({ winners }) => winners).reduce((sum, w) => sum + (w.seat === seat ? w.amount : 0), 0)
-  const net = won - seats[seat].total
+  const net = won - seats[seat].total - seats[seat].ante
   const errors = verdicts.filter(({ grade }) => grade === 'errore').length
   if (net > 0 && errors) return `Hai vinto, ma ${errors === 1 ? 'una decisione era un errore' : `${errors} decisioni erano errori`}. Vincere non cambia il giudizio.`
   if (net >= 0 || errors || seats[seat].folded) return null

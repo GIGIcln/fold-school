@@ -64,7 +64,7 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, right, d
           <>
             {!s.folded && <span className="hole">{s.hole ? s.hole.map(face) : <><CardBack /><CardBack /></>}</span>}
             <span className="plate">
-              <span className="who">{s.id}{positions && <em>{positionName(seat, view.button, count)}</em>}</span>
+              <span className="who">{s.id}{positions && <em>{positionName(seat, view.button, count, view.deadSmall)}</em>}</span>
               <span className="stack">{hideBets ? s.stack + s.committed : s.stack}</span>
               {move && <span className="move">{move}</span>}
               {seat === view.button && <span className="dealer" title="Dealer button" role="img" aria-label={`Bottone: ${s.id}`}>D</span>}

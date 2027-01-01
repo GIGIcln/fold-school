@@ -8,6 +8,8 @@ export interface PlayerView {
   button: number
   smallBlind: number
   bigBlind: number
+  /** Vero se nessuno paga lo small blind: nei tornei, quando chi doveva farlo è stato eliminato. */
+  deadSmall: boolean
   /** La regola della sala, scritta al tavolo; null se non trattiene niente. */
   rake: RakeRule | null
   street: Street
@@ -21,6 +23,7 @@ export interface PlayerView {
     stack: number
     committed: number
     total: number
+    ante: number
     folded: boolean
     allIn: boolean
     /** Le mie carte, o quelle mostrate allo showdown. */
@@ -39,10 +42,11 @@ export function viewFor(state: HandState, seat: number): PlayerView {
     button: config.button,
     smallBlind: config.smallBlind,
     bigBlind: config.bigBlind,
+    deadSmall: config.deadSmall ?? false,
     rake: config.rake ?? null,
     street,
     board,
-    pot: state.seats.reduce((sum, s) => sum + s.total, 0),
+    pot: state.seats.reduce((sum, s) => sum + s.total + s.ante, 0),
     currentBet,
     minRaise,
     toAct,
@@ -51,6 +55,7 @@ export function viewFor(state: HandState, seat: number): PlayerView {
       stack: s.stack,
       committed: s.committed,
       total: s.total,
+      ante: s.ante,
       folded: s.folded,
       allIn: s.allIn,
       hole: i === seat || result?.shown.includes(i) ? s.hole : null,

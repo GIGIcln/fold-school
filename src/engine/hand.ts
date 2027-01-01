@@ -1,4 +1,5 @@
 import { fullDeck, type Card } from './cards.ts'
+import { bigBlindSeat } from './blinds.ts'
 import { evaluate } from './evaluator.ts'
 import { buildPots, refundUncalled, splitPot, type Pot, type Share } from './pots.ts'
 import { takeRake, type RakeRule } from './rake.ts'
@@ -22,6 +23,10 @@ export interface HandConfig {
   deck: Card[]
   /** Manca nelle mani salvate prima di F3 e nelle lezioni: niente rake. */
   rake?: RakeRule
+  /** Nei tornei: lo paga il big blind per tutti, dopo il buio e con quello che gli resta. */
+  ante?: number
+  /** Nei tornei: chi doveva pagare lo small blind è stato eliminato, e non lo paga nessuno. */
+  deadSmall?: true
 }
 
 export interface Seat {
@@ -30,8 +35,10 @@ export interface Seat {
   hole: Card[]
   /** Fiches puntate nella street corrente. */
   committed: number
-  /** Fiches puntate in tutta la mano. */
+  /** Fiches puntate in tutta la mano, senza l'ante. */
   total: number
+  /** L'ante pagato. Non è una puntata: non torna indietro se nessuno chiama e non aiuta a coprire quelle degli altri. */
+  ante: number
   folded: boolean
   allIn: boolean
   /** Livello della puntata quando ha agito l'ultima volta in questa street; null se non ha ancora agito. */
@@ -40,6 +47,7 @@ export interface Seat {
 
 export type HandEvent =
   | { type: 'blind'; seat: number; blind: 'small' | 'big'; amount: number; allIn: boolean }
+  | { type: 'ante'; seat: number; amount: number; allIn: boolean }
   | { type: 'action'; seat: number; street: Street; action: Action['type']; amount: number; to: number; allIn: boolean }
   | { type: 'street'; street: Street; cards: Card[] }
 
@@ -78,7 +86,7 @@ export interface LegalActions {
 const NEXT_STREET = { preflop: 'flop', flop: 'turn', turn: 'river' } as const
 
 export function createHand(config: HandConfig): HandState {
-  const { players, button, smallBlind, bigBlind, deck, rake } = config
+  const { players, button, smallBlind, bigBlind, deck, rake, ante = 0, deadSmall } = config
   const n = players.length
   if (n < 2 || n > 9) throw new Error('Servono da 2 a 9 giocatori')
   if (!(button >= 0 && button < n)) throw new Error('Bottone fuori dal tavolo')
@@ -89,12 +97,14 @@ export function createHand(config: HandConfig): HandState {
   if (rake !== undefined && !(rake.percent >= 0 && rake.percent <= 100 && Number.isInteger(rake.cap) && rake.cap >= 0)) {
     throw new Error('Rake non valido')
   }
+  if (!Number.isInteger(ante) || ante < 0) throw new Error('Ante non valido')
+  if (deadSmall && n === 2) throw new Error('In due lo small blind c’è sempre')
   if (deck.length !== 52 || !fullDeck().every((card) => deck.includes(card))) throw new Error('Il mazzo deve avere 52 carte diverse')
 
   const state: HandState = {
     config: structuredClone(config),
     seats: players.map(({ id, stack }) => ({
-      id, stack, hole: [], committed: 0, total: 0, folded: false, allIn: false, actedAt: null,
+      id, stack, hole: [], committed: 0, total: 0, ante: 0, folded: false, allIn: false, actedAt: null,
     })),
     deckIndex: 0,
     board: [],
@@ -110,13 +120,18 @@ export function createHand(config: HandConfig): HandState {
   // Due giri, una carta alla volta, a partire da sinistra del bottone.
   for (let i = 0; i < 2 * n; i++) state.seats[(button + 1 + i) % n].hole.push(deck[state.deckIndex++])
 
-  const small = n === 2 ? button : (button + 1) % n
-  const big = (small + 1) % n
-  for (const [seat, blind, size] of [[small, 'small', smallBlind], [big, 'big', bigBlind]] as const) {
+  const big = bigBlindSeat({ button, seats: players, deadSmall })
+  const small = [(big - 1 + n) % n, 'small', smallBlind] as const
+  for (const [seat, blind, size] of [...(deadSmall ? [] : [small]), [big, 'big', bigBlind] as const]) {
     const amount = Math.min(size, state.seats[seat].stack)
     pay(state.seats[seat], amount)
     state.log.push({ type: 'blind', seat, blind, amount, allIn: state.seats[seat].allIn })
   }
+  const payer = state.seats[big]
+  payer.ante = Math.min(ante, payer.stack)
+  payer.stack -= payer.ante
+  if (payer.stack === 0) payer.allIn = true
+  if (payer.ante > 0) state.log.push({ type: 'ante', seat: big, amount: payer.ante, allIn: payer.allIn })
   advance(state, big)
   return state
 }
@@ -255,7 +270,14 @@ function finish(state: HandState) {
   const scores = new Map<number, number>()
   if (live.length > 1) for (const seat of live) scores.set(seat, evaluate([...seats[seat].hole, ...state.board]))
 
-  const contested = buildPots(seats.map((s) => ({ amount: s.total, folded: s.folded }))).map((pot) => {
+  const built = buildPots(seats.map((s) => ({ amount: s.total, folded: s.folded })))
+  const antes = seats.reduce((sum, s) => sum + s.ante, 0)
+  if (antes > 0) {
+    // L'ante sta tutto nel piatto principale. Può essere l'unico piatto: senza small blind, se foldano tutti il buio torna indietro.
+    if (built.length > 0) built[0].amount += antes
+    else built.push({ amount: antes, eligible: live })
+  }
+  const contested = built.map((pot) => {
     const best = Math.max(...pot.eligible.map((seat) => scores.get(seat) ?? 0))
     return { ...pot, best: pot.eligible.filter((seat) => (scores.get(seat) ?? 0) === best) }
   })

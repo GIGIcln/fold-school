@@ -1,4 +1,5 @@
 import { rankOf, suitOf } from '../engine/cards.ts'
+import { bigBlindSeat } from '../engine/blinds.ts'
 import { allCombos, type Combo } from '../math/equity.ts'
 
 const RANKS = '23456789TJQKA'
@@ -59,11 +60,11 @@ const OPEN_BY_PLAYERS_BEHIND: Record<number, string> = {
 export const BB_VS_BUTTON =
   '22+, A2s+, K2s+, Q2s+, J4s+, T6s+, 95s+, 85s+, 74s+, 63s+, 53s+, 43s, A2o+, K7o+, Q8o+, J8o+, T8o+, 98o, 87o'
 
-/** `null` se una tabella non c'è: al big blind, che non apre, e in due, dove manca una fonte per il cash. */
-export function openRange(seat: number, button: number, seats: number): { text: string; range: Combo[] } | null {
+/** `null` se una tabella non c'è: al big blind, che non apre, e in due, dove manca una fonte per il cash. Senza small blind vale quella del posto con lo stesso nome. */
+export function openRange(seat: number, button: number, seats: number, deadSmall = false): { text: string; range: Combo[] } | null {
   if (seats === 2) return null
-  const behind = (button + 2 - seat + seats) % seats
+  const behind = (bigBlindSeat({ button, seats: { length: seats }, deadSmall }) - seat + seats) % seats
   if (behind === 0) return null
-  const text = OPEN_BY_PLAYERS_BEHIND[behind]
+  const text = OPEN_BY_PLAYERS_BEHIND[deadSmall ? behind + 1 : behind]
   return { text, range: parseRange(text) }
 }

@@ -14,7 +14,7 @@ export const showCards = (cards: Card[]): string =>
 /** Spiega il prezzo di un call. */
 export function callHint(seats: Parameters<typeof callTerms>[0], seat: number, callAmount: number): string {
   const { pot, call } = callTerms(seats, seat, callAmount)
-  const visible = seats.reduce((sum, s) => sum + s.total, 0)
+  const visible = seats.reduce((sum, s) => sum + s.total + (s.ante ?? 0), 0)
   const percent = requiredEquity(pot, call) * 100
   return [
     pot < visible && `in palio per te ${pot} su ${visible}`,
@@ -38,6 +38,7 @@ export function eventLine(event: HandEvent, view: PlayerView): string {
   const name = view.seats[event.seat].id
   const allIn = event.allIn ? ' (all-in)' : ''
   if (event.type === 'blind') return `${name}: ${event.blind} blind ${event.amount}${allIn}`
+  if (event.type === 'ante') return `${name}: ante ${event.amount}${allIn}`
   const size = event.action === 'call' ? ` ${event.amount}` : event.action === 'bet' || event.action === 'raise' ? ` a ${event.to}` : ''
   return `${name}: ${event.action}${size}${allIn}`
 }

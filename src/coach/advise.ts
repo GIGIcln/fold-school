@@ -1,4 +1,5 @@
 import { resize, type ProfileId } from '../bots/profiles.ts'
+import { bigBlindSeat } from '../engine/blinds.ts'
 import { rankOf, type Card } from '../engine/cards.ts'
 import { CATEGORY, categoryOf, evaluate } from '../engine/evaluator.ts'
 import { buildPots } from '../engine/pots.ts'
@@ -10,7 +11,7 @@ import { equity, type Combo, type EquityResult } from '../math/equity.ts'
 import { callTerms, hitProbability, impliedOddsNeeded } from '../math/odds.ts'
 import { improvingOuts } from '../math/outs.ts'
 import { BB_VS_BUTTON, openRange, parseRange, percentOf } from '../strategy/ranges.ts'
-import { bigBlindSeat, holds, narrow, share as quota, SHARES, STRONG, suppose, type Supposed } from './assume.ts'
+import { holds, narrow, share as quota, SHARES, STRONG, suppose, type Supposed } from './assume.ts'
 
 export type Move = 'fold' | 'check' | 'call' | 'bet' | 'raise'
 export const TOPICS = ['preflop-apertura', 'preflop-risposta', 'difesa-bb', 'prezzo', 'draw', 'valore', 'bluff'] as const
@@ -125,6 +126,7 @@ function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[
 
   const matched = me.total + call
   const pots = buildPots(view.seats.map(({ total }, seat) => ({ amount: Math.min(total, matched) + (seat === view.seat ? call : 0), folded: out(seat) })))
+  pots[0].amount += view.seats.reduce((sum, s) => sum + s.ante, 0)
   const played = pots.map(({ amount, eligible }) => {
     const rivals = inside.filter(({ seat }) => eligible.includes(seat))
     const odds = rivals.length ? against(hole, rivals.map(({ range }) => range), view.board) : null
@@ -266,7 +268,7 @@ function enter(spot: Spot): Choice {
       : { best: ['check'], okay: legal.raise ? ['raise'] : [], basis: 'regola', topic, why: ['Vedi il flop gratis: la mano non è tra quelle con cui conviene rilanciare dal big blind.'] }
   }
   const headsUp = view.seats.length === 2
-  const { range } = headsUp ? openRange(0, 0, 3)! : openRange(view.seat, view.button, view.seats.length)!
+  const { range } = headsUp ? openRange(0, 0, 3)! : openRange(view.seat, view.button, view.seats.length, view.deadSmall)!
   const kept = limpers ? resize(range, percentOf(range) * RULES.perLimper ** limpers) : range
   const missing = 'In due non c’è una tabella affidabile: uso quella del bottone.'
   if (holds(kept, hole)) {
@@ -330,7 +332,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
 
   const answers = steal ? defence
     : defending ? theirs.before : resize(theirs.before, percentOf(theirs.before) * SHARES.answer)
-  const smallBlind = (view.button + 1) % view.seats.length === view.seat && !entered(view)
+  const smallBlind = !view.deadSmall && (view.button + 1) % view.seats.length === view.seat && !entered(view)
   const three = legal.raise ? ['raise' as const] : []
   if (holds(answers, hole)) {
     if (smallBlind) return { best: ['fold'], okay: ['call', ...three], basis: 'regola', topic, why: [raises > 1 ? 'Davanti ci sono già più raise, e dallo small blind parlerai per primo a ogni street: se la mano non vale un altro raise, la scelta prudente è fold.'
