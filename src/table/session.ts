@@ -10,7 +10,7 @@ export const BUY_IN = 200
 export const BLINDS = { smallBlind: 1, bigBlind: 2 }
 /** Come i 2/5 di Mendrisio nel 2023: 5%, massimo 5 big blind. */
 export const RAKE: RakeRule = { percent: 5, cap: 10 }
-const BOT_NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gina', 'Ugo']
+export const BOT_NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gina', 'Ugo']
 
 /** Una sessione cash: quello che resta tra una mano e l'altra e la mano in corso. */
 export interface Session {
