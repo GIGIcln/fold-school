@@ -31,10 +31,14 @@ test('in due, senza ante, si spinge e si chiama fin dove dice HoldemResources, e
   // https://www.holdemresources.net/hune: fino a quanti big blind. 54s: la pagina scrive "20+", quindi si guarda solo sotto.
   const shoves = { K2o: 11.6, Q2o: 7, J5o: 6, T7o: 9, '92s': 3.7, '72o': 1.6, '54s': 20, '32s': 1.7, Q8o: 13, J2s: 8.5 }
   const calls = { K2o: 8.1, Q5o: 6.8, J9o: 9.5, T9s: 11.5, 22: 15, A2o: 15.8, Q2s: 7.2, '87s': 6.5 }
-  for (const [side, limits] of [['push', shoves], ['call', calls]] as const) {
-    for (const [hand, limit] of Object.entries(limits)) {
-      assert.ok(names(headsUp(limit - 0.5, 0)[side]).has(hand), `${side} ${hand} a ${limit - 0.5}`)
-      if (hand !== '54s') assert.ok(!names(headsUp(limit + 0.5, 0)[side]).has(hand), `${side} ${hand} a ${limit + 0.5}`)
+  // Tutti gli stack da 1 a 20, a passi di mezzo: lontano dal limite non ci devono essere buchi.
+  for (let stack = 1; stack <= 20; stack += 0.5) {
+    const ours = headsUp(stack, 0)
+    for (const [side, limits] of [['push', shoves], ['call', calls]] as const) {
+      const range = names(ours[side])
+      for (const [hand, limit] of Object.entries(limits)) {
+        if (Math.abs(stack - limit) >= 0.5) assert.equal(range.has(hand), stack < limit, `${side} ${hand} a ${stack}`)
+      }
     }
   }
 })
@@ -82,4 +86,29 @@ test('in due il range di call è lo stesso che dà il prezzo contro chi spinge',
   const [mine, same] = [callRange(push, 9 / 21), call].map(names)
   const differ = [...new Set([...mine, ...same])].filter((hand) => mine.has(hand) !== same.has(hand))
   assert.ok(differ.length <= 2, `mani diverse: ${differ}`)
+})
+
+test('contro l’all-in di chi parla per primo in nove a 10 big blind, con il solo prezzo', () => {
+  // In palio 10 + bui + ante; l'ante il big blind l'ha già pagato. PokerSkill: 7,5, 10,3 e 12,8 (docs/fonti.md).
+  const push = pushRange(8, 10)
+  const percent = (call: number) => percentOf(callRange(push, call / (12.5 + call))).toFixed(1)
+  assert.deepEqual([percent(10), percent(9.5), percent(9)], ['9.4', '10.0', '10.7'])
+})
+
+/** Le tabelle, riscritte: cambiarne una per sbaglio, anche a parità di combinazioni, deve far fallire il test. */
+const OURS: Record<number, string> = {
+  8: '33+, A5s+, KTs+, QTs+, JTs, A9o+, KQo',
+  7: '22+, A4s+, KTs+, QTs+, JTs, A8o+, KQo',
+  6: '22+, A2s+, KTs+, QTs+, JTs, A7o+, KJo+',
+  5: '22+, A2s+, K9s+, Q9s+, J9s+, T9s, A4o+, KTo+',
+  4: '22+, A2s+, K8s+, Q9s+, J8s+, T8s+, 98s, A2o+, KTo+, QTo+, JTo',
+  3: '22+, A2s+, K4s+, Q8s+, J7s+, T7s+, 97s+, 86s+, 76s, A2o+, K9o+, QTo+, JTo',
+  2: '22+, A2s+, K2s+, Q4s+, J6s+, T6s+, 96s+, 86s+, 75s+, 65s, 54s, A2o+, K5o+, Q9o+, J9o+, T9o',
+}
+
+test('le tabelle a 10 big blind, e come si stringono e si allargano, sono proprio queste', () => {
+  for (const [behind, text] of Object.entries(OURS)) assert.deepEqual(names(pushRange(Number(behind), 10)), names(parseRange(text)), `${behind} dietro`)
+  assert.deepEqual(names(pushRange(8, 20)), names(parseRange('88+, AQs+, AQo+')))
+  assert.deepEqual(names(pushRange(8, 5)), names(parseRange('22+, A2s+, K9s+, Q9s+, J9s+, T9s, 98s, A4o+, KTo+, QJo')))
+  assert.deepEqual(names(pushRange(2, 5)), names(parseRange('22+, A2s+, K2s+, Q2s+, J4s+, T5s+, 95s+, 84s+, 74s+, 64s+, 53s+, A2o+, K5o+, Q8o+, J8o+, T8o+, 97o+, 87o, 76o')))
 })
