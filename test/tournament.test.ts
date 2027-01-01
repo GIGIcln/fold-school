@@ -73,6 +73,26 @@ test('chi esce nella stessa mano si ordina per le fiches che aveva, e a parità 
   assert.deepEqual([at(1), at(2), at(3), at(4), at(2, 3), at(3, 4), at(8, 9)].map(prizeOf), [50, 30, 20, 0, 25, 10, 0])
 })
 
+test('dal primo all’ultimo posto i premi fanno sempre 100, anche divisi', () => {
+  const rng = createRng('premi')
+  let shared = 0
+  for (let i = 0; i < 2_000; i++) {
+    // Pochi valori diversi, così le parità capitano spesso.
+    let stacks = Array.from({ length: 9 }, () => 1 + rng.int(3))
+    let paid = 0
+    while (stacks.length > 1) {
+      const safe = rng.int(stacks.length)
+      const after = stacks.map((stack, seat) => (seat !== safe && rng.next() < 0.4 ? 0 : stack))
+      const given = places(stacks, after).filter((place) => place !== null)
+      paid += given.reduce((sum, place) => sum + prizeOf(place), 0)
+      if (given.some(({ from, to }) => from <= 3 && to > from)) shared++
+      stacks = after.filter((stack) => stack > 0)
+    }
+    assert.ok(Math.abs(paid - 100) < 1e-9, `caso ${i}: ${paid}`)
+  }
+  assert.ok(shared > 100, `premi divisi solo ${shared} volte`)
+})
+
 test('tra chi esce insieme contano le fiches dopo l’ante: il big blind può finire dietro', () => {
   // Sono big blind con 600, che dopo l'ante fanno 500; Ada ne ha 550. Bruno copre tutti e due.
   const start = (seed: string) => deal({ ...running('Ugo', ['Tu', 'Ada', 'Bruno'], { Tu: 600, Ada: 550, Bruno: 50_000 }, seed), handNumber: 0 })
