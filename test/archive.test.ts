@@ -206,4 +206,8 @@ test('una mano di torneo si salva e si rilegge con ante, small blind assente e t
   for (const bad of [{ ante: -1 }, { ante: '100' }, { deadSmall: false }, { tournament: {} }, { tournament: null }, { tournament: { ...hand.tournament, hand: 0 } }, { tournament: { ...hand.tournament, out: 9 } }]) {
     assert.equal(await archive.addHand({ ...hand, id: 'altra', ...bad }), false, JSON.stringify(bad))
   }
+  // Se manca lo small blind qualcuno è uscito: al tavolo non si può essere ancora in nove.
+  const nine = { ...hand, id: 'nove', tournament: undefined, players: Array.from({ length: 9 }, (_, p) => ({ id: `P${p}`, stack: 800 })), actions: new Array(8).fill({ type: 'fold' }) }
+  assert.equal(await archive.addHand({ ...nine, deadSmall: undefined }), true)
+  assert.equal(await archive.addHand({ ...nine, id: 'nove senza small' }), false)
 })

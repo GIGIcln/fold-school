@@ -57,7 +57,7 @@ function parseHand(value: unknown): HandRecord | null {
       ...(verdicts !== undefined && { verdicts }),
     }
     if (verdicts !== undefined && !isVerdicts(verdicts, actions.length)) return null
-    if (deadSmall !== undefined && deadSmall !== true) return null
+    if (deadSmall !== undefined && (deadSmall !== true || players.length > 8)) return null
     if (tournament !== undefined && !isTournament(tournament, players.length)) return null
     if (profiles !== undefined && !isProfiles(profiles, players.length)) return null
     played(hand)
