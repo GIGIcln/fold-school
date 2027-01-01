@@ -60,7 +60,8 @@ Prima di scegliere modello o API, leggi la skill `claude-api` e la documentazion
    - **F2** lezioni 1-2 e tavolo giocabile contro bot semplici;
    - **F3** lezioni 3-8, coach a calcoli, bot con profili, statistiche;
    - **F4** tornei;
-   - **F5** coach IA.
+   - **F5** coach IA;
+   - **F6** temi e altre impostazioni.
 3. A fine fase: dimmi cosa hai verificato e come, cosa no, come provarla, e aspetta il mio ok. Prova l'interfaccia nell'app vera, non solo con i test.
 4. Spiega il layout a parole; bozzetti solo se te li chiedo.
 
