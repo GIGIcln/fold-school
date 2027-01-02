@@ -321,8 +321,8 @@ test('in due il fold di una mano fuori dalla difesa della lezione non è un erro
 test('coach e lezioni danno la stessa mossa', () => {
   let compared = 0
   const letter = (label: string) => label.split(' ')[0].toLowerCase()
-  // “Avversari” dà profili visibili: la confronta `avversari.test.ts`.
-  for (const { steps, quiz } of LESSONS.filter(({ id }) => id !== 'avversari')) for (const exercise of [...steps.map((s) => s.exercise), ...quiz]) {
+  // “Avversari” dà profili visibili e “Tornei” i premi: le confrontano `avversari.test.ts` e `tornei.test.ts`.
+  for (const { steps, quiz } of LESSONS.filter(({ id }) => id !== 'avversari' && id !== 'tornei')) for (const exercise of [...steps.map((s) => s.exercise), ...quiz]) {
     if (exercise.kind !== 'choice' || !exercise.scene || !('view' in exercise.scene)) continue
     const { view } = exercise.scene
     const moves = exercise.options.map(letter)

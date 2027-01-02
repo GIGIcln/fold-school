@@ -7,8 +7,9 @@ import { MATEMATICA } from './matematica.ts'
 import { POSTFLOP } from './postflop.ts'
 import { PREFLOP } from './preflop.ts'
 import { SOLDI } from './soldi.ts'
+import { TORNEI } from './tornei.ts'
 
-export const LESSONS: Lesson[] = [BASI, LA_MANO, MATEMATICA, PREFLOP, POSTFLOP, AVVERSARI, CASINO, SOLDI]
+export const LESSONS: Lesson[] = [BASI, LA_MANO, MATEMATICA, PREFLOP, POSTFLOP, AVVERSARI, CASINO, SOLDI, TORNEI]
 
 export const allExercises: Exercise[] = LESSONS.flatMap((lesson) => [...lesson.steps.map((step) => step.exercise), ...lesson.quiz])
 

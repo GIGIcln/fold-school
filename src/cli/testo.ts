@@ -1,3 +1,4 @@
+import { num } from '../course/numbers.ts'
 import { cardName, type Card } from '../engine/cards.ts'
 import { bestFive, describe, evaluate } from '../engine/evaluator.ts'
 import type { Action, HandEvent } from '../engine/hand.ts'
@@ -14,7 +15,7 @@ export const showCards = (cards: Card[]): string =>
 /** Spiega il prezzo di un call. */
 export function callHint(seats: Parameters<typeof callTerms>[0], seat: number, callAmount: number): string {
   const { pot, call } = callTerms(seats, seat, callAmount)
-  const visible = seats.reduce((sum, s) => sum + s.total, 0)
+  const visible = seats.reduce((sum, s) => sum + s.total + (s.ante ?? 0), 0)
   const percent = requiredEquity(pot, call) * 100
   return [
     pot < visible && `in palio per te ${pot} su ${visible}`,
@@ -37,8 +38,9 @@ export function eventLine(event: HandEvent, view: PlayerView): string {
   if (event.type === 'street') return `\n${STREETS[event.street]}: ${showCards(event.cards)}`
   const name = view.seats[event.seat].id
   const allIn = event.allIn ? ' (all-in)' : ''
-  if (event.type === 'blind') return `${name}: ${event.blind} blind ${event.amount}${allIn}`
-  const size = event.action === 'call' ? ` ${event.amount}` : event.action === 'bet' || event.action === 'raise' ? ` a ${event.to}` : ''
+  if (event.type === 'blind') return `${name}: ${event.blind} blind ${num(event.amount)}${allIn}`
+  if (event.type === 'ante') return `${name}: ante ${num(event.amount)}${allIn}`
+  const size = event.action === 'call' ? ` ${num(event.amount)}` : event.action === 'bet' || event.action === 'raise' ? ` a ${num(event.to)}` : ''
   return `${name}: ${event.action}${size}${allIn}`
 }
 
@@ -55,14 +57,14 @@ export function resultLines(view: PlayerView): string[] {
       if (!s.folded && !shown.includes(seat)) lines.push(`${says(seat, 'scarti', 'scarta')} senza mostrare`)
     })
   }
-  if (refund) lines.push(`${says(refund.seat, 'riprendi', 'riprende')} ${refund.amount === 1 ? '1 fiche non chiamata' : `${refund.amount} fiches non chiamate`}`)
+  if (refund) lines.push(`${says(refund.seat, 'riprendi', 'riprende')} ${refund.amount === 1 ? '1 fiche non chiamata' : `${num(refund.amount)} fiches non chiamate`}`)
   pots.forEach((pot, i) => {
     const label = pots.length === 1 ? 'Piatto' : i === 0 ? 'Main pot' : `Side pot ${i}`
     const split = pot.winners.length > 1 ? ', diviso' : ''
-    lines.push(`${label} (${pot.amount})${split}: ${pot.winners.map((w) => `${says(w.seat, 'vinci', 'vince')} ${w.amount}`).join(', ')}`)
+    lines.push(`${label} (${num(pot.amount)})${split}: ${pot.winners.map((w) => `${says(w.seat, 'vinci', 'vince')} ${num(w.amount)}`).join(', ')}`)
   })
   const taken = rake.reduce((sum, amount) => sum + amount, 0)
-  if (taken > 0) lines.push(`Rake: la sala trattiene ${taken === 1 ? '1 fiche' : `${taken} fiches`}`)
+  if (taken > 0) lines.push(`Rake: la sala trattiene ${taken === 1 ? '1 fiche' : `${num(taken)} fiches`}`)
   return lines
 }
 

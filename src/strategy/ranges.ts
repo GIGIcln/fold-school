@@ -1,4 +1,5 @@
 import { rankOf, suitOf } from '../engine/cards.ts'
+import { bigBlindSeat } from '../engine/blinds.ts'
 import { allCombos, type Combo } from '../math/equity.ts'
 
 const RANKS = '23456789TJQKA'
@@ -36,6 +37,28 @@ export function parseRange(text: string): Combo[] {
   return ALL.filter((combo) => hands.has(handName(combo)))
 }
 
+/** Il contrario di `parseRange`, nella forma più breve: serve a mostrare un range calcolato. */
+export function rangeText(range: Combo[]): string {
+  const inside = new Set(range.map(handName))
+  const down = [...RANKS].reverse()
+  /** Le carte basse in fila, dalla più alta; `+` se la fila parte dalla prima possibile. */
+  const runs = (names: string[], short: (last: string) => string, long: (first: string, last: string) => string) => {
+    const found: string[] = []
+    for (let i = 0; i < names.length; i++) {
+      if (!inside.has(names[i])) continue
+      const start = i
+      while (inside.has(names[i + 1])) i++
+      found.push(i === start ? names[i] : start === 0 ? short(names[i]) : long(names[start], names[i]))
+    }
+    return found
+  }
+  const pairs = down.map((rank) => rank + rank)
+  const others = (suit: string) => down.flatMap((high, i) => runs(down.slice(i + 1).map((low) => high + low + suit), (last) => `${last}+`, (first, last) => `${first}-${last}`))
+  // Le coppie in mezzo si scrivono una per una: `parseRange` non legge "77-44".
+  const inFile = runs(pairs, (last) => `${last}+`, (first, last) => pairs.slice(pairs.indexOf(first), pairs.indexOf(last) + 1).join(', '))
+  return [...inFile, ...others('s'), ...others('o')].join(', ')
+}
+
 /** Quota di tutte le mani possibili, in percentuale. */
 export const percentOf = (range: Combo[]): number => (range.length / ALL.length) * 100
 
@@ -59,11 +82,11 @@ const OPEN_BY_PLAYERS_BEHIND: Record<number, string> = {
 export const BB_VS_BUTTON =
   '22+, A2s+, K2s+, Q2s+, J4s+, T6s+, 95s+, 85s+, 74s+, 63s+, 53s+, 43s, A2o+, K7o+, Q8o+, J8o+, T8o+, 98o, 87o'
 
-/** `null` se una tabella non c'è: al big blind, che non apre, e in due, dove manca una fonte per il cash. */
-export function openRange(seat: number, button: number, seats: number): { text: string; range: Combo[] } | null {
+/** `null` se una tabella non c'è: al big blind, che non apre, e in due, dove manca una fonte per il cash. Senza small blind vale quella del posto con lo stesso nome. */
+export function openRange(seat: number, button: number, seats: number, deadSmall = false): { text: string; range: Combo[] } | null {
   if (seats === 2) return null
-  const behind = (button + 2 - seat + seats) % seats
+  const behind = (bigBlindSeat({ button, seats: { length: seats }, deadSmall }) - seat + seats) % seats
   if (behind === 0) return null
-  const text = OPEN_BY_PLAYERS_BEHIND[behind]
+  const text = OPEN_BY_PLAYERS_BEHIND[deadSmall ? behind + 1 : behind]
   return { text, range: parseRange(text) }
 }

@@ -63,6 +63,60 @@ Contatti per il gioco problematico, controllati il 26/12/2026. **Da ricontrollar
 - Svizzera: [Gespa](https://www.gespa.ch/it/prevenzione-contro-la-dipendenza-dal-gioco), autorità intercantonale di vigilanza sui giochi in denaro: 0800 040 080, 24 ore su 24, anonimo, nelle tre lingue nazionali.
 - Ticino: [Ingrado, disturbi comportamentali GAT-P](https://ingrado.ch/prestazioni/disturbi-comportamentali-gat-p/), a cui rimanda Gespa. Riporta lo stesso numero.
 
+## Tornei (F4)
+
+Consultate il 01/01/2027. Dove non è scritto altro, la pagina è stata letta da un agente. I calcoli di prova citati qui sono di uno script usa e getta, non dell'app: vanno rifatti nei test.
+
+### Regole
+
+- [Regole TDA 2026](https://www.pokertda.com/view-poker-tda-rules/), versione 1.1 del 21 settembre 2026. Regole 22, 34 e 36-B rilette sul testo, 36-C e 25-A lette da un agente. 22: con l'ante del big blind, se in zona premi escono in due o più nella stessa mano, arriva più in alto chi aveva più fiches dopo aver messo l'ante. 34: si gioca con il bottone morto. 36-B: il bottone può avanzare sui posti vuoti, purché nessuno salti il big blind o lo paghi due volte di fila. 36-C: in due lo small blind è il bottone, che si sposta se serve a non ripetere il big blind. 25-A: il livello nuovo vale dalla mano dopo.
+- [Regole TDA 2019](https://ris.dls.virginia.gov/uploads/11VAC20/dibr/Poker%20Tournament%20Directors%20Assoc_2019%20Rules-20221228170122.pdf), procedure raccomandate RP-8 e RP-11, lette sul testo: l'ante lo paga il big blind, **prima l'ante e poi il buio**, e non si riduce mai, neanche al tavolo finale. Nel gioco “mano per mano” (RP-8), chi esce nella stessa mano in cui si entra nei premi li divide.
+- [Regolamento BARGE](https://ts4z.github.io/barge-rulebook/big-blind-ante.html), fonte secondaria: nel 2024 la TDA avrebbe cambiato la RP-11, **prima il buio e poi l'ante**.
+- [Venetian, Ante Up Championship](https://www.venetianlasvegas.com/content/dam/vlvweb/casino/poker/deepstack/2026/structures/dse_dec_2026-structure_6.pdf), foglio del 22 ottobre 2026, letto sul testo: ante solo dal big blind, **prima il buio e poi l'ante**. Ante pari al big blind in tutti i livelli, 40.000 fiches, livelli da 40 minuti. Iscrizione 1.100 $, di cui 140 alla sala e 960 nei premi.
+
+Lacune:
+
+- **RP-11 del 2026 non letta**: la pagina TDA non la riporta e la cartella con i PDF non si è aperta.
+- **Chi può vincere l'ante** quando un altro giocatore è all-in con meno di un ante: nessuna fonte trovata.
+- **Una struttura italiana**: le pagine di Sisal non rispondono e PokerNews da questa rete è bloccato dall'ADM. Da un risultato di ricerca, non dalla pagina: Campione 2025, iscrizione 1.100 €, 2.423 iscrizioni, montepremi 2.326.080 €. Fa 960 € a testa: i 140 € di differenza sono una nostra deduzione.
+
+### ICM e bolla
+
+- [Wikipedia, Independent Chip Model](https://en.wikipedia.org/wiki/Independent_Chip_Model), revisione del 29 ottobre 2026: metodo Malmuth-Harville. Esempi da riprodurre nei test: stack 50/30/20 con premi 70/30, circa 45, 32 e 22; stack 25/87/88 con premi 50/30/20, 25,69 per il più corto; 21/89/90, 24,85. Il calcolo di prova dà gli stessi valori. Limiti dichiarati: suppone tutti ugualmente bravi e, da tre giocatori in su, le probabilità dei piazzamenti sono imprecise, mentre il premio atteso è una buona approssimazione.
+- [PokerStrategy, Bubble Factor](https://www.pokerstrategy.com/strategy/sit-and-go/1496/), aggiornata l'11 marzo 2026: quanto costa perdere diviso quanto rende vincere. In quattro con stack uguali e premi 50/30/20: 25 se foldo, 38,5 se vinco, fattore 1,9. Il capo con il doppio degli altri: 1,3 contro uno di loro, loro 2,1 contro di lui. La pagina scrive 67% in un punto e 65% in un altro per la stessa soglia: il conto dà 65%.
+- [PokerSkill, Bubble Factor](https://www.pokerskill.com/poker-glossary/bubble-factor/): stessa definizione. Il suo esempio (62% con fattore 2) contraddice la sua formula, che dà 67%: **non si usa**.
+
+### Push/fold
+
+- [HoldemResources, heads-up](https://www.holdemresources.net/hune), calcolo pubblicato nel 2007: in due, senza ante, fino a quanti big blind si spinge o si chiama con ogni mano. L'app, con equity esatte, dà le stesse soglie su 17 delle 18 mani del test e non contraddice la diciottesima (54s: la pagina scrive solo "20+"). Su tutta la pagina lo scarto peggiore è 0,3 (74s). Poco sotto la soglia qualche mano va e viene: 92s, 94s, 84s, 74s, T5s e J8o a certi stack si foldano.
+- [PokerSkill, push/fold](https://www.pokerskill.com/charts/push-fold/), 29 dicembre 2026, “All rights reserved”: 9 posti, stack uguali, ante che in tutto valgono un big blind (non dice chi li paga), conta le fiches e non i premi. Percentuali di all-in per chi entra per primo, da UTG allo small blind:
+
+  | Stack | UTG | UTG+1 | UTG+2 | LJ | HJ | CO | BTN | SB |
+  |---|---|---|---|---|---|---|---|---|
+  | 5 BB | 23,4 | 27,0 | 30,6 | 33,3 | 39,1 | 43,6 | 54,4 | 83,1 |
+  | 10 BB | 15,4 | 17,2 | 20,4 | 24,0 | 30,6 | 34,2 | 44,2 | 71,9 |
+  | 15 BB | 10,9 | 12,8 | 15,1 | 17,8 | 21,3 | 29,7 | 36,7 | 61,7 |
+  | 20 BB | 7,8 | 8,9 | 12,1 | 14,0 | 18,9 | 23,7 | 33,0 | 54,4 |
+
+  Chiamare l'all-in di UTG a 10 BB, se gli altri foldano: 7,5% subito dopo di lui, 10,3% dallo small blind, 12,8% dal big blind. Per la pagina il push/fold è la linea più pulita sotto i 12 BB circa. I nomi dei posti centrali sono i nostri.
+- **Le nostre tabelle** (`src/strategy/push.ts`), riscritte il 02/01/2027, sono due serie, a 10 e a 5 BB. In mezzo si passa dall'una all'altra una mano alla volta; sopra i 10 e sotto i 5 si perdono o si aggiungono 10 punti a ogni raddoppio o dimezzamento, una regola nostra. Tutte e 32 le percentuali stanno entro 3 punti da PokerSkill; quella dello small blind la dà il calcolo in due con l'ante (82,2 / 71,0 / 61,7 / 53,5). Della fonte abbiamo confrontato le percentuali, non le liste, che pure pubblica.
+- **Come sono scelte le mani:** `scripts/pushfold.mjs` cerca l'equilibrio tra chi apre e chi può chiamare, con i call multipli giocati davvero, e misura quanto rende ogni mano rispetto al fold. Poi le abbiamo arrotondate a mano verso le percentuali della fonte. Quanto costa usarle al posto della scelta migliore contro quegli avversari: al massimo 0,001 BB a mano a 5 e a 10 BB, 0,004 a 7 e a 12, 0,005 a 3, a 14 e a 20. Un secondo simulatore, scritto da un altro agente, dà gli stessi ordini di grandezza (peggiore: 0,006 a 2 BB).
+- **Perché ci fidiamo di questo calcolo in nove**, mentre i primi tre di prova davano risultati lontani tra loro: due simulatori scritti separatamente concordano, e sono vicini alla fonte. Da UTG danno 14,9% e 14,6% a 10 BB (PokerSkill 15,4) e 21,4% e 21,0% a 5 BB (23,4).
+- **Chiamare un all-in:** serve il prezzo più un margine di equity per ogni giocatore che deve ancora parlare, fino a tre: un punto a 10 BB, due a 5, in proporzione inversa allo stack, e mai più di sei in tutto. Il tetto conta sotto i 5 BB: con tre giocatori dietro e un raise di uno stack grande, in una simulazione dove dopo i call nessuno punta più, il costo medio a 1, 2 e 3 BB scende da 0,42, 0,14 e 0,05 BB a mano a 0,004, 0,036 e 0,021. Regola nostra, provata con una simulazione usa e getta su 72 casi tra 5 e 12 BB: costa in media 0,001 BB a mano e al massimo 0,008; con il solo prezzo erano 0,009 e 0,054. Contro l'all-in di UTG a 10 BB: 7,5% subito dopo di lui, 9,7% dallo small blind, 13,1% dal big blind, che pagato l'ante ne gioca 9. PokerSkill: 7,5 / 10,3 / 12,8.
+- **Limiti:**
+  - stack tutti uguali, fiches e non premi, nessuno small blind assente. Se manca, il calcolo è rifatto solo per il bottone, che spinge il 73, 67 e 59% delle mani a 3, 5 e 10 BB; per chi parla prima la tabella resta quella;
+  - a 20 BB da UTG mancano mani come AJs e KQs, che renderebbero circa 0,3-0,4 BB: sopra i 12 BB la tabella è solo un'indicazione;
+  - a 7 BB da UTG restano dentro A7o e A8o, che perdono 0,2 e 0,1 BB;
+  - sotto i 5 BB non c'è una fonte di confronto, solo il nostro calcolo.
+  - la regola dei call guarda solo l'equity: con altri dietro tiene ancora qualche asso debole di troppo (A7o a 5 BB, fino a -0,37) e lascia fuori mani come QJs e QTs (fino a +0,51 a 7 BB). A 3 BB, con stack uguali e prima del tetto di sei punti, costava in media 0,010 BB a mano, al massimo 0,024: con il tetto questo caso non è stato rimisurato;
+  - se qualcuno ha già chiamato l'all-in, la regola non vale: il prezzo migliora e farebbe chiamare di più, quando invece serve una mano più forte. Non misurato.
+
+### Lezione 9
+
+- Dalle fonti qui sopra: l'esempio del Venetian, l'ordine tra buio e ante con la versione TDA del 2019, la regola 22, il bottone morto, le percentuali di PokerSkill, i limiti dell'ICM.
+- Calcolati dall'app: griglie, prezzi, ICM, bubble factor e le risposte sulle mosse. Le mani con cui il big blind chiama l'all-in del bottone non hanno un confronto, e la lezione lo dice.
+- Nostre, senza una fonte: le considerazioni a 30 big blind, ricavate dai conti; che l'ICM dia troppo poco a chi gioca meglio, dedotto dalla sua ipotesi di giocatori ugualmente bravi.
+
 ## Nomi e convenzioni delle lezioni (F2)
 
 Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Action } from '../engine/hand.ts'
 import type { PlayerView } from '../engine/view.ts'
+import { num } from '../course/numbers.ts'
 import { betSizes } from '../table/facts.ts'
 
 /** I tasti dei comandi, spenti mentre si scrive un importo o si sceglie da un menu. `press` dice se il tasto serviva. */
@@ -16,8 +17,8 @@ export function useKeys(press: (key: string) => boolean) {
   })
 }
 
-/** Le mosse possibili quando tocca a me. Chi la usa le dà una `key` che cambia a ogni mossa, così l'importo riparte dal minimo. */
-export function Moves({ view, disabled, act }: { view: PlayerView; disabled: boolean; act: (action: Action) => void }) {
+/** Le mosse possibili quando tocca a me. `chip`: la fiche più piccola, per gli importi rapidi. Chi la usa le dà una `key` che cambia a ogni mossa, così l'importo riparte dal minimo. */
+export function Moves({ view, disabled, chip, act }: { view: PlayerView; disabled: boolean; chip?: number; act: (action: Action) => void }) {
   const legal = view.legal!
   const { raise } = legal
   const [amount, setAmount] = useState(String(raise?.min ?? ''))
@@ -41,10 +42,10 @@ export function Moves({ view, disabled, act }: { view: PlayerView; disabled: boo
     <>
       <div className="moves">
         {!legal.canCheck && <button type="button" disabled={disabled} onClick={fold}>Fold <kbd>F</kbd></button>}
-        <button type="button" disabled={disabled} onClick={stay}>{legal.canCheck ? 'Check' : `Call ${legal.callAmount}`} <kbd>C</kbd></button>
+        <button type="button" disabled={disabled} onClick={stay}>{legal.canCheck ? 'Check' : `Call ${num(legal.callAmount)}`} <kbd>C</kbd></button>
         {raise && (
           <form onSubmit={(event) => { event.preventDefault(); increase() }}>
-            <button type="submit" disabled={disabled || !validAmount}>{raise.type === 'bet' ? 'Bet' : 'Raise a'} {validAmount ? to : ''}{to === raise.max ? ' (all-in)' : ''}</button>
+            <button type="submit" disabled={disabled || !validAmount}>{raise.type === 'bet' ? 'Bet' : 'Raise a'} {validAmount ? num(to) : ''}{to === raise.max ? ' (all-in)' : ''}</button>
             <input ref={field} inputMode="numeric" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value.trim())}
               aria-label={`Importo, da ${raise.min} a ${raise.max}`} aria-invalid={!validAmount} />
             <kbd>R</kbd>
@@ -53,8 +54,8 @@ export function Moves({ view, disabled, act }: { view: PlayerView; disabled: boo
       </div>
       {raise && (
         <div className="choices">
-          {betSizes(view).map(({ label, to: size }) => (
-            <button key={label} type="button" aria-pressed={to === size} onClick={() => setAmount(String(size))}>{label} <b>{size}</b></button>
+          {betSizes(view, chip).map(({ label, to: size }) => (
+            <button key={label} type="button" aria-pressed={to === size} onClick={() => setAmount(String(size))}>{label} <b>{num(size)}</b></button>
           ))}
         </div>
       )}

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { applyAction } from '../src/engine/hand.ts'
 import { viewFor } from '../src/engine/view.ts'
-import { betSizes, moveFacts, positionName } from '../src/table/facts.ts'
+import { betSizes, inBigBlinds, moveFacts, positionName } from '../src/table/facts.ts'
 import { play, setup } from './helpers.ts'
 
 const names = (n: number, button = 0) => Array.from({ length: n }, (_, seat) => positionName(seat, button, n))
@@ -44,6 +44,18 @@ test('puntate rapide: niente importi illegali o doppi', () => {
   for (const { to } of betSizes(view)) assert.doesNotThrow(() => applyAction(tiny, { type: 'bet', to }))
 })
 
+test('nei tornei le puntate rapide sono multipli di 25, e restano legali', () => {
+  // Uno stack dispari, come dopo un piatto diviso.
+  const spot = play(setup({ stacks: [10_000, 9_987, 10_000], blinds: [75, 150], button: 0 }), 'r413')
+  const sizes = betSizes(viewFor(spot, 1), 25)
+  assert.deepEqual(sizes.map(({ to }) => to % 25), [0, 0, 0, 9_987 % 25])
+  for (const { to } of sizes) assert.doesNotThrow(() => applyAction(spot, { type: 'raise', to }))
+})
+
+test('gli stack in big blind: il mezzo si scrive solo quando sono pochi', () => {
+  assert.deepEqual([inBigBlinds(10_000, 100), inBigBlinds(7_250, 300), inBigBlinds(1_500, 200), inBigBlinds(2_000, 1_000)], ['100', '24', '7,5', '2'])
+})
+
 const facts = (state: ReturnType<typeof setup>) => moveFacts(viewFor(state, 0))
 
 test('senza puntate: check e bet, e il fold non serve', () => {
@@ -59,7 +71,7 @@ test('davanti a una puntata dice quanto si aggiunge e quanto si perde', () => {
   assert.deepEqual(facts(state), [
     'Fold: lasci la mano. Le 100 fiches che hai già messo restano nel piatto.',
     'Call: aggiungi 200.',
-    'Raise: porti la tua puntata a un totale tra 500 e 1000.',
+    'Raise: porti la tua puntata a un totale tra 500 e 1.000.',
   ])
 })
 

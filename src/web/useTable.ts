@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CoachMode, Review, Speed, TableUpdate } from '../table/controller.ts'
-import { archive } from './archive.ts'
+import { newTournament } from '../table/tournament.ts'
+import { archive, reason } from './archive.ts'
 import type { TableCommand, TableReply } from './table.worker.ts'
 
 export type TableState = Extract<TableUpdate, { type: 'view' }>
+type Left = Extract<TableUpdate, { type: 'left' }>
 /** Gli avversari dell'ultima sessione, scoperti quando mi alzo. */
-export type Opponents = Extract<TableUpdate, { type: 'left' }>['players']
+export type Opponents = Left['players']
 
-/** La sessione al tavolo. Sta fuori dalla pagina Tavolo, così resta aperta mentre guardi una lezione. */
-export function useTable() {
+/** La sessione al tavolo. Sta fuori dalla pagina Tavolo, così resta aperta mentre guardi una lezione. `saved`: il torneo su disco è cambiato. */
+export function useTable(saved: () => void = () => {}) {
   const worker = useRef<Worker | null>(null)
   const [state, setState] = useState<TableState | null>(null)
   const [unsaved, setUnsaved] = useState(0)
   const [refused, setRefused] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [opponents, setOpponents] = useState<Opponents | null>(null)
+  /** Il torneo appena finito. */
+  const [finished, setFinished] = useState<Left['finished']>(null)
+  /** Che cosa si sceglie prima di sedersi. */
+  const [game, setGame] = useState<'cash' | 'torneo'>('cash')
   /** Il riepilogo della modalità silenziosa. */
   const [review, setReview] = useState<Review | null>(null)
   /** Vero dopo una mia mossa, finché il tavolo non risponde: evita i doppi clic. */
@@ -43,11 +49,11 @@ export function useTable() {
   useEffect(() => drop, [])
 
   const send = (command: TableCommand) => worker.current?.postMessage(command)
-  const request = (command: TableCommand) => {
+  const request = (command: TableCommand, to = worker.current) => {
     setWaiting(true)
     setError(null)
     stopLeaving()
-    send(command)
+    to?.postMessage(command)
   }
 
   /** Finisce la mano, se non dipende più da me, e dice quante mani non sono salvate. Il tavolo resta aperto. */
@@ -69,17 +75,51 @@ export function useTable() {
   /** Mi alzo anche se restano mani non salvate. */
   const leaveNow = () => (worker.current ? send({ type: 'leave' }) : drop())
 
-  function sit(seats: number, speed: Speed, showProfiles: boolean, coach: CoachMode) {
+  const sit = (seats: number, speed: Speed, showProfiles: boolean, coach: CoachMode) =>
+    request({ type: 'start', seats, speed, showProfiles, coach }, open())
+
+  /** Riprende il torneo in sospeso, o ne comincia uno. Lo stato passa dall'archivio al tavolo senza fermarsi qui: svelerebbe i profili. */
+  async function enter(speed: Speed, showProfiles: boolean, coach: CoachMode) {
+    if (worker.current) return // un doppio clic non ne apre due
+    const mine = open()
+    setWaiting(true)
+    try {
+      const { suspended, update } = await archive()
+      let tournament = suspended()
+      if (!tournament) {
+        tournament = newTournament(crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), showProfiles)
+        await update({ type: 'tournament', saved: tournament })
+        saved()
+      }
+      if (worker.current === mine) request({ type: 'tournament', tournament, speed, coach })
+    } catch (error) {
+      if (worker.current !== mine) return
+      drop()
+      setError(reason(error))
+    }
+  }
+
+  /** Un tavolo nuovo, ancora da far partire. */
+  function open(): Worker {
     drop()
     setOpponents(null)
+    setFinished(null)
     setReview(null)
     const mine = new Worker(new URL('./table.worker.ts', import.meta.url), { type: 'module' })
     worker.current = mine
     mine.onmessage = ({ data }: MessageEvent<TableReply>) => {
       if (data.type === 'save') {
-        const { record } = data
+        const { record, tournament } = data
         const answer = (accepted: boolean | null) => mine.postMessage({ type: 'saved', id: record.id, accepted } satisfies TableCommand)
-        archive().then(({ addHand }) => addHand(record)).then(answer, () => answer(null))
+        // Prima la mano, poi lo stato: se ci si ferma in mezzo la mano si rigioca, e nei conti vale una volta sola.
+        archive().then(async ({ addHand, update }) => {
+          const accepted = await addHand(record)
+          if (tournament !== undefined) {
+            await update({ type: 'tournament', saved: tournament })
+            saved()
+          }
+          return accepted
+        }).then(answer, () => answer(null))
         return
       }
       if (data.type === 'closed') {
@@ -90,6 +130,7 @@ export function useTable() {
       }
       if (data.type === 'left') {
         setOpponents(data.players)
+        setFinished(data.finished)
         setReview(data.review)
         return drop()
       }
@@ -105,10 +146,10 @@ export function useTable() {
       stopLeaving()
       setError('Il tavolo si è fermato per un errore. Alzati e siediti di nuovo.')
     }
-    request({ type: 'start', seats, speed, showProfiles, coach })
+    return mine
   }
 
-  return { state, opponents, review, unsaved, refused, error, waiting, leaving, sit, leave, leaveNow, settle, send, request }
+  return { state, game, setGame, finished, opponents, review, unsaved, refused, error, waiting, leaving, sit, enter, leave, leaveNow, settle, send, request }
 }
 
 export type Table = ReturnType<typeof useTable>

@@ -90,7 +90,7 @@ export const LA_MANO: Lesson = {
       body: [
         { p: 'In alcune partite, soprattutto nei tornei, prima delle carte si mette anche una piccola quota fissa in più: l’[[ante]]. Può pagarla ogni giocatore, oppure il solo big blind per tutti.' },
         { p: 'Il big blind vale come puntata: se nessuno punta di più, chi l’ha messo ha già pagato per restare. L’ante no: va nel piatto e basta.' },
-        { p: '**Al tavolo di questa app l’ante non c’è.** Lo ritroverai nei tornei.' },
+        { p: '**Al tavolo cash di questa app l’ante non c’è.** Lo ritroverai nella lezione sui tornei.' },
       ],
       exercise: {
         id: 'mano-es-ante', kind: 'number', prompt: `Siete in 6. Bui ${SMALL} e ${BIG}, più un ante di 1 a testa. Quante fiches ci sono nel piatto prima della prima mossa?`,

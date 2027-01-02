@@ -66,6 +66,51 @@ test('la pagina si siede con la scelta fatta, e si alza davvero solo se non rest
   assert.deepEqual(sent, [{ type: 'close' }, { type: 'leave' }])
 })
 
+test('il torneo passa dall’archivio al tavolo, e lo stato dopo ogni mano torna all’archivio', async () => {
+  const files: Record<string, string> = {}
+  const invoke = async (command: string, { file, text }: { file: string; text: string }) =>
+    (command === 'open_data' ? '/prova' : command === 'read_file' ? files[file] ?? null : void (files[file] = text))
+  const sent: any[] = []
+  let worker: any
+  Object.assign(globalThis, {
+    window: { __TAURI_INTERNALS__: { invoke } },
+    Worker: class { constructor() { worker = this } postMessage(command: unknown) { sent.push(structuredClone(command)) } terminate() {} },
+  })
+  const { useTable } = await web('useTable.ts')
+  let table: any
+  let refreshed = 0
+  renderToString(createElement(() => { table = useTable(() => { refreshed++ }); return null }))
+  await Promise.all([table.enter('veloce', false, 'feedback'), table.enter('veloce', false, 'feedback')])
+  assert.equal(sent.length, 1, 'un doppio clic apre un torneo solo')
+  const [{ type, tournament }] = sent
+  const onDisk = () => JSON.parse(files['progressi.json']).tournament
+  assert.deepEqual([type, tournament.handNumber, onDisk(), refreshed], ['tournament', 0, tournament, 1])
+
+  // Lo stato dopo la mano si scrive e si conferma; quello che si riprende è l'ultimo.
+  const next = { ...tournament, handNumber: 1 }
+  worker.postMessage = (command: unknown) => sent.push(command)
+  worker.onmessage({ data: { type: 'save', record: { id: 'non valida' }, tournament: next } })
+  await settle()
+  assert.deepEqual([sent.at(-1), onDisk(), refreshed], [{ type: 'saved', id: 'non valida', accepted: false }, next, 2])
+  table.leaveNow()
+  worker.onmessage({ data: { type: 'left', players: [], review: null, finished: null } })
+  await table.enter('lenta', true, 'guidata')
+  assert.deepEqual(sent.at(-1), { type: 'tournament', tournament: next, speed: 'lenta', coach: 'guidata' })
+})
+
+test('il worker gioca il torneo ricevuto, con un mazzo suo', async () => {
+  const sent: any[] = []
+  const scope: any = { postMessage: (message: unknown) => sent.push(structuredClone(message)) }
+  Object.assign(globalThis, { self: scope })
+  await web('table.worker.ts?torneo')
+  const { newTournament } = await import('../src/table/tournament.ts')
+  scope.onmessage({ data: { type: 'tournament', tournament: newTournament('t', 'inizio', 'segreto', false), speed: 'veloce', coach: 'guidata' } })
+  await settle()
+  const view = sent.find(({ type }) => type === 'view')
+  assert.deepEqual([view.standing.players.length, view.profiles, view.view.bigBlind], [9, null, 100])
+  assert.ok(!JSON.stringify(sent).includes('segreto'))
+})
+
 test('"Siediti al tavolo" passa la scelta salvata, e i due pulsanti la cambiano', async () => {
   const vite = await createServer({ configFile: false, logLevel: 'silent', appType: 'custom', server: { middlewareMode: true, ws: false, watch: null } })
   try {

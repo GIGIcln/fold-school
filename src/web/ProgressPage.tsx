@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { num } from '../course/numbers.ts'
 import { LESSONS } from '../course/index.ts'
 import { NEW_LESSON, QUIZ_SIZE, type Progress } from '../data/progress.ts'
-import { ENOUGH_DECISIONS, TOPIC_INFO, WEAK_PERCENT, weakPoints, type Stats, type TopicStats } from '../stats/stats.ts'
+import { ENOUGH_DECISIONS, ENOUGH_TOURNAMENTS, EVEN_PRIZE, TOPIC_INFO, WEAK_PERCENT, weakPoints, type Stats, type TopicStats, type TournamentStats, type TournamentTopic } from '../stats/stats.ts'
 import { ENOUGH_HANDS, rate } from '../table/observe.ts'
+import { placeText, prizeOf } from '../table/tournament.ts'
 import { archive, exportData, reason } from './archive.ts'
 import { signed } from './PlayPage.tsx'
 import { Text } from './Text.tsx'
 import { date } from './pages.tsx'
 
-export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDir: string }) {
+export function ProgressPage({ progress, suspended, dataDir }: { progress: Progress; suspended: boolean; dataDir: string }) {
   const review = Object.keys(progress.review).length
   const [exported, setExported] = useState<string | null>(null)
   return (
@@ -22,7 +23,7 @@ export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDi
         })}
         <li><b>Esercizi da ripassare</b>: {review}</li>
       </ul>
-      <TableStats />
+      <TableStats suspended={suspended} />
       <h2>I tuoi dati</h2>
       <p>Progressi e mani restano su questo Mac, nella cartella <code>{dataDir}</code>.</p>
       <button type="button" onClick={() => {
@@ -34,22 +35,56 @@ export function ProgressPage({ progress, dataDir }: { progress: Progress; dataDi
   )
 }
 
-function TableStats() {
-  const [stats, setStats] = useState<Stats | null>(null)
+function TableStats({ suspended }: { suspended: boolean }) {
+  const [stats, setStats] = useState<{ cash: Stats; tournaments: TournamentStats } | null>(null)
   const [failed, setFailed] = useState(false)
   const load = () => {
     setFailed(false)
-    archive().then((opened) => opened.stats()).then(setStats, () => setFailed(true))
+    archive().then(async (opened) => ({ cash: await opened.stats(), tournaments: await opened.tournaments() })).then(setStats, () => setFailed(true))
   }
   useEffect(load, [])
 
+  if (!stats) {
+    return (
+      <>
+        <h2>Al tavolo</h2>
+        {failed ? <p className="notice" role="alert">Non riesco a leggere le mani giocate. <button type="button" onClick={load}>Riprova</button></p> : <p>Conto le mani giocate…</p>}
+      </>
+    )
+  }
+  const { cash, tournaments } = stats
   return (
     <>
-      <h2>Al tavolo</h2>
-      {failed && <p className="notice" role="alert">Non riesco a leggere le mani giocate. <button type="button" onClick={load}>Riprova</button></p>}
-      {!stats ? !failed && <p>Conto le mani giocate…</p>
-        : stats.seen.hands === 0 ? <><p>Non hai ancora finito nessuna mano.</p><a className="button" href="#tavolo">Vai al tavolo</a></>
-        : <><Result stats={stats} /><h2>Le tue decisioni</h2><Decisions topics={stats.topics} /></>}
+      <h2>Cash game</h2>
+      {cash.seen.hands === 0 ? <><p>Non hai ancora finito nessuna mano di cash game.</p><a className="button" href="#tavolo">Vai al tavolo</a></>
+        : <><Result stats={cash} /><Decisions topics={cash.topics} /></>}
+      <h2>Tornei</h2>
+      <Tournaments stats={tournaments} suspended={suspended} />
+    </>
+  )
+}
+
+const PLACES_SHOWN = 20
+
+function Tournaments({ stats: { places, abandoned, prize, margin, topics }, suspended }: { stats: TournamentStats; suspended: boolean }) {
+  const count = places.length
+  const won = places.filter(({ to }) => to === 1).length
+  const paid = places.filter((place) => prizeOf(place) > 0).length
+  const left = [abandoned > 0 && `${abandoned === 1 ? 'Uno abbandonato' : `${abandoned} abbandonati`}: nella media non ${abandoned === 1 ? 'conta' : 'contano'}.`, suspended && 'Uno è in sospeso: lo riprendi dal Tavolo.'].filter(Boolean).join(' ')
+  return (
+    <>
+      {count === 0 ? <p>Non hai ancora finito nessun torneo.</p> : (
+        <>
+          {count === 1 ? <p>Un torneo finito: {placeText(places[0])} posto.</p>
+            : <p>{count} tornei finiti: {won === 1 ? '1 vinto' : `${won} vinti`}, {paid} a premio. {count > PLACES_SHOWN ? `Ultimi ${PLACES_SHOWN} piazzamenti` : 'Piazzamenti'}, dal più recente: {places.slice(-PLACES_SHOWN).reverse().map(placeText).join(', ')}.</p>}
+          <p>Premio medio: <b>{num(prize, 1)} punti su 100</b>. Chi gioca alla pari con gli altri ne prende {num(EVEN_PRIZE, 1)}.</p>
+          <p className="hint">{count < ENOUGH_TOURNAMENTS
+            ? `Non basta${count === 1 ? '' : 'no'} per dire se giochi bene: con ${count === 1 ? 'un torneo' : `${count} tornei`} la sola fortuna sposta la media anche di ${num(margin)} punti. Ne servono almeno ${ENOUGH_TOURNAMENTS}, una soglia nostra. Guarda le decisioni.`
+            : `Con ${count} tornei la sola fortuna sposta la media di circa ${num(margin, 1)} punti. Vale contro questi bot, non contro giocatori veri.`}</p>
+        </>
+      )}
+      {left && <p>{left}</p>}
+      {count === 0 && !suspended && topics.length === 0 ? <a className="button" href="#tavolo">Vai al tavolo</a> : <Decisions topics={topics} />}
     </>
   )
 }
@@ -71,18 +106,21 @@ function Result({ stats: { net, rake, margin, seen: { hands, entered, raised } }
 }
 
 /** Il costo degli errori, dove il coach lo sa calcolare. */
-const cost = ({ errors, cost: known, uncosted }: TopicStats) =>
-  errors === 0 ? '0' : uncosted === errors ? 'non si sa' : `${uncosted ? 'almeno ' : ''}${num(known, 1)}`
+const cost = ({ errors, uncosted }: Pick<TopicStats, 'errors' | 'uncosted'>, known: number) =>
+  errors === 0 ? '0' : uncosted === errors ? 'non si sa' : known === 0 ? '–' : `${uncosted ? 'almeno ' : ''}${num(known, 1)}`
 
-function Decisions({ topics }: { topics: TopicStats[] }) {
+/** Nei tornei il costo ha due misure, che non si sommano: due colonne. */
+function Decisions({ topics }: { topics: TopicStats[] | TournamentTopic[] }) {
   if (topics.length === 0) return <p>Il coach non ha ancora giudicato nessuna mossa. Comincia dalla prossima mano.</p>
-  const weak = weakPoints(topics)
+  const weak = weakPoints<TopicStats | TournamentTopic>(topics)
   const enough = topics.filter(({ decisions }) => decisions >= ENOUGH_DECISIONS)
+  const event = 'points' in topics[0]
   return (
     <>
+      <h3>Le tue decisioni</h3>
       {weak.length > 0 && (
         <div className="weak">
-          <h3>Su cosa lavorare</h3>
+          <h4>Su cosa lavorare</h4>
           <ul>
             {weak.map(({ topic, errors, decisions }) => {
               const { name, lesson } = TOPIC_INFO[topic]
@@ -94,19 +132,24 @@ function Decisions({ topics }: { topics: TopicStats[] }) {
       {enough.length === 0 ? <p>I dati non bastano per dire dove sbagli di più: servono almeno {ENOUGH_DECISIONS} decisioni sullo stesso argomento.</p>
         : weak.length === 0 && <p>Nessun punto debole tra gli argomenti con almeno {ENOUGH_DECISIONS} decisioni.</p>}
       <table className="rates">
-        <thead><tr><th scope="col">Argomento</th><th scope="col">Decisioni</th><th scope="col">Errori</th><th scope="col">Costo in fiches</th></tr></thead>
+        <thead><tr>
+          <th scope="col">Argomento</th><th scope="col">Decisioni</th><th scope="col">Errori</th>
+          {event ? <><th scope="col">Costo in premi</th><th scope="col">Costo in big blind</th></> : <th scope="col">Costo in fiches</th>}
+        </tr></thead>
         <tbody>
           {topics.map((row) => (
             <tr key={row.topic}>
               <th scope="row">{TOPIC_INFO[row.topic].name}</th>
               <td>{row.decisions}</td>
               <td>{row.errors}{row.decisions >= ENOUGH_DECISIONS && ` (${num((row.errors / row.decisions) * 100)}%)`}</td>
-              <td>{cost(row)}</td>
+              {'points' in row ? <><td>{cost(row, row.points)}</td><td>{cost(row, row.bigBlinds)}</td></> : <td>{cost(row, row.cost)}</td>}
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="hint">Un argomento diventa un punto debole con almeno {ENOUGH_DECISIONS} decisioni e il {WEAK_PERCENT}% di errori: sono soglie nostre. Il costo è quanto perdi in media con quegli errori; dove decide una regola pratica non si può calcolare. Le decisioni al limite non sono errori.</p>
+      <p className="hint">{event
+        ? `Quando una mossa decide il torneo il coach conta i premi, in punti su 100; altrimenti le fiches, scritte in big blind perché a ogni livello valgono meno. I due costi non si sommano. Contano anche le mani dei tornei in sospeso o abbandonati.`
+        : `Un argomento diventa un punto debole con almeno ${ENOUGH_DECISIONS} decisioni e il ${WEAK_PERCENT}% di errori: sono soglie nostre. Il costo è quanto perdi in media con quegli errori; dove decide una regola pratica non si può calcolare. Le decisioni al limite non sono errori.`}</p>
     </>
   )
 }

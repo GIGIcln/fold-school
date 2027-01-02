@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BB_VS_BUTTON, GRID, handName, openRange, parseRange, percentOf } from '../src/strategy/ranges.ts'
+import { pushRange } from '../src/strategy/push.ts'
+import { BB_VS_BUTTON, GRID, handName, openRange, parseRange, percentOf, rangeText } from '../src/strategy/ranges.ts'
 
 /**
  * Percentuali e liste dichiarate da PokerSkill (100 big blind, raise a 2,5, 3 dallo small blind), consultate il 25/12/2026.
@@ -101,4 +102,15 @@ test('niente tabella al big blind, che non apre, né in due, dove manca una font
   assert.equal(openRange(2, 0, 6), null)
   assert.equal(openRange(0, 0, 2), null)
   assert.equal(openRange(1, 0, 2), null)
+})
+
+test('un range calcolato si scrive e si rilegge uguale', () => {
+  for (const text of ['22+, A2s+, KTs+, QJs, AJo+', '77+, 55, 44, A5s-A2s, T9s, 98s, K9o', 'AA', 'AKs, AKo', BB_VS_BUTTON]) {
+    assert.deepEqual(parseRange(rangeText(parseRange(text))), parseRange(text), text)
+  }
+  assert.equal(rangeText(parseRange('ATs, AJs, AQs, AKs, 99, TT, JJ, QQ, KK, AA, A5s, A4s, 76o')), '99+, ATs+, A5s-A4s, 76o')
+  for (const behind of [1, 2, 5, 8]) for (const stack of [4, 7, 10]) {
+    const range = pushRange(behind, stack)
+    assert.deepEqual(new Set(parseRange(rangeText(range)).map(String)), new Set(range.map(String)))
+  }
 })

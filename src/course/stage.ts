@@ -11,10 +11,12 @@ export interface Setup {
   board?: string
   names?: string[]
   rake?: RakeRule
+  ante?: number
+  deadSmall?: true
 }
 
 /** Prepara una mano con carte scelte, rispettando l'ordine di distribuzione vero. */
-export function setup({ stacks, button = 0, blinds = [50, 100], holes = [], board = '', names = [], rake }: Setup): HandState {
+export function setup({ stacks, button = 0, blinds = [50, 100], holes = [], board = '', names = [], rake, ante, deadSmall }: Setup): HandState {
   const n = stacks.length
   const known = parseCards([...holes, board].join(' '))
   const spare = fullDeck().filter((card) => !known.includes(card))
@@ -27,7 +29,7 @@ export function setup({ stacks, button = 0, blinds = [50, 100], holes = [], boar
   deck.push(...spare) // il resto del mazzo, mai usato
   return createHand({
     players: stacks.map((stack, seat) => ({ id: names[seat] ?? `P${seat}`, stack })),
-    button, smallBlind: blinds[0], bigBlind: blinds[1], deck, rake,
+    button, smallBlind: blinds[0], bigBlind: blinds[1], deck, rake, ante, deadSmall,
   })
 }
 

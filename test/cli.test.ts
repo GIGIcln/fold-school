@@ -67,7 +67,7 @@ test('gli eventi dicono importo totale, all-in e persona giusta', () => {
   const lines = (s: typeof state) => viewFor(s, 0).log.map((event) => eventLine(event, viewFor(s, 0)))
   assert.equal(lines(state)[1], 'P2: big blind 1 (all-in)')
   assert.equal(lines(play(state, 'c r10 r1000')).at(-2), 'P1: raise a 10')
-  assert.equal(lines(play(state, 'c r10 r1000')).at(-1), 'Tu: raise a 1000 (all-in)')
+  assert.equal(lines(play(state, 'c r10 r1000')).at(-1), 'Tu: raise a 1.000 (all-in)')
   const won = play(setup({ stacks: [1000, 1000] }), 'r300 f')
   won.seats[0].id = 'Tu'
   assert.deepEqual(resultLines(viewFor(won, 0)), ['È rimasto un solo giocatore: nessuno mostra le carte', 'Tu riprendi 200 fiches non chiamate', 'Piatto (200): Tu vinci 200'])

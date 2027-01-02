@@ -2,20 +2,22 @@ import type { Advice } from '../coach/advise.ts'
 import { contrast, type Verdict } from '../coach/judge.ts'
 import { adviceTitle, byTable, decisionText, gradesText, moveText, numbersText, verdictText } from '../coach/text.ts'
 import type { PlayerView } from '../engine/view.ts'
-import { COACH_MODES, type CoachMode, type CoachNote, type Review } from '../table/controller.ts'
+import { COACH_MODES, type CoachMode, type CoachNote, type Review, type ReviewItem } from '../table/controller.ts'
 import { Text } from './Text.tsx'
 
 /** I numeri del consiglio, sempre insieme alle mani supposte e a che cosa decide: un conto o una regola. */
 export function Reasons({ advice, view }: { advice: Advice; view: PlayerView }) {
-  const { why, numbers, assumptions, basis, calc } = advice
+  const { why, numbers, assumptions, basis, calc, prize } = advice
   const reasons = why.map((line) => <p key={line}><Text>{line}</Text></p>)
-  if (byTable(numbers)) return <>{reasons}<p className="basis">Decide una regola pratica.</p></>
+  const decides = basis === 'calcolo' ? 'Decide il calcolo.' : 'Decide una regola pratica.'
+  const sums = calc.length > 0 && <details><summary>I conti</summary><ul className="calc">{calc.map((line) => <li key={line}>{line}</li>)}</ul></details>
+  if (byTable(numbers)) return <>{reasons}<p className="basis">{decides}</p>{sums}</>
   return (
     <>
       {reasons}
-      <p className="numbers"><Text>{`${numbersText(numbers)}.`}</Text></p>
-      <p className="basis">Mani che suppongo: {assumptions.map(({ seat, percent }) => `${view.seats[seat].id} ${percent < 1 ? 'meno dell’1' : Math.round(percent)}%`).join(', ')}. {basis === 'calcolo' ? 'Decide il calcolo.' : 'Decide una regola pratica.'}</p>
-      {calc.length > 0 && <details><summary>I conti</summary><ul className="calc">{calc.map((line) => <li key={line}>{line}</li>)}</ul></details>}
+      <p className="numbers"><Text>{`${numbersText(numbers, prize)}.`}</Text></p>
+      <p className="basis">Mani che suppongo: {assumptions.map(({ seat, percent }) => `${view.seats[seat].id} ${percent < 1 ? 'meno dell’1' : Math.round(percent)}%`).join(', ')}. {decides}</p>
+      {sums}
       <details><summary>Perché queste mani</summary>
         <ul>{assumptions.map(({ seat, text }) => <li key={seat}>{text}</li>)}</ul>
         <p className="hint">Sono ipotesi nostre, non misure: se l’avversario gioca altre mani, cambia anche l’equity. Non guardo quanto punta.</p>
@@ -50,20 +52,20 @@ export function CoachPanel({ coach: { advice, comment, contrast: divided }, view
 }
 
 /** Quando mi alzo dopo aver giocato con il coach in silenzio. */
-export function ReviewSummary({ review: { total, good, close, errors, worst } }: { review: Review }) {
+export function ReviewSummary({ review: { total, good, close, errors, worst, worstPrize } }: { review: Review }) {
   return (
     <section className="opponents">
       <h2>Le tue decisioni</h2>
       <p>{total === 1 ? 'Una decisione' : `${total} decisioni`} con il coach in silenzio: {gradesText(good, close, errors)}.</p>
-      {worst.length > 0 && (
-        <>
-          <p>{worst.length === errors ? 'Gli errori, dal più costoso:' : `I ${worst.length} più costosi:`}</p>
-          <ul>{worst.map(({ title, text }) => <li key={title}><b>{title}.</b> {text}</li>)}</ul>
-        </>
-      )}
-      <p className="hint">Le mani intere, con i giudizi, sono in Revisione.</p>
+      {worstPrize.length > 0 && <Worst title="Errori che costano premio, dal più caro:" items={worstPrize} />}
+      {worst.length > 0 && <Worst title={worstPrize.length ? 'Gli altri errori, dal più caro in big blind:' : worst.length === errors ? 'Gli errori, dal più costoso:' : `I ${worst.length} più costosi:`} items={worst} />}
+      <p className="hint">Le mani finite, con i giudizi, sono in Revisione.</p>
     </section>
   )
+}
+
+function Worst({ title, items }: { title: string; items: ReviewItem[] }) {
+  return <><p>{title}</p><ul>{items.map((item, i) => <li key={i}><b>{item.title}.</b> {item.text}</li>)}</ul></>
 }
 
 /** I giudizi di una mano già giocata, in Revisione. */
