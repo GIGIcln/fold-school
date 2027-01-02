@@ -143,12 +143,17 @@ export function pushRange(behind: number, stack: number): Combo[] {
 }
 
 /**
+ * Equity in più per chiamare un all-in quando altri devono ancora parlare e possono chiamare anche loro:
+ * per ognuno, fino a tre, un punto a 10 big blind, due a 5. Regola nostra, misure in docs/fonti.md.
+ */
+export const extraForBehind = (behind: number, stack: number): number => (0.01 * Math.min(3, behind) * 10) / stack
+
+/**
  * Le mani che contro un all-in con quel range valgono il prezzo, cioè l'equity minima.
- * Chi deve ancora parlare può chiamare anche lui: per ognuno, fino a tre, serve un punto di equity in più a 10 big blind, due a 5.
- * Regola nostra, misure in docs/fonti.md. Non vale se qualcuno ha già chiamato prima di me.
+ * Se altri devono ancora parlare serve di più. Non vale se qualcuno ha già chiamato prima di me.
  */
 export function callRange(push: Combo[], price: number, { behind, stack } = { behind: 0, stack: 10 }): Combo[] {
-  const needed = price + (0.01 * Math.min(3, behind) * 10) / stack
+  const needed = price + extraForBehind(behind, stack)
   const range = new Float64Array(N)
   for (const combo of push) {
     const hand = INDEX.get(handName(combo))!

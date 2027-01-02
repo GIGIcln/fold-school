@@ -101,6 +101,6 @@ export function places(before: number[], after: number[]): (Place | null)[] {
 }
 
 /** Quanto vale un piazzamento, su cento; un posto diviso divide anche i premi. */
-export function prizeOf({ from, to }: Place): number {
-  return PRIZES.slice(from - 1, to).reduce((sum, prize) => sum + prize, 0) / (to - from + 1)
+export function prizeOf({ from, to }: Place, prizes = PRIZES): number {
+  return prizes.slice(from - 1, to).reduce((sum, prize) => sum + prize, 0) / (to - from + 1)
 }

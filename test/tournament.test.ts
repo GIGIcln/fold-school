@@ -70,7 +70,7 @@ test('chi esce nella stessa mano si ordina per le fiches che aveva, e a parità 
   assert.deepEqual(places([1000, 500, 500], [2000, 0, 0]), [at(1), at(2, 3), at(2, 3)])
   assert.deepEqual(places([900, 900, 300, 300], [1200, 1200, 0, 0]), [null, null, at(3, 4), at(3, 4)], 'a cavallo dei premi')
   assert.deepEqual(places([900, 200, 300, 200, 100], [1700, 0, 0, 0, 0]), [at(1), at(3, 4), at(2), at(3, 4), at(5)])
-  assert.deepEqual([at(1), at(2), at(3), at(4), at(2, 3), at(3, 4), at(8, 9)].map(prizeOf), [50, 30, 20, 0, 25, 10, 0])
+  assert.deepEqual([at(1), at(2), at(3), at(4), at(2, 3), at(3, 4), at(8, 9)].map((place) => prizeOf(place)), [50, 30, 20, 0, 25, 10, 0])
 })
 
 test('dal primo all’ultimo posto i premi fanno sempre 100, anche divisi', () => {
