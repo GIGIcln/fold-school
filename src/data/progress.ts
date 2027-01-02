@@ -1,4 +1,5 @@
 import { COACH_MODES, type CoachMode, type Speed } from '../table/controller.ts'
+import { parseTournament, type SavedTournament } from '../table/tournament.ts'
 
 export const QUIZ_SIZE = 10
 export const QUIZ_PASS = 8
@@ -25,6 +26,8 @@ export interface Progress {
   /** Esercizi da ripassare, con i giorni in cui la risposta è stata giusta dopo l'ultimo sbaglio. */
   review: Record<string, string[]>
   settings: Settings
+  /** Il torneo in sospeso, se ce n'è uno. Contiene `profileSeed`: all'interfaccia si manda solo un riassunto. */
+  tournament?: SavedTournament
 }
 
 export type Update =
@@ -33,6 +36,8 @@ export type Update =
   | { type: 'quiz'; lesson: string; score: number }
   /** Solo le impostazioni cambiate: le altre restano quelle salvate. */
   | { type: 'settings'; settings: Partial<Settings> }
+  /** Il torneo da riprendere; null quando finisce o lo abbandono. */
+  | { type: 'tournament'; saved: SavedTournament | null }
 
 const SPEEDS: Speed[] = ['lenta', 'normale', 'veloce']
 /** Risposte giuste, in giorni diversi, per uscire dal ripasso. */
@@ -49,6 +54,10 @@ const localDay = (date: Date) =>
 export function applyUpdate(progress: Progress, update: Update, now: Date): Progress {
   const { lessons, review } = progress
   switch (update.type) {
+    case 'tournament': {
+      const { tournament: _, ...rest } = progress
+      return update.saved ? { ...rest, tournament: update.saved } : rest
+    }
     case 'settings':
       return { ...progress, settings: { ...progress.settings, ...update.settings } }
     case 'step':
@@ -102,12 +111,16 @@ function parseSettings(value: unknown): Partial<Settings> | null {
 /** Controlla un aggiornamento prima di salvarlo. */
 export function parseUpdate(value: unknown, known: { exercises: Set<string>; steps: Record<string, number> }): Update {
   if (isObject(value)) {
-    const { type, lesson, step, exercise, correct, score, settings } = value
+    const { type, lesson, step, exercise, correct, score, settings, saved } = value
     const isLesson = typeof lesson === 'string' && Object.hasOwn(known.steps, lesson)
     if (type === 'step' && isLesson && isInt(step, 0, known.steps[lesson])) return { type, lesson, step }
     if (type === 'quiz' && isLesson && isInt(score, 0, QUIZ_SIZE)) return { type, lesson, score }
     if (type === 'answer' && typeof exercise === 'string' && known.exercises.has(exercise) && typeof correct === 'boolean') {
       return { type, exercise, correct }
+    }
+    if (type === 'tournament') {
+      const tournament = parseTournament(saved)
+      if (saved === null || tournament) return { type, saved: tournament }
     }
     const changed = type === 'settings' && parseSettings(settings)
     if (changed) return { type: 'settings', settings: changed }
@@ -115,7 +128,7 @@ export function parseUpdate(value: unknown, known: { exercises: Set<string>; ste
   throw new Error('Aggiornamento non valido')
 }
 
-/** Le impostazioni qui non contano: una sbagliata non deve far mettere da parte le lezioni. */
+/** Le impostazioni e il torneo in sospeso qui non contano: se sono rovinati non devono far mettere da parte le lezioni. */
 export function isProgress(value: unknown): value is Progress {
   return isObject(value) && isObject(value.lessons) && isObject(value.review)
     && Object.values(value.lessons).every((l) => isObject(l) && isInt(l.step, 0, 1000)

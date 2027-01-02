@@ -5,7 +5,7 @@ import { TOPICS, type Topic } from '../src/coach/advise.ts'
 import type { Verdict } from '../src/coach/judge.ts'
 import { LESSONS } from '../src/course/index.ts'
 import { openArchive } from '../src/data/archive.ts'
-import { ENOUGH_DECISIONS, factsOf, stats, TOPIC_INFO, WEAK_PERCENT, weakPoints, type HandFacts } from '../src/stats/stats.ts'
+import { ENOUGH_DECISIONS, ENOUGH_TOURNAMENTS, EVEN_PRIZE, factsOf, stats, TOPIC_INFO, tournamentStats, WEAK_PERCENT, weakPoints, type HandFacts } from '../src/stats/stats.ts'
 import { act, createSession, nextHand, record, type HandRecord } from '../src/table/session.ts'
 import { viewFor } from '../src/engine/view.ts'
 import { play, setup } from './helpers.ts'
@@ -100,4 +100,39 @@ test('le mani che non si rigiocano e i giudizi che non si riconoscono non entran
   const archive = await openArchive(memoryDisk({ 'mani.json': JSON.stringify([{ ...finished('rotta'), actions: [] }, strange]) }), known)
   const { seen, topics } = await archive.stats()
   assert.deepEqual([seen.hands, topics], [1, []])
+})
+
+/** Una mano di torneo: `place` solo se il torneo finisce lì. */
+const event = (id: string, number: number, { place = null, bigBlind = 100, verdicts = [] }: { place?: number | null; bigBlind?: number; verdicts?: Verdict[] } = {}) =>
+  hand({ verdicts, tournament: { id, hand: number, level: 1, out: 0, bigBlind, place: place === null ? null : { from: place, to: place } } })
+
+test('dei tornei conta piazzamenti, premi e abbandonati; quello in sospeso e il cash no', () => {
+  const hands = [event('a', 1), event('a', 2, { place: 1 }), hand({ net: 50 }), event('b', 1, { place: 7 }), event('c', 1), event('d', 1), event('d', 2)]
+  const { places, abandoned, prize } = tournamentStats(hands, { id: 'd', handNumber: 2 })
+  assert.deepEqual([places.map(({ from }) => from), abandoned, prize], [[1, 7], 1, 25])
+  assert.equal(tournamentStats(hands, null).abandoned, 2)
+  // Salvata la mano in cui esco ma non lo stato: il torneo si riprende da prima, quindi non è finito.
+  assert.deepEqual(tournamentStats([event('e', 1), event('e', 2, { place: 3 })], { id: 'e', handNumber: 1 }).places, [])
+  assert.deepEqual(tournamentStats([], null), { places: [], abandoned: 0, prize: 0, margin: 0, topics: [] })
+})
+
+test('punti di montepremi e fiches restano separati, e le fiches si contano in big blind', () => {
+  const prize = (cost: number): Verdict => ({ ...verdict('push-fold', 'errore', cost), unit: 'premio' })
+  const { topics } = tournamentStats([
+    event('a', 1, { bigBlind: 100, verdicts: [verdict('prezzo', 'errore', 300), verdict('prezzo', 'errore', null)] }),
+    event('a', 80, { bigBlind: 1000, verdicts: [verdict('prezzo', 'errore', 300), { ...verdict('prezzo', 'errore', 1.5), unit: 'premio' }, prize(2), prize(0.5), verdict('push-fold', 'buona')] }),
+  ], null)
+  assert.deepEqual(topics, [
+    { topic: 'prezzo', decisions: 4, errors: 4, points: 1.5, bigBlinds: 3.3, uncosted: 1 },
+    { topic: 'push-fold', decisions: 3, errors: 2, points: 2.5, bigBlinds: 0, uncosted: 0 },
+  ])
+  assert.deepEqual(weakPoints([{ topic: 'push-fold' as const, decisions: 10, errors: 3 }]).map(({ topic }) => TOPIC_INFO[topic].lesson), ['tornei'])
+})
+
+test('quanto pesa la fortuna sul premio medio si ricava dai premi', () => {
+  // Nove piazzamenti ugualmente probabili: media 100 / 9, scarto 17,28.
+  assert.ok(Math.abs(EVEN_PRIZE - 11.11) < 0.01)
+  const margin = (count: number) => tournamentStats(times(count, 0).map((_, i) => event(`t${i}`, 1, { place: 5 })), null).margin
+  assert.ok(Math.abs(margin(1) - 34.56) < 0.01, String(margin(1)))
+  assert.ok(Math.abs(margin(ENOUGH_TOURNAMENTS) - 4.89) < 0.01)
 })
