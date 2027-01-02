@@ -111,6 +111,12 @@ Lacune:
   - la regola dei call guarda solo l'equity: con altri dietro tiene ancora qualche asso debole di troppo (A7o a 5 BB, fino a -0,37) e lascia fuori mani come QJs e QTs (fino a +0,51 a 7 BB). A 3 BB, con stack uguali e prima del tetto di sei punti, costava in media 0,010 BB a mano, al massimo 0,024: con il tetto questo caso non è stato rimisurato;
   - se qualcuno ha già chiamato l'all-in, la regola non vale: il prezzo migliora e farebbe chiamare di più, quando invece serve una mano più forte. Non misurato.
 
+### Lezione 9
+
+- Dalle fonti qui sopra: l'esempio del Venetian, l'ordine tra buio e ante con la versione TDA del 2019, la regola 22, il bottone morto, le percentuali di PokerSkill, i limiti dell'ICM.
+- Calcolati dall'app: griglie, prezzi, ICM, bubble factor e le risposte sulle mosse. Le mani con cui il big blind chiama l'all-in del bottone non hanno un confronto, e la lezione lo dice.
+- Nostre, senza una fonte: le considerazioni a 30 big blind, ricavate dai conti; che l'ICM dia troppo poco a chi gioca meglio, dedotto dalla sua ipotesi di giocatori ugualmente bravi.
+
 ## Nomi e convenzioni delle lezioni (F2)
 
 Letti nei risultati di ricerca del 23/12/2026, non pagina per pagina.
