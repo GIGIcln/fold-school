@@ -59,7 +59,7 @@ export function ReviewSummary({ review: { total, good, close, errors, worst, wor
       <p>{total === 1 ? 'Una decisione' : `${total} decisioni`} con il coach in silenzio: {gradesText(good, close, errors)}.</p>
       {worstPrize.length > 0 && <Worst title="Errori che costano premio, dal più caro:" items={worstPrize} />}
       {worst.length > 0 && <Worst title={worstPrize.length ? 'Gli altri errori, dal più caro in big blind:' : worst.length === errors ? 'Gli errori, dal più costoso:' : `I ${worst.length} più costosi:`} items={worst} />}
-      <p className="hint">Le mani intere, con i giudizi, sono in Revisione.</p>
+      <p className="hint">Le mani finite, con i giudizi, sono in Revisione.</p>
     </section>
   )
 }
