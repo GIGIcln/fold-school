@@ -1,9 +1,10 @@
-import { PROFILES, resize, type ProfileId } from '../bots/profiles.ts'
+import { CALLED, effective, PROFILES, pushes, resize, SHORT, shortPush, type ProfileId } from '../bots/profiles.ts'
 import { bigBlindSeat } from '../engine/blinds.ts'
 import type { Card } from '../engine/cards.ts'
 import { CATEGORY, categoryOf, evaluate } from '../engine/evaluator.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { allCombos, type Combo } from '../math/equity.ts'
+import { callRange } from '../strategy/push.ts'
 import { BB_VS_BUTTON, handName, openRange, parseRange, percentOf } from '../strategy/ranges.ts'
 
 /**
@@ -36,7 +37,7 @@ const AFTER_FLOP: Record<ProfileId, { bets: number; calls: number; bluffs: boole
 }
 const middle = ([low, high]: [number, number]) => (low + high) / 2
 /** Allarga o restringe un range di prima del flop, senza superare il massimo di mani che quel profilo gioca. */
-function fit(range: Combo[], profile: ProfileId | null, what: 'enters' | 'raises'): Combo[] {
+export function fit(range: Combo[], profile: ProfileId | null, what: 'enters' | 'raises'): Combo[] {
   if (!profile) return range
   const factor = middle(PROFILES[profile][what]) / middle(PROFILES.solido[what])
   return factor > 1 ? resize(range, Math.max(percentOf(range), Math.min(PROFILES[profile].enters[1], percentOf(range) * factor))) : scale(range, factor)
@@ -81,24 +82,41 @@ export function share(percent: number): string {
 }
 
 /** Le mani di prima del flop e, in parole, da dove vengono. */
-function beforeFlop(view: PlayerView, seat: number, profile: ProfileId | null): { range: Combo[]; why: string } {
+function beforeFlop(view: PlayerView, seat: number, profile: ProfileId | null, tournament: boolean): { range: Combo[]; why: string } {
   let range: Combo[] | null = null
   let why = view.street === 'preflop' ? 'non ha ancora scelto, può avere qualsiasi mano' : 'prima del flop non ha dovuto scegliere, poteva avere qualsiasi mano'
   let raises = 0
   let raiser = seat
+  let first = seat
+  let level = 0
+  /** Torneo: con pochi big blind, chi risponde a un raise mettendo tutto sceglie le mani dal prezzo. */
+  const allIn = (to: number) => tournament && effective(view, seat, [raiser]) <= SHORT * view.bigBlind && to >= effective(view, seat, [raiser])
+  const answers = () => fit(callRange(shortPush(view, first) ?? opening(view, first), CALLED), profile, 'enters')
   for (const event of view.log) {
     if (event.type !== 'action' || event.street !== 'preflop') continue
     const mine = event.seat === seat
     if (event.action === 'raise') {
+      const short = mine && raises > 0 && allIn(event.to)
       raises++
+      if (raises === 1) first = event.seat
       raiser = event.seat
+      level = event.to
       if (!mine) continue
+      const push = tournament && raises === 1 ? shortPush(view, seat) : null
+      if (push || short) {
+        range = push ? scale(push, profile ? pushes(profile) : 1) : answers()
+        why = push ? 'è entrato in all-in con pochi big blind, vale la tabella degli all-in' : 'ha risposto a un raise con un all-in, con pochi big blind'
+        continue
+      }
       range = fit(raises === 1 ? opening(view, seat) : parseRange(raises === 2 ? THREE_BET : FOUR_BET), profile, 'raises')
       why = raises > 1 ? 'ha rilanciato un raise'
         : view.seats.length === 2 ? 'ha rilanciato, e in due supponiamo la tabella del bottone'
         : seat === bigBlindSeat(view) ? 'ha rilanciato dal big blind' : 'ha rilanciato per primo, vale la tabella del suo posto'
     } else if (event.action === 'call' && mine) {
-      if (raises === 0) {
+      if (raises > 0 && allIn(level)) {
+        range = answers()
+        why = 'ha chiamato un all-in con pochi big blind'
+      } else if (raises === 0) {
         range = fit(top(SHARES.limp), profile, 'enters')
         why = 'ha fatto call senza rilanciare'
       } else if (range) {
@@ -145,13 +163,13 @@ export function narrow(range: Combo[], board: Card[], move: 'bet' | 'raise' | 'c
 }
 
 /** Che mani suppone il coach per ogni avversario ancora in gioco. `known`: i profili, solo se l'utente li vede. */
-export function suppose(view: PlayerView, known: (ProfileId | null)[]): Supposed[] {
+export function suppose(view: PlayerView, known: (ProfileId | null)[], tournament = false): Supposed[] {
   const mine = view.seats[view.seat].hole as Combo
   const possible = allCombos([...mine, ...view.board]).length
   return view.seats.flatMap(({ id, folded }, seat) => {
     if (seat === view.seat || folded) return []
     const profile = known[seat]
-    const { range: start, why } = beforeFlop(view, seat, profile)
+    const { range: start, why } = beforeFlop(view, seat, profile, tournament)
     const free = (range: Combo[]) => range.filter((combo) => !combo.some((card) => mine.includes(card) || view.board.includes(card)))
     let range = free(start)
     for (let percent = percentOf(start); range.length < FEWEST; percent += 1) range = free(resize(start, percent))

@@ -69,9 +69,11 @@ test('un punto debole vuole almeno 10 decisioni e il 30% di errori, dal più gra
 
 test('ogni argomento ha un nome e porta alla lezione decisa nel piano', () => {
   assert.deepEqual(Object.fromEntries(TOPICS.map((topic) => [topic, TOPIC_INFO[topic].lesson])), {
-    'preflop-apertura': 'preflop', 'preflop-risposta': 'preflop', 'difesa-bb': 'preflop', prezzo: 'matematica', draw: 'matematica', valore: 'postflop', bluff: 'postflop',
+    'preflop-apertura': 'preflop', 'preflop-risposta': 'preflop', 'difesa-bb': 'preflop', prezzo: 'matematica', draw: 'matematica', valore: 'postflop', bluff: 'postflop', 'push-fold': 'tornei',
   })
-  for (const { lesson } of Object.values(TOPIC_INFO)) assert.ok(LESSONS.some(({ id }) => id === lesson), lesson)
+  // La lezione sui tornei arriva con la consegna 6 di F4: fino ad allora nessuna mano salvata ha questo argomento.
+  const written = Object.values(TOPIC_INFO).filter(({ lesson }) => lesson !== 'tornei')
+  for (const { lesson } of written) assert.ok(LESSONS.some(({ id }) => id === lesson), lesson)
   assert.equal(new Set(Object.values(TOPIC_INFO).map(({ name }) => name)).size, TOPICS.length)
 })
 

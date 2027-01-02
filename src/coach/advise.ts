@@ -1,4 +1,4 @@
-import { resize, type ProfileId } from '../bots/profiles.ts'
+import { effective, playable, pushTable, resize, SHORT, SMALLEST_CHIP, type ProfileId } from '../bots/profiles.ts'
 import { bigBlindSeat } from '../engine/blinds.ts'
 import { rankOf, type Card } from '../engine/cards.ts'
 import { CATEGORY, categoryOf, evaluate } from '../engine/evaluator.ts'
@@ -8,13 +8,16 @@ import { createRng } from '../engine/rng.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { num, pct } from '../course/numbers.ts'
 import { equity, type Combo, type EquityResult } from '../math/equity.ts'
-import { callTerms, hitProbability, impliedOddsNeeded } from '../math/odds.ts'
+import { bubbleFactor } from '../math/icm.ts'
+import { callTerms, hitProbability, impliedOddsNeeded, requiredEquity } from '../math/odds.ts'
 import { improvingOuts } from '../math/outs.ts'
+import { callRange, extraForBehind } from '../strategy/push.ts'
 import { BB_VS_BUTTON, openRange, parseRange, percentOf } from '../strategy/ranges.ts'
-import { holds, narrow, share as quota, SHARES, STRONG, suppose, type Supposed } from './assume.ts'
+import { fit, holds, narrow, share as quota, SHARES, STRONG, suppose, type Supposed } from './assume.ts'
+import { playPrize, pushPrize, type PrizeEv, type Rival } from './prize.ts'
 
 export type Move = 'fold' | 'check' | 'call' | 'bet' | 'raise'
-export const TOPICS = ['preflop-apertura', 'preflop-risposta', 'difesa-bb', 'prezzo', 'draw', 'valore', 'bluff'] as const
+export const TOPICS = ['preflop-apertura', 'preflop-risposta', 'difesa-bb', 'prezzo', 'draw', 'valore', 'bluff', 'push-fold'] as const
 /** Collega la decisione a una lezione. */
 export type Topic = (typeof TOPICS)[number]
 
@@ -46,6 +49,17 @@ export interface Advice {
     rake: number
     /** Carte che alla prossima street migliorano il punto; null prima del flop e al river. */
     outs: number | null
+  }
+  /** Solo nei tornei, quando la mossa decide quasi tutto: il premio atteso, in punti su 100. */
+  prize?: {
+    /** La mossa confrontata con il fold e, se è un raise, il suo importo. */
+    move: 'call' | 'raise'
+    to: number | null
+    fold: number
+    play: number
+    error: number
+    /** Equity che servirebbe contando solo le fiches; `numbers.required` conta i premi. Null se non c'è un raise davanti. */
+    chips: number | null
   }
   /** Solo gli avversari contro cui si calcola l'equity: chi deve ancora rispondere a una puntata non c'è. */
   assumptions: Assumption[]
@@ -84,42 +98,78 @@ const RULES = {
   perLimper: 0.8,
   /** Sopra questa percentuale di mani il range di chi apre è largo, e la 3-bet per valore si allarga. */
   wide: 25,
+  /** Nei tornei, da quale bubble factor in su il coach lo scrive. */
+  bubble: 1.3,
+  /** Fino a quanti giocatori al tavolo un all-in per primi si controlla anche in premi: con di più i call da supporre sono troppi. */
+  few: 4,
 } as const
 /** Contro chi apre con molte mani si rilancia anche con queste (lezione Preflop, small blind contro bottone). */
 const WIDE_VALUE = 'TT+, AQs+, AKo'
 
-interface Choice { best: Move[]; okay?: Move[]; basis: Advice['basis']; topic: Topic; why: string[] }
+interface Choice {
+  best: Move[]; okay?: Move[]; basis: Advice['basis']; topic: Topic; why: string[]
+  /** L'importo, se non è quello normale. */
+  to?: number
+  prize?: Advice['prize']
+  /** I conti di un all-in per primi. */
+  calc?: string[]
+  /** Foldare non ha senso: nessuna mano mi batte. */
+  sure?: true
+}
 
-/** Il consiglio per chi deve parlare, dalla sola vista del suo posto. `known`: profili solo se l'utente li ha resi visibili. */
-export function advise(view: PlayerView, known: (ProfileId | null)[]): Advice {
-  const spot = read(view, suppose(view, known), known)
-  const { best, okay = [], basis, topic, why } = (view.street === 'preflop' ? preflop : postflop)(spot)
-  const to = [...best, ...okay].some((move) => move === 'bet' || move === 'raise') ? usual(spot) : null
-  const opening = topic === 'preflop-apertura'
+/**
+ * Il consiglio per chi deve parlare, dalla sola vista del suo posto. `known`: profili solo se l'utente li ha resi visibili.
+ * `prizes`: i premi su 100 dal primo posto, solo nei tornei.
+ */
+export function advise(view: PlayerView, known: (ProfileId | null)[], prizes?: number[]): Advice {
+  const supposed = suppose(view, known, prizes !== undefined)
+  const plain = read(view, supposed, known, prizes)
+  const spot = wholeStack(plain) ?? plain
+  const choice = (view.street === 'preflop' ? preflop : postflop)(spot, plain)
+  const { best, okay = [], basis, topic, why, prize } = prizes ? inTournament(spot, choice) : choice
+  const to = [...best, ...okay].some((move) => move === 'bet' || move === 'raise') ? choice.to ?? usual(spot) : null
+  const opening = topic === 'preflop-apertura' || (spot.short !== null && spot.short.raiser === null)
   const { share, error, required, ev, pot, call, rake, outs } = spot
   return {
-    best, okay, to, basis, topic, why,
+    best, okay, to, basis, topic, why, ...(prize && { prize }),
     reach: Math.max(...spot.supposed.map(({ seat }) => view.seats[seat].committed + view.seats[seat].stack)),
     numbers: {
       equity: share, error, pot, call, rake, outs: outs?.total ?? null,
       required: opening || call === 0 ? null : required, callEv: opening || call === 0 ? null : ev,
     },
     assumptions: spot.inside.map(({ seat, text, range, percent }) => ({ seat, text, combos: range.length, percent })),
-    calc: opening ? [] : spot.calc,
+    calc: opening ? choice.calc ?? [] : spot.calc,
   }
 }
 
 type Spot = ReturnType<typeof read>
 
-/** Tutti i numeri della decisione. */
-function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[]) {
+/** Torneo, prima del flop, con pochi big blind in gioco: quante fiches, e contro chi se qualcuno ha già rilanciato. Null se c'è più spazio. */
+function shortStack(view: PlayerView) {
+  const raiser = facing(view)?.raiser ?? null
+  const stack = effective(view, view.seat, raiser === null ? others(view) : [raiser])
+  return view.street === 'preflop' && stack <= SHORT * view.bigBlind ? { stack, raiser } : null
+}
+const others = (view: PlayerView) => view.seats.flatMap(({ folded }, seat) => (seat !== view.seat && !folded ? [seat] : []))
+
+/** Con pochi big blind un raise normale si valuta come se chi l'ha fatto mettesse già tutto quello che può perdere contro di me. Null se non serve. */
+function wholeStack({ view, short, supposed, known, prizes, inside }: Spot): Spot | null {
+  if (!short || short.raiser === null || view.seats[short.raiser].total >= short.stack) return null
+  const { stack, raiser } = short
+  const seats = view.seats.map((s, seat) => (seat === raiser ? { ...s, total: stack, committed: stack, stack: playable(s) - stack } : s))
+  const legal = { ...view.legal!, callAmount: stack - view.seats[view.seat].total }
+  return read({ ...view, seats, currentBet: stack, legal }, supposed, known, prizes, inside)
+}
+
+/** Tutti i numeri della decisione. `within`: chi è già dentro, se non si capisce dalle puntate. */
+function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[], prizes?: number[], within?: Supposed[]) {
   const me = view.seats[view.seat]
   const hole = me.hole as Combo
   const legal = view.legal!
   const { callAmount } = legal
   // Se c'è da chiamare si conta solo chi è già dentro: gli altri devono ancora rispondere, e si suppone che foldino.
-  const inside = callAmount === 0 ? supposed
-    : supposed.filter(({ seat }) => view.seats[seat].allIn || view.seats[seat].committed === view.currentBet)
+  const inside = within ?? (callAmount === 0 ? supposed
+    : supposed.filter(({ seat }) => view.seats[seat].allIn || view.seats[seat].committed === view.currentBet))
   const undecided = supposed.filter((s) => !inside.includes(s))
   const out = (seat: number) => view.seats[seat].folded || undecided.some((s) => s.seat === seat)
   const { pot, call } = callTerms(view.seats.map((s, seat) => ({ ...s, folded: out(seat) })), view.seat, callAmount)
@@ -145,26 +195,48 @@ function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[
 
   const left = me.stack - callAmount
   const theirs = Math.max(0, ...inside.map(({ seat }) => view.seats[seat].stack))
+  const behind = Math.min(left, theirs)
+  const short = prizes ? shortStack(view) : null
+  const potAfter = pot + call
+  const decides = prizes && callAmount > 0 && inside.length > 0 && (short ? short.raiser !== null && view.seats[short.raiser].total >= short.stack : behind <= RULES.littleLeft * potAfter)
+  const prize = decides ? inPrizes() : null
+  /** Con un avversario solo l'equity decide da sola; con più d'uno contano anche i piatti e chi esce. */
+  function inPrizes() {
+    const alone = inside.length === 1 && played.length === 1
+    const spot = { view, call, prizes: prizes! }
+    const odds = { win: played[0].win, tie: 2 * (played[0].equity - played[0].win) }
+    const ev = alone
+      ? playPrize({ ...spot, rivals: inside, odds })
+      : widening(inside.map(({ range }) => range), (ranges) => playPrize({ ...spot, hole, rng: createRng('premi'), rivals: inside.map(({ seat }, i) => ({ seat, range: ranges[i] })) }))
+    // Se qualcuno ha già chiamato la regola non vale: il conto è già contro tutti.
+    const extra = view.street === 'preflop' && inside.length === 1 ? extraForBehind(undecided.length, Math.min(playable(me), playable(view.seats[inside[0].seat])) / view.bigBlind) : 0
+    return { ...ev, extra, odds: alone ? odds : null, gap: (alone ? share - ev.required : (ev.play - ev.fold) / (ev.win - ev.lose)) - extra }
+  }
+  const gap = prize?.gap ?? ev / net
   return {
-    view, me, hole, legal, supposed, known, inside, undecided, pot, call, ev, share, required: call / net,
+    view, me, hole, legal, supposed, known, inside, undecided, pot, call, ev, share, prizes, short, prize, chips: call / net,
+    required: prize ? share - gap : call / net,
     rake: rakes.reduce((a, b) => a + b, 0),
     error: (2 * Math.sqrt(sum((s) => s.spread ** 2))) / sum((s) => s.amount),
     /** Quanto l'equity supera il prezzo. */
-    gap: ev / net,
+    gap,
     /** Fiches che dopo il call si possono ancora puntare. */
-    behind: Math.min(left, theirs),
-    potAfter: pot + call,
+    behind,
+    potAfter,
     outs: view.board.length === 3 || view.board.length === 4 ? countOuts(hole, view.board) : null,
-    calc: steps(view, shares, { pot, call, net, ev, undecided }),
+    calc: [...steps(view, shares, { pot, call, net, ev, undecided }), ...(prize ? prizeSteps(view, prize, inside, undecided.length) : [])],
   }
 }
 
 /** Con tanti avversari ogni prova costa di più: se ne fanno meno, e l'errore resta sotto un punto. */
 const against = (hero: Combo, opponents: Combo[][], board: Card[]): EquityResult => {
   const options = { rng: createRng('coach'), samples: opponents.length > 3 ? 5_000 : 20_000, exactLimit: 250_000 }
+  return widening(opponents, (ranges) => equity({ hero, opponents: ranges, board }, options))
+}
+function widening<T>(opponents: Combo[][], run: (opponents: Combo[][]) => T): T {
   for (let percent = 10; ; percent += 10) {
     try {
-      return equity({ hero, opponents, board }, options)
+      return run(opponents)
     } catch (error) {
       // Range così stretti che non possono esistere insieme: si allargano tutti finché c'è posto.
       if (percent > 100) throw error
@@ -175,6 +247,25 @@ const against = (hero: Combo, opponents: Combo[][], board: Card[]): EquityResult
 
 const chips = (value: number) => num(value, 1)
 const signed = (value: number) => `${value > 0 ? '+' : ''}${chips(value)}`
+
+const points = (value: number) => num(value, 2)
+/** La differenza tra i due numeri come sono scritti, così chi rifà il conto trova lo stesso. */
+const gain = (play: number, fold: number) => `${points(play)} − ${points(fold)} = ${signedPoints((Math.round(play * 100) - Math.round(fold * 100)) / 100)} punti.`
+const signedPoints = (value: number) => `${value > 0 ? '+' : ''}${points(value)}`
+
+/** Il prezzo in premi, da rifare a mano. */
+function prizeSteps(view: PlayerView, { fold, play, win, lose, tie, required, extra, odds, error }: PrizeEv & { extra: number; odds: { win: number; tie: number } | null }, inside: Supposed[], behind: number): string[] {
+  return [
+    ...(odds ? [
+      `In premi, su 100 punti: se foldi e il piatto va a ${view.seats[inside[0].seat].id} ne vali ${points(fold)}, se vinci ${points(win)}, se perdi ${points(lose)}.`,
+      `Prezzo in premi: (${points(fold)} − ${points(lose)}) / (${points(win)} − ${points(lose)}) = ${pct(required)}.`,
+    ] : [`In premi, su 100 punti: se foldi ne vali ${points(fold)}, se chiami ${points(play)} (±${points(error)}). Gli esiti contro tutti insieme sono simulati.`]),
+    ...(extra ? [`Più ${num(extra * 100, 1)} punti di equity, perché ${behind === 1 ? 'uno può' : `in ${behind} possono`} ancora chiamare${odds ? `: ne serve ${pct(required + extra)}` : ''}. È una regola nostra.`] : []),
+    ...(odds ? [`Se chiami, in media: ${[[odds.win, win, ''], [odds.tie, tie, ' (se dividete)'], [1 - odds.win - odds.tie, lose, ' (se perdi)']]
+      .filter(([chance, value], i) => i === 0 || ((chance as number) >= 0.0005 && (value as number) > 0)).map(([chance, value, when]) => `${pct(chance as number)} × ${points(value as number)}${when}`).join(' + ')} = ${points(play)}.`] : []),
+    `Premio atteso del call: ${gain(play, fold)}`,
+  ]
+}
 
 function steps(view: PlayerView, shares: { amount: number; net: number; rivals: Supposed[]; mine: number; split: number; gross: number }[],
   { pot, call, net, ev, undecided }: { pot: number; call: number; net: number; ev: number; undecided: Supposed[] }): string[] {
@@ -211,9 +302,10 @@ function countOuts(hole: Combo, board: Card[]) {
 const TO_POINT = ['', 'la coppia', 'la doppia coppia', 'il tris', 'la scala', 'il colore', 'il full', 'il poker', 'la scala colore']
 
 /** Porta l'importo dentro i limiti; se dopo resterebbe poco, tutto. */
-function amount({ legal }: Spot, target: number): number {
+function amount({ legal, prizes }: Spot, target: number): number {
   const { min, max } = legal.raise!
-  const to = Math.min(max, Math.max(min, Math.round(target)))
+  const chip = prizes ? SMALLEST_CHIP : 1
+  const to = Math.min(max, Math.max(min, Math.round(target / chip) * chip))
   return to >= max * RULES.most ? max : to
 }
 
@@ -248,8 +340,9 @@ function byPrice(spot: Spot, topic: Topic): Choice {
     : { best: ['fold'], basis: 'calcolo', topic, why: ['La tua equity non arriva a quella che serve.'] }
 }
 
-function preflop(spot: Spot): Choice {
+function preflop(spot: Spot, plain: Spot): Choice {
   const { view, legal, hole } = spot
+  if (spot.short) return spot.short.raiser === null ? enterShort(spot, spot.short.stack) : answerShort(spot, plain, spot.short.stack)
   const raises = view.log.flatMap((e) => (e.type === 'action' && e.action === 'raise' ? [e] : []))
   return raises.length === 0 ? enter(spot) : answer(spot, raises.length, raises.at(-1)!.seat, view.seat === bigBlindSeat(view) && !entered(view), legal, hole)
 }
@@ -297,6 +390,8 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   const { view, share, gap, ev, behind, potAfter, pot, call, rake } = spot
   const topic: Topic = defending ? 'difesa-bb' : 'preflop-risposta'
   const price = byPrice(spot, topic)
+  // Torneo, quasi tutto in gioco: decidono i premi.
+  if (spot.prize) return withRaise({ ...price, why: [...price.why, ...(behind > 0 ? [STOPS] : [])] }, legal, share > 0.5)
   const headsUp = view.seats.length === 2
   const theirs = spot.supposed.find(({ seat }) => seat === raiser)!
 
@@ -358,6 +453,119 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
       ...(disputed && !inTheirs ? ['Contro questo posto le fonti non concordano su quanto difendere: scelgo la più prudente.'] : []),
       ...caveat,
     ],
+  }
+}
+
+/** L'all-in che mette in gioco tutto quello che gli altri possono pareggiare. */
+const shove = ({ raise }: Spot['legal'], stack: number) => (raise ? Math.min(raise.max, Math.max(raise.min, stack)) : undefined)
+const bigBlinds = (view: PlayerView, stack: number) => {
+  const count = num(stack / view.bigBlind, Number.isInteger(stack / view.bigBlind) ? 0 : 1)
+  return `${count} big blind in gioco`
+}
+
+/** Torneo, nessuno ha rilanciato e si gioca per pochi big blind: all-in o fold. Decide la tabella, in due il calcolo. */
+function enterShort(spot: Spot, stack: number): Choice {
+  const { view, legal, hole } = spot
+  const live = others(view)
+  const limpers = limps(view)
+  const table = pushTable(live.length, limpers, stack / view.bigBlind)
+  const inside = holds(table, hole)
+  const headsUp = view.seats.length === 2 && limpers === 0
+  const common = { basis: headsUp ? 'calcolo' as const : 'regola' as const, topic: 'push-fold' as const, to: shove(legal, stack) }
+  const move = legal.raise ? 'raise' : 'call'
+  const source = headsUp ? 'nelle mani che il calcolo in due mette in all-in' : `nella tabella degli all-in con ${live.length === 1 ? 'un giocatore' : `${live.length} giocatori`} dietro`
+  const size = `Con ${bigBlinds(view, stack)}, cioè 12 o meno, si entra solo in all-in: un raise normale ti lascerebbe troppo poco per foldare dopo.`
+  const why = [`${inside ? 'È' : 'Non è'} ${source}: ${quota(percentOf(table))} delle mani${limpers ? ', di meno perché qualcuno è già entrato' : ''}.`, size]
+  if (legal.canCheck) {
+    return inside && legal.raise
+      ? { ...common, best: ['raise'], okay: ['check'], why }
+      : { ...common, best: ['check'], why: ['Vedi il flop gratis: la mano non è tra quelle da mettere in all-in.'] }
+  }
+  // Dallo small blind entrare con un call è una strategia vera, che qui non si calcola.
+  const limp: Move[] = live.length === 1 && legal.raise && limpers === 0 ? ['call'] : []
+  const noLimp = limp.length ? ['Dallo small blind anche il call non è un errore, ma non so dirti quanto rende.'] : []
+  const choice = { ...common, okay: limp, why: [...why, ...noLimp] }
+  // Con pochi giocatori si controlla anche in premi: se qualcuno è già entrato con un call, le sue mani non si sanno abbastanza.
+  const ev = view.seats.length <= RULES.few && limpers === 0 ? shoveInPrizes(spot, stack, table) : null
+  if (!ev) return { ...choice, best: [inside ? move : 'fold'] }
+  const { prize, calc } = ev
+  const agree = prize.play > prize.fold === inside
+  return {
+    ...choice, prize, calc, best: agree ? [inside ? move : 'fold'] : inside ? [move, 'fold'] : ['fold', move],
+    why: agree ? choice.why : [...why, `Il conto in premi però dice il contrario (${signedPoints(prize.play - prize.fold)} punti per l’all-in): nessuna delle due mosse è un errore.`, ...noLimp],
+  }
+}
+
+/** Il premio atteso del mio all-in, contro chi chiama guardando il prezzo in fiches. */
+function shoveInPrizes({ view, hole, legal, known, prizes }: Spot, stack: number, table: Combo[]) {
+  const { seat: me, seats, bigBlind } = view
+  const to = Math.min(stack, playable(seats[me]))
+  const pushed = seats.map((s, seat) => (seat === me ? { ...s, total: to, stack: playable(s) - to } : s))
+  // Chi parla dopo di me, in ordine.
+  const order = seats.map((_, i) => (me + 1 + i) % seats.length).filter((seat) => seat !== me && !seats[seat].folded && !seats[seat].allIn)
+  const callers = order.map((seat, i): Rival => {
+    const { pot, call } = callTerms(pushed, seat, Math.min(seats[seat].stack, to - seats[seat].total))
+    const range = callRange(table, requiredEquity(pot, call), { behind: order.length - 1 - i, stack: Math.min(to, playable(seats[seat])) / bigBlind })
+    return { seat, range: fit(range, known[seat], 'enters') }
+  })
+  const { fold, play, error } = pushPrize({ view, hole, to, callers, prizes: prizes!, rng: createRng('premi') })
+  const calls = callers.map(({ seat, range }) => `${seats[seat].id} con ${quota(percentOf(range))}`).join(', ')
+  return {
+    prize: { move: legal.raise ? 'raise' as const : 'call' as const, to: shove(legal, stack) ?? null, fold, play, error, chips: null },
+    calc: [
+      ...(calls ? [`Suppongo che al tuo all-in chiamino: ${calls}. Guardano le fiches, non i premi.`] : []),
+      `In premi, su 100 punti: se foldi ne vali ${points(fold)} (conto che il piatto vada al big blind), se vai all-in ${points(play)} (±${points(error)}).`,
+      `All-in contro fold: ${gain(play, fold)}`,
+    ],
+  }
+}
+
+/** Torneo, contro un raise con pochi big blind in gioco. Se il raise non è un all-in, i conti sono già fatti come se lo fosse. */
+function answerShort(spot: Spot, plain: Spot, stack: number): Choice {
+  const { view, legal, gap, share } = spot
+  if (spot === plain) {
+    const price = byPrice(spot, 'push-fold')
+    return withRaise(price, legal, share > 0.5)
+  }
+  const raiser = view.seats[spot.short!.raiser!].id
+  const move = legal.raise ? 'raise' : 'call'
+  // Dal big blind un call che ha il prezzo è una difesa normale; da un altro posto consuma troppe fiches.
+  const defends = move === 'raise' && view.seat === bigBlindSeat(view) && !entered(view) && plain.gap >= 0
+  return {
+    basis: 'regola', topic: 'push-fold', to: shove(legal, stack), okay: defends ? ['call'] : [],
+    best: near(gap) ? (gap >= 0 ? [move, 'fold'] : ['fold', move]) : [gap > 0 ? move : 'fold'],
+    why: [
+      near(gap) ? 'Se andate all-in la tua equity è a meno di 3 punti da quella che serve: all-in e fold valgono quasi uguale.'
+      : gap > 0 ? 'Se andate all-in la tua equity supera quella che serve: metti tutto.' : 'Se andate all-in la tua equity non arriva a quella che serve.',
+      `Con ${bigBlinds(view, stack)} conto come se ${raiser} mettesse tutto: dopo un raise così folda di rado.${defends ? ' Dal big blind anche il call non è un errore: il prezzo basta.' : ''}`,
+    ],
+  }
+}
+
+/** Quello che cambia in un torneo: il prezzo in premi dove la mossa decide quasi tutto, il bubble factor nel resto. */
+function inTournament(spot: Spot, choice: Choice): Choice {
+  const { view, prize, prizes, inside, supposed, chips: price, legal, gap, call } = spot
+  if (choice.prize) return choice
+  if (prize) {
+    const { fold, play, error, extra } = prize
+    const needed = spot.required - extra
+    const move = choice.to !== undefined && legal.raise ? 'raise' as const : 'call' as const
+    const why = [...choice.why]
+    if (needed > price + 0.01) why.push(`In fiches basterebbe ${pct(price)}, in premi serve ${pct(needed)}: le fiches che perdi valgono più di quelle che vinci${prize.lose === 0 ? ', e se perdi esci senza premio' : ''}.`)
+    if (needed < price - 0.01) why.push(`In premi serve meno che in fiches (${pct(needed)} contro ${pct(price)}): se vinci possono uscire più avversari insieme.`)
+    if (extra) why.push(`${spot.undecided.length === 1 ? 'Uno deve ancora parlare e può' : `In ${spot.undecided.length} devono ancora parlare e possono`} chiamare: chiedo ${num(extra * 100, 1)} punti di equity in più.`)
+    return { ...choice, why, prize: { move, to: move === 'raise' ? choice.to! : null, fold, play, error, chips: price } }
+  }
+  if (spot.short) return choice
+  const stacks = view.seats.map(({ stack, total, ante }) => stack + total + ante)
+  const factors = (call ? inside : supposed).map(({ seat }) => ({ seat, factor: bubbleFactor(stacks, prizes!, view.seat, seat) })).sort((a, b) => b.factor - a.factor)
+  const { seat, factor } = factors[0]
+  // Il prezzo se perdere una fiche costasse quanto costa perderle tutte: fino a lì foldare è prudenza, non un errore.
+  const careful = (price * factor) / (price * factor + 1 - price)
+  const allowed = call > 0 && !choice.sure && !choice.best.includes('fold') && gap <= careful - price
+  return {
+    ...choice, okay: [...(choice.okay ?? []), ...(allowed && !choice.okay?.includes('fold') ? ['fold' as const] : [])],
+    why: [...choice.why, ...(factor > RULES.bubble ? [`[[Bubble factor]] ${num(factor, 1)} contro ${view.seats[seat].id}: in premi, perdere tutto contro di lui costa ${num(factor, 1)} volte quello che rende vincere.${allowed ? ' Foldare qui non è un errore.' : ''}`] : [])],
   }
 }
 
@@ -431,7 +639,7 @@ function postflop(spot: Spot): Choice {
     }
   }
   const price = withRaise(byPrice(spot, topic), legal, edge >= 1 || (outs !== null && outs.draw >= RULES.semiBluff))
-  if (safe) return { ...price, best: ['call'], why: ['Nessuna mano ti batte: foldare non conviene mai.'] }
+  if (safe) return { ...price, best: ['call'], sure: true, why: ['Nessuna mano ti batte: foldare non conviene mai.'] }
   const why = [...price.why, ...outsLine, ...later]
   if (drawing && price.best[0] === 'fold' && price.best.length === 1 && behind > RULES.littleLeft * potAfter) {
     const needs = impliedOddsNeeded(share, pot - rake, call)

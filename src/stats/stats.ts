@@ -44,6 +44,7 @@ export const TOPIC_INFO: Record<Topic, { name: string; lesson: string }> = {
   draw: { name: 'Draw', lesson: 'matematica' },
   valore: { name: 'Puntare per valore', lesson: 'postflop' },
   bluff: { name: 'Bluff', lesson: 'postflop' },
+  'push-fold': { name: 'Giocare con pochi big blind', lesson: 'tornei' },
 }
 
 /** Un argomento è un punto debole da queste soglie in su: sono una scelta nostra. */

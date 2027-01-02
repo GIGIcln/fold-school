@@ -22,6 +22,7 @@ export const GLOSSARY: Term[] = [
   { term: 'buy-in', meaning: 'Le fiches con cui ti siedi. Al tavolo di questa app sono 200, cioè 100 [[big blind]].' },
   { term: 'c-bet', also: ['continuation bet'], meaning: 'La puntata al [[flop]] di chi aveva fatto l’ultimo [[raise]] [[preflop]]: continua a raccontare di avere una mano forte, che sia vero o no.' },
   { term: 'call', also: ['vedere', 'chiamare'], meaning: 'Pareggiare la puntata più alta per restare in gioco. Se non hai abbastanza fiches puoi chiamare con quelle che ti restano, andando [[all-in]].' },
+  { term: 'bubble factor', meaning: 'Nei tornei, quante volte il premio che perdi se perdi un [[all-in]] contro un avversario supera quello che guadagni se lo vinci. A 1 vincere e perdere pesano uguale, come con le sole fiches. Vicino ai premi sale, e per chiamare serve più [[equity]].' },
   { term: 'calling station', also: ['station'], meaning: 'Chi fa [[call]] troppo spesso e rilancia di rado: entra in tante mani e folda poco. Contro di lui si punta per [[valore]] e si evitano i [[bluff]].' },
   { term: 'cap', also: ['tetto del rake'], meaning: 'Il massimo che la sala può trattenere da un [[piatto]], anche quando la percentuale del [[rake]] darebbe di più.' },
   { term: 'carta alta', also: ['high card'], meaning: 'Il punto più debole: cinque carte che non formano nient’altro. Si confrontano dalla più alta in giù.' },

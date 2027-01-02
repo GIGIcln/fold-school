@@ -71,6 +71,35 @@ test('con due avversari gli esiti si contano insieme, e chi folda vale quanto su
   assert.ok(lost.fold > 20 && lost.fold < 35 && lost.error > 0 && lost.error < 1)
 })
 
+test('a carte scoperte gli esiti con più avversari sono esatti, anche se foldo', () => {
+  const view = { ...viewFor(play(setup({ stacks: [500, 1000, 1000, 1000], ante: 100, button: 1, holes: ['', '', '', '2c 7d'] }), 'r500 r1000'), 2), board: parseCards('Kh 8d 3c 5s 2h') }
+  const rivals = [{ seat: 0, range: [hand('As Ah')] }, { seat: 1, range: [hand('Qs Qd')] }]
+  const ev = playPrize({ view, rivals, call: 900, prizes: PRIZES, hole: hand('Ks Kd'), rng: createRng('scoperte') })
+  const [before, total] = [view.seats.map(({ stack, total: put }) => stack + put), view.seats.map((s) => s.total)]
+  // Se foldo il corto vince il main pot, l'altro il side pot. Se chiamo vinco tutto: escono in due.
+  close(ev.fold, worth(before, finish(view.seats, total, [1, 0, null, null]), PRIZES, 2), 1e-9)
+  close(ev.play, worth(before, finish(view.seats, total.map((put, seat) => put + (seat === 2 ? 900 : 0)), [1, 0, 2, null]), PRIZES, 2), 1e-9)
+  assert.ok(ev.error < 1e-6 && ev.play > ev.fold)
+})
+
+test('chi chiama il mio all-in rischia solo le sue fiches, e chi è all-in per il buio resta dentro', () => {
+  const push = (stacks: number[], hole: string, board: string, ranges: Combo[][]) => {
+    const view = { ...viewFor(play(setup({ stacks, ante: 100, holes: [hole] }), ''), 0), board: parseCards(board) }
+    return { view, ...pushPrize({ view, hole: hand(hole), to: 1000, callers: [1, 2].map((seat, i) => ({ seat, range: ranges[i] })), prizes: PRIZES, rng: createRng('corti') }) }
+  }
+  // Chiamano tutti e due, e vinco sempre: resto solo, e il premio è quello del primo.
+  const all = allCombos([])
+  close(push([1000, 300, 1000], 'As Ks', 'Qs Js Ts 2d 3c', [all, all]).play, 50, 1e-9)
+  // Se chiama solo il corto, prendo le sue 300 fiches e non di più.
+  const short = push([1000, 300, 1000], 'As Ks', 'Qs Js Ts 2d 3c', [all, []])
+  close(short.play, worth([1000, 300, 900], finish(short.view.seats, [1000, 300, 100], [1, 0, null]), PRIZES, 0), 1e-9)
+  // Il big blind ha solo le fiches del buio: anche se nessuno chiama, qui il piatto si divide.
+  const forced = push([1000, 1000, 100], '2c 3d', 'Kc Kd Kh Ks Ac', [[], []])
+  const split = finish(forced.view.seats, [1000, 50, 100], [1, null, 1])
+  assert.ok(split[2] > 0)
+  close(forced.play, worth([1000, 1000, 100], split, PRIZES, 0), 1e-9)
+})
+
 test('l’all-in di chi entra per primo: se foldano tutti prendo i bui, se chiamano si gioca', () => {
   const view = viewFor(play(setup({ stacks: [1000, 1000, 1000], ante: 100, holes: ['As Ah'] }), ''), 0)
   const all = (range: Combo[]) => pushPrize({ view, hole: hand('As Ah'), to: 1000, callers: [1, 2].map((seat) => ({ seat, range })), prizes: PRIZES, rng: createRng('push') })

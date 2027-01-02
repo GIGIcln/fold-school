@@ -7,15 +7,17 @@ import { Text } from './Text.tsx'
 
 /** I numeri del consiglio, sempre insieme alle mani supposte e a che cosa decide: un conto o una regola. */
 export function Reasons({ advice, view }: { advice: Advice; view: PlayerView }) {
-  const { why, numbers, assumptions, basis, calc } = advice
+  const { why, numbers, assumptions, basis, calc, prize } = advice
   const reasons = why.map((line) => <p key={line}><Text>{line}</Text></p>)
-  if (byTable(numbers)) return <>{reasons}<p className="basis">Decide una regola pratica.</p></>
+  const decides = basis === 'calcolo' ? 'Decide il calcolo.' : 'Decide una regola pratica.'
+  const sums = calc.length > 0 && <details><summary>I conti</summary><ul className="calc">{calc.map((line) => <li key={line}>{line}</li>)}</ul></details>
+  if (byTable(numbers)) return <>{reasons}<p className="basis">{decides}</p>{sums}</>
   return (
     <>
       {reasons}
-      <p className="numbers"><Text>{`${numbersText(numbers)}.`}</Text></p>
-      <p className="basis">Mani che suppongo: {assumptions.map(({ seat, percent }) => `${view.seats[seat].id} ${percent < 1 ? 'meno dell’1' : Math.round(percent)}%`).join(', ')}. {basis === 'calcolo' ? 'Decide il calcolo.' : 'Decide una regola pratica.'}</p>
-      {calc.length > 0 && <details><summary>I conti</summary><ul className="calc">{calc.map((line) => <li key={line}>{line}</li>)}</ul></details>}
+      <p className="numbers"><Text>{`${numbersText(numbers, prize)}.`}</Text></p>
+      <p className="basis">Mani che suppongo: {assumptions.map(({ seat, percent }) => `${view.seats[seat].id} ${percent < 1 ? 'meno dell’1' : Math.round(percent)}%`).join(', ')}. {decides}</p>
+      {sums}
       <details><summary>Perché queste mani</summary>
         <ul>{assumptions.map(({ seat, text }) => <li key={seat}>{text}</li>)}</ul>
         <p className="hint">Sono ipotesi nostre, non misure: se l’avversario gioca altre mani, cambia anche l’equity. Non guardo quanto punta.</p>

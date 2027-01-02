@@ -17,13 +17,15 @@ export interface Verdict {
   grade: (typeof GRADES)[number]
   /** Fiches perse in media rispetto alla mossa giusta: 0 se non è un errore, null se non si può calcolare. */
   cost: number | null
+  /** Nei tornei il costo può essere in punti di montepremi, su 100, invece che in fiches. */
+  unit?: 'premio'
   /** L'errore è l'importo, molto più grande del normale. */
   tooBig?: true
   /** Che cosa consigliava il coach. */
   best: Move[]
 }
 
-export function judge({ best, okay, to, reach, numbers: { callEv }, topic }: Advice, played: Action, action: number): Verdict {
+export function judge({ best, okay, to, reach, numbers: { callEv }, prize, topic }: Advice, played: Action, action: number): Verdict {
   const verdict = (grade: Verdict['grade'], cost: number | null = 0): Verdict => ({ action, topic, grade, cost, best })
   // Si confrontano le fiches davvero in gioco.
   const [mine, normal] = 'to' in played && to !== null ? [Math.min(played.to, reach), Math.min(to, reach)] : [0, 0]
@@ -34,6 +36,12 @@ export function judge({ best, okay, to, reach, numbers: { callEv }, topic }: Adv
   }
   if (okay.includes(played.type)) return verdict('al limite')
   // Solo tra call e fold c'è un EV, e solo se dà ragione al consiglio.
+  if (prize) {
+    // Un raise più piccolo dell'all-in non è la mossa di cui si sa il valore.
+    const same = played.type === prize.move && (prize.to === null || ('to' in played && played.to >= prize.to))
+    const points = played.type === 'fold' ? prize.play - prize.fold : same ? prize.fold - prize.play : 0
+    return points > 0 ? { ...verdict('errore', points), unit: 'premio' } : verdict('errore', null)
+  }
   const lost = callEv === null ? 0 : played.type === 'fold' ? callEv : played.type === 'call' ? -callEv : 0
   return verdict('errore', lost > 0 ? lost : null)
 }
@@ -56,5 +64,6 @@ export const isVerdicts = (value: unknown, actions: number): value is Verdict[] 
     && Number.isInteger(v.action) && v.action >= 0 && v.action < actions
     && TOPICS.includes(v.topic) && GRADES.includes(v.grade)
     && (v.cost === null || (Number.isFinite(v.cost) && v.cost >= 0))
+    && (v.unit === undefined || v.unit === 'premio')
     && (v.tooBig === undefined || v.tooBig === true)
     && Array.isArray(v.best) && v.best.length > 0 && v.best.every((move: Move) => MOVES.includes(move)))

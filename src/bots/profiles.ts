@@ -72,6 +72,9 @@ const STYLES: Record<ProfileId, Style> = {
   maniaco: { enter: 2.8, open: 2.2, defend: 2.2, reraise: 1.1, value: 1.15, valueOften: 0.75, bluff: 0.35, raise: 1.5, margin: 0, respect: 0.03, size: 0.6, push: 1.8 },
 }
 
+/** Quante mani spinge ogni profilo con pochi big blind, rispetto alla tabella. */
+export const pushes = (profile: ProfileId) => STYLES[profile].push
+
 const ALL = allCombos([])
 
 /** Quanto vale una mano prima del flop. Un punteggio nostro, che serve solo a scegliere quali mani aggiungere o togliere alle tabelle. */
@@ -123,19 +126,19 @@ const stay = (view: PlayerView): Action => (view.legal!.canCheck ? { type: 'chec
 /** Nei tornei, con questi big blind o meno si entra solo in all-in. */
 export const SHORT = 12
 /** Nei tornei si punta a multipli della fiche più piccola. */
-const SMALLEST_CHIP = 25
+export const SMALLEST_CHIP = 25
 
 type Seat = PlayerView['seats'][number]
 /** Prima del flop, quello che un posto può giocare in tutta la mano; l'ante è già fuori. */
-const playable = (seat: Seat) => seat.stack + seat.total
+export const playable = (seat: Seat) => seat.stack + seat.total
 /** Quante fiches si possono giocare un posto e il più lungo degli altri. */
-const effective = ({ seats }: PlayerView, seat: number, others: number[]) =>
+export const effective = ({ seats }: PlayerView, seat: number, others: number[]) =>
   Math.min(playable(seats[seat]), Math.max(...others.map((i) => playable(seats[i]))))
 /** La tabella degli all-in, a passi di mezzo big blind: in due si calcola, e così si riusa. Chi è già entrato folda di rado, quindi conta doppio. */
-const pushTable = (live: number, limpers: number, bigBlinds: number) => pushRange(Math.min(8, live + limpers), Math.max(0.5, Math.round(bigBlinds * 2) / 2))
+export const pushTable = (live: number, limpers: number, bigBlinds: number) => pushRange(Math.min(8, live + limpers), Math.max(0.5, Math.round(bigBlinds * 2) / 2))
 
 /** Se quel posto è entrato per primo in all-in con pochi big blind, le mani della tabella; altrimenti null. */
-function shortPush(view: PlayerView, seat: number): Combo[] | null {
+export function shortPush(view: PlayerView, seat: number): Combo[] | null {
   const moves = preflopActions(view)
   const at = moves.findIndex((e) => e.action === 'raise')
   if (moves[at]?.seat !== seat) return null
@@ -186,7 +189,7 @@ function allIn(view: PlayerView, to: number): Action {
 }
 
 /** Il prezzo che di solito ha pagato chi ha chiamato un all-in corto. */
-const CALLED = 0.45
+export const CALLED = 0.45
 
 /** Torneo, contro un raise con pochi big blind in gioco tra me e chi l'ha fatto: all-in, call di un all-in o fold. Null se c'è più spazio. */
 function answerShort(view: PlayerView, style: Style, raiser: number, prizes: number[], rng: Rng): Action | null {
