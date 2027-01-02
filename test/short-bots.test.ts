@@ -189,3 +189,9 @@ test('anche dopo il flop, a chi era andato all-in corto si dà la tabella di chi
   const folds = [PRIZES, null].map((prizes) => 100 - goesOn(everyHand('maniaco', { stacks, seat: 2, script: 'r400 f f f f f f c c b900', board: 'Ah 9d 6s', prizes })))
   assert.ok(folds[0] < folds[1], `folda ${folds[0].toFixed(1)}% in torneo, ${folds[1].toFixed(1)}% supponendo la tabella da 100 big blind`)
 })
+
+test('chi è all-in solo per aver pagato il buio non conta come uno che ha chiamato', () => {
+  // Il big blind ha giusto buio e ante: è all-in senza aver scelto niente, e il piatto è quello di sempre. Lo small blind guarda l'all-in del bottone.
+  const [blind, normal] = [2, 10].map((big) => goesOn(everyHand('solido', { stacks: [10, 10, big, 10], seat: 1, script: 'f r1000', prizes: [100] })))
+  assert.ok(blind >= normal && blind < normal * 1.5, `${blind.toFixed(1)}% con il big blind già all-in, ${normal.toFixed(1)}% con il big blind ancora da parlare`)
+})

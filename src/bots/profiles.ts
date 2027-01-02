@@ -199,7 +199,9 @@ function answerShort(view: PlayerView, style: Style, raiser: number, prizes: num
   const full = seats.map((s, i) => (i === raiser && s.total < stack ? { ...s, total: stack, stack: playable(s) - stack } : s))
   const terms = callTerms(full, seat, Math.min(seats[seat].stack, full[raiser].total - seats[seat].total))
   const needed = (style.prizes ? prizePrice(view, raiser, terms, prizes) : requiredEquity(terms.pot, terms.call)) * (1 + style.margin)
-  const others = seats.flatMap((s, i) => (i !== seat && i !== raiser && !s.folded ? [i] : []))
+  // Chi è all-in solo per aver pagato il buio non ha scelto niente, e si gioca poche fiches: non conta.
+  const chose = new Set(preflopActions(view).map((e) => e.seat))
+  const others = seats.flatMap((s, i) => (i !== seat && i !== raiser && !s.folded && (!s.allIn || chose.has(i)) ? [i] : []))
   const inside = others.filter((i) => seats[i].allIn || seats[i].total >= currentBet)
   const hand = seats[seat].hole as Combo
   const calls = inside.length === 0
