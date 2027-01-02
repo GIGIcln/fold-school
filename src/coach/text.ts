@@ -9,7 +9,7 @@ export const decisionText = (street: Street, played: string) => `${STREETS[stree
 
 const NAMES: Record<Move, string> = { fold: 'fold', check: 'check', call: 'call', bet: 'bet', raise: 'raise' }
 export const moveText = (move: Move, to: number | null = null): string =>
-  NAMES[move] + (to !== null && (move === 'bet' || move === 'raise') ? ` a ${to}` : '')
+  NAMES[move] + (to !== null && (move === 'bet' || move === 'raise') ? ` a ${num(to)}` : '')
 
 /** "Call", "Raise a 18", "Call o fold". */
 export function adviceTitle({ best, to }: Pick<Advice, 'best' | 'to'>): string {

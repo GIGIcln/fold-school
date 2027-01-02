@@ -68,10 +68,11 @@ export type TableUpdate =
 export interface TableOptions {
   /** Del mazzo e dei bot. Nei tornei non va mai salvato. */
   seed: string
-  seats: number
+  /** Solo nel cash, come `showProfiles`: nei tornei li dice `tournament`. */
+  seats?: number
   speed: Speed
-  showProfiles: boolean
-  /** Se c'è si gioca questo torneo, dall'ultima mano finita; posti e profili visibili li dice lui. */
+  showProfiles?: boolean
+  /** Se c'è si gioca questo torneo, dall'ultima mano finita. */
   tournament?: SavedTournament
   coach: CoachMode
   emit(update: TableUpdate): void
@@ -89,7 +90,7 @@ interface Finished { record: HandRecord; tournament: SavedTournament | null | un
 
 /** Conduce la sessione: fa giocare i bot con le pause, si ferma quando tocca a me, salva le mani finite. */
 export function createTable({ seed, seats, speed, showProfiles, tournament, coach, emit, wait, save, newId, now }: TableOptions) {
-  const game = tournament ? tournamentGame(tournament, seed) : cashGame(seed, seats, showProfiles)
+  const game = tournament ? tournamentGame(tournament, seed) : cashGame(seed, seats!, showProfiles!)
   const rng = createRng(`${seed}/bot`)
   // Per nome: nei tornei chi esce cambia il numero di posto degli altri.
   let seen = game.seen

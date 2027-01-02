@@ -112,13 +112,13 @@ export function ReviewPage({ go }: { go: (hash: string) => void }) {
   )
 }
 
-function HandRow({ hand: { at, net, view, verdicts }, open, toggle }: { hand: PlayedHand; open: boolean; toggle: () => void }) {
+function HandRow({ hand: { at, net, view, verdicts, tournament }, open, toggle }: { hand: PlayedHand; open: boolean; toggle: () => void }) {
   return (
     <li>
       <button type="button" className="hand-row" aria-expanded={open} onClick={toggle}>
         <span className="hand small">{view.seats[view.seat].hole!.map((card) => <CardFace key={card} card={card} />)}</span>
         <span className="hand small">{view.board.length ? view.board.map((card) => <CardFace key={card} card={card} />) : 'Finita prima del flop'}</span>
-        <span>{view.seats.length} posti<br /><small>{date(at)}</small></span>
+        <span>{tournament ? `Torneo, livello ${tournament.level}` : `${view.seats.length} posti`}<br /><small>{date(at)}</small></span>
         <b>{signed(net)}</b>
       </button>
       {open && (

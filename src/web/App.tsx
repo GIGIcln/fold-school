@@ -28,7 +28,7 @@ function useHash(): [string, (hash: string) => void] {
 export function App() {
   const [hash, go] = useHash()
   const { reply, problem, refused, save, refresh, settle } = useProgress()
-  const table = useTable()
+  const table = useTable(refresh)
   const [glossary, setGlossary] = useState<{ term?: string } | null>(null)
   const openGlossary = useCallback((term?: string) => setGlossary({ term }), [])
   const closeGlossary = useCallback(() => setGlossary(null), [])
@@ -53,10 +53,11 @@ export function App() {
   function page() {
     if (!reply) return problem ? null : <p>Carico i progressi…</p>
     const { progress, due } = reply
-    if (section === 'tavolo') return <PlayPage table={table} settings={progress.settings} saveSettings={(settings) => save({ type: 'settings', settings })} />
+    if (section === 'tavolo') return <PlayPage table={table} settings={progress.settings} suspended={reply.tournament}
+      saveSettings={(settings) => save({ type: 'settings', settings })} abandon={() => save({ type: 'tournament', saved: null })} />
     if (section === 'allenamento') return <TrainingPage due={due} waiting={Object.keys(progress.review).length - due.length} save={save} />
     if (section === 'revisione') return <ReviewPage go={go} />
-    if (section === 'progressi') return <ProgressPage progress={progress} dataDir={reply.dataDir} />
+    if (section === 'progressi') return <ProgressPage progress={progress} suspended={reply.tournament !== null} dataDir={reply.dataDir} />
     if (lesson) return <LessonPage key={lesson.id} lesson={lesson} progress={progress.lessons[lesson.id] ?? NEW_LESSON} save={save} go={go} />
     return <CoursePage progress={progress} go={go} />
   }

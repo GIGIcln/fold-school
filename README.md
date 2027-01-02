@@ -6,9 +6,10 @@ Ci sono:
 
 - nove lezioni, da "Basi" a "Tornei", con esercizi, una verifica e il ripasso degli errori;
 - un tavolo cash da 2 a 9 posti contro bot con quattro modi di giocare, da vedere o da indovinare;
+- un torneo in nove contro gli stessi bot, con bui che salgono, ante e premi ai primi tre. Si può sospendere e riprendere dall'ultima mano finita;
 - un coach che consiglia prima della mossa, la commenta dopo o tace fino alla fine. Mostra i numeri, le mani che suppone e se decide un conto o una regola pratica;
 - serie da 10 mani sulla difesa del big blind e sui draw al flop;
-- la revisione delle mani giocate e le statistiche: risultato con il suo margine, errori per argomento, lezione da rivedere.
+- la revisione delle mani giocate e le statistiche: risultato con il suo margine, piazzamenti nei tornei, errori per argomento, lezione da rivedere.
 
 I consigli del coach sono semplificati, non le soluzioni di un solver.
 
@@ -61,7 +62,7 @@ App e `.dmg` finiscono in `src-tauri/target/release/bundle/`. L'app compilata su
 
 Il codice: `src/engine` regole, `src/table` tavolo, `src/bots` bot, `src/strategy` range, `src/coach` coach, `src/course` lezioni, `src/training` situazioni, `src/stats` statistiche, `src/data` progressi e mani, `src/web` interfaccia, `src-tauri` finestra e file.
 
-- Piani: [F1](docs/plans/2026-12-23-f1-motore.md), [F2](docs/plans/2026-12-23-f2-lezioni-e-tavolo.md), [app Mac](docs/plans/2026-12-23-app-mac-tauri.md), [F3](docs/plans/2026-12-25-f3-lezioni-coach-bot.md)
+- Piani: [F1](docs/plans/2026-12-23-f1-motore.md), [F2](docs/plans/2026-12-23-f2-lezioni-e-tavolo.md), [app Mac](docs/plans/2026-12-23-app-mac-tauri.md), [F3](docs/plans/2026-12-25-f3-lezioni-coach-bot.md), [F4](docs/plans/2027-01-01-f4-tornei.md)
 - Fonti di regole, probabilità e strategia: [docs/fonti.md](docs/fonti.md)
 
 Errori e proposte: apri una [segnalazione](https://github.com/GIGIcln/fold-school/issues).

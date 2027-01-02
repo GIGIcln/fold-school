@@ -7,6 +7,7 @@ import { BOT_NAMES, HERO, type HandRecord } from './session.ts'
 export const START = 10_000
 export const HANDS_PER_LEVEL = 10
 const NAMES = ['Tu', ...BOT_NAMES]
+export const SEATS = NAMES.length
 /** Bui di ogni livello; l'ante è pari al big blind. Una scelta nostra, come la durata. */
 export const LEVELS = ([
   [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [400, 800], [500, 1000],
@@ -165,6 +166,9 @@ export function places(before: number[], after: number[]): (Place | null)[] {
     return { from: better + 1, to: better + out.filter((chips) => chips === before[seat]).length }
   })
 }
+
+/** "7°", o "3°-4°" se il posto è diviso. */
+export const placeText = ({ from, to }: Place): string => (from === to ? `${from}°` : `${from}°-${to}°`)
 
 /** Quanto vale un piazzamento, su cento; un posto diviso divide anche i premi. */
 export function prizeOf({ from, to }: Place, prizes = PRIZES): number {

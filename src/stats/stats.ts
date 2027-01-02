@@ -4,7 +4,7 @@ import type { Verdict } from '../coach/judge.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { NOT_SEEN, observe, type Seen } from '../table/observe.ts'
 import { heroRake, type TournamentTag } from '../table/session.ts'
-import { PRIZES, prizeOf, type Place } from '../table/tournament.ts'
+import { PRIZES, prizeOf, SEATS, type Place } from '../table/tournament.ts'
 
 /** Che cosa resta di una mano giocata, per i conti. */
 export interface HandFacts {
@@ -130,7 +130,6 @@ export function tournamentStats(hands: HandFacts[], suspended: { id: string; han
   }
 }
 
-const SEATS = 9
 /** Il premio medio di chi gioca alla pari con gli altri, e quanto se ne scosta un torneo solo. */
 export const EVEN_PRIZE = sum(PRIZES) / SEATS
 const PRIZE_DEVIATION = Math.sqrt(sum(PRIZES.map((prize) => prize ** 2)) / SEATS - EVEN_PRIZE ** 2)

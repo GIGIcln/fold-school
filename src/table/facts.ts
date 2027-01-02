@@ -1,3 +1,4 @@
+import { num } from '../course/numbers.ts'
 import type { PlayerView } from '../engine/view.ts'
 import { callTerms } from '../math/odds.ts'
 
@@ -19,14 +20,20 @@ export function positionName(seat: number, button: number, seatCount: number, de
   return names[(seat - button + seatCount) % seatCount]
 }
 
-/** Importi rapidi per puntare o rilanciare: tutti legali, senza doppioni. */
-export function betSizes(view: PlayerView): { label: string; to: number }[] {
+/** Uno stack in big blind: "24", o "7,5" quando sono pochi e il mezzo conta. */
+export function inBigBlinds(stack: number, bigBlind: number): string {
+  const count = stack / bigBlind
+  return num(count, count < 10 && !Number.isInteger(count) ? 1 : 0)
+}
+
+/** Importi rapidi per puntare o rilanciare: tutti legali, senza doppioni. `chip`: la fiche più piccola, di cui sono multipli. */
+export function betSizes(view: PlayerView, chip = 1): { label: string; to: number }[] {
   const { raise, callAmount } = view.legal!
   if (!raise) return []
   const potAfterCall = view.pot + callAmount
-  const fraction = (part: number) => view.currentBet + Math.round(potAfterCall * part)
+  const fraction = (part: number) => Math.round((view.currentBet + potAfterCall * part) / chip) * chip
   const sizes = [
-    { label: 'Minimo', to: raise.min }, { label: '½ piatto', to: fraction(0.5) }, { label: 'Piatto', to: fraction(1) },
+    { label: 'Minimo', to: Math.ceil(raise.min / chip) * chip }, { label: '½ piatto', to: fraction(0.5) }, { label: 'Piatto', to: fraction(1) },
   ].filter(({ to }, i, all) => to >= raise.min && to < raise.max && all.findIndex((s) => s.to === to) === i)
   return [...sizes, { label: 'All-in', to: raise.max }]
 }
@@ -43,20 +50,20 @@ export function moveFacts(view: PlayerView): string[] {
     facts.push(`Fold: lasci la mano. ${
       paid === 0 ? 'Non hai messo fiches, quindi non perdi niente.'
       : paid === 1 ? 'La fiche che hai già messo resta nel piatto.'
-      : `Le ${paid} fiches che hai già messo restano nel piatto.`}`)
+      : `Le ${num(paid)} fiches che hai già messo restano nel piatto.`}`)
     const { pot, call } = callTerms(view.seats, view.seat, callAmount)
     facts.push([
-      `Call: aggiungi ${callAmount}${callAmount === me.stack ? ' e sei all-in' : ''}.`,
-      pot < view.pot && `In palio per te ci sono ${pot} fiches su ${view.pot}, oltre a quelle che aggiungi.`,
-      call < callAmount && `Rischi solo ${call}, il resto ti torna indietro.`,
+      `Call: aggiungi ${num(callAmount)}${callAmount === me.stack ? ' e sei all-in' : ''}.`,
+      pot < view.pot && `In palio per te ci sono ${num(pot)} fiches su ${num(view.pot)}, oltre a quelle che aggiungi.`,
+      call < callAmount && `Rischi solo ${num(call)}, il resto ti torna indietro.`,
     ].filter(Boolean).join(' '))
   }
 
   if (raise) {
-    const range = raise.min === raise.max ? `${raise.max}, cioè all-in` : null
+    const range = raise.min === raise.max ? `${num(raise.max)}, cioè all-in` : null
     facts.push(raise.type === 'bet'
-      ? `Bet: punti ${range ?? `da ${raise.min} a ${raise.max}`}.`
-      : `Raise: porti la tua puntata a un totale ${range ? `di ${range}` : `tra ${raise.min} e ${raise.max}`}.`)
+      ? `Bet: punti ${range ?? `da ${num(raise.min)} a ${num(raise.max)}`}.`
+      : `Raise: porti la tua puntata a un totale ${range ? `di ${range}` : `tra ${num(raise.min)} e ${num(raise.max)}`}.`)
   } else facts.push(`${view.currentBet ? 'Raise' : 'Bet'} non possibile: ${whyNoRaise(view)}`)
   return facts
 }

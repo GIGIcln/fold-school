@@ -277,17 +277,17 @@ function steps(view: PlayerView, shares: { amount: number; net: number; rivals: 
   const back = (gross: number, mine: number, prize: number) => {
     // I pareggi non pagano rake: la differenza si scrive solo se si vede.
     const extra = gross - mine * prize
-    return `${pct(mine)} × ${prize}${extra >= 0.05 ? ` + ${chips(extra)} (i pareggi non pagano rake)` : ''} = ${chips(gross)}`
+    return `${pct(mine)} × ${num(prize)}${extra >= 0.05 ? ` + ${chips(extra)} (i pareggi non pagano rake)` : ''} = ${chips(gross)}`
   }
   const single = shares.length === 1
   return [
-    `In palio: ${pot} nel piatto + ${call} tue${taken ? ` − ${taken} di rake` : ''} = ${net}.`,
-    `Prezzo: ${call} / ${net} = ${pct(call / net)}.`,
+    `In palio: ${num(pot)} nel piatto + ${num(call)} tue${taken ? ` − ${num(taken)} di rake` : ''} = ${num(net)}.`,
+    `Prezzo: ${num(call)} / ${num(net)} = ${pct(call / net)}.`,
     ...(single
       ? [`Ti torna in media: ${back(shares[0].gross, shares[0].mine, shares[0].net)}.`]
       : shares.map(({ gross, mine, net: prize, rivals }, i) =>
         `${i === 0 ? 'Main pot' : `Side pot ${i}`}, ${rivals.length ? `contro ${names(rivals)}` : 'senza avversari'}: ${back(gross, mine, prize)}.`)),
-    `EV del call: ${chips(ev + call)} − ${call} = ${signed(ev)} fiches.`,
+    `EV del call: ${chips(ev + call)} − ${num(call)} = ${signed(ev)} fiches.`,
     ...(single ? [] : ['Ogni piatto è contato da solo: con più avversari all-in il risultato è un po’ approssimato.']),
     ...(undecided.length ? [`${undecided.length === 1 ? 'Deve' : 'Devono'} ancora rispondere ${names(undecided)}: il conto suppone che ${undecided.length === 1 ? 'foldi' : 'foldino'}.`] : []),
   ]
@@ -423,7 +423,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   const needs = impliedOddsNeeded(set, pot - rake, call)
   if (high === low && needs <= behind * RULES.implied) {
     return { best: ['call'], okay: ['raise', ...(raises > 1 || high < 9 ? ['fold' as const] : [])].filter((m) => m !== 'raise' || legal.raise) as Move[], basis: 'regola', topic,
-      why: [`Con una coppia puoi trovare un set al flop: succede l’${pct(set)} delle volte. Ti basta vincere in media altre ${chips(needs)} fiches quando arriva, e in gioco ne restano ${behind}.`] }
+      why: [`Con una coppia puoi trovare un set al flop: succede l’${pct(set)} delle volte. Ti basta vincere in media altre ${chips(needs)} fiches quando arriva, e in gioco ne restano ${num(behind)}.`] }
   }
   if (gap < -RULES.margin) return price
 
@@ -660,7 +660,7 @@ function postflop(spot: Spot): Choice {
   const why = [...price.why, ...outsLine, ...later]
   if (drawing && price.best[0] === 'fold' && price.best.length === 1 && behind > RULES.littleLeft * potAfter) {
     const needs = impliedOddsNeeded(share, pot - rake, call)
-    if (needs <= behind * RULES.implied) return { ...price, okay: ['call'], why: [...why, `Un call regge solo se, quando chiudi il draw, vinci in media altre ${chips(needs)} fiches: in gioco ne restano ${behind}.`] }
+    if (needs <= behind * RULES.implied) return { ...price, okay: ['call'], why: [...why, `Un call regge solo se, quando chiudi il draw, vinci in media altre ${chips(needs)} fiches: in gioco ne restano ${num(behind)}.`] }
   }
   return { ...price, why: ev < 0 && !drawing ? price.why : why }
 }

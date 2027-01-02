@@ -99,7 +99,7 @@ test('il coach conta l’ante nel piatto, nel prezzo e nell’EV', () => {
   const { numbers: { pot, call, required, equity, callEv }, calc } = advise(viewFor(state, 0), [null, null])
   assert.deepEqual([pot, call, required], [1100, 800, 800 / 1900])
   assert.ok(Math.abs(callEv! - (equity * 1900 - 800)) < 1e-6)
-  assert.equal(calc[0], 'In palio: 1100 nel piatto + 800 tue = 1900.')
+  assert.equal(calc[0], 'In palio: 1.100 nel piatto + 800 tue = 1.900.')
 })
 
 test('chi ha pagato l’ante e divide il piatto ci ha rimesso, e il coach non dice che ha vinto', () => {

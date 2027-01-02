@@ -22,7 +22,7 @@ function sit(tournament: SavedTournament, seed: string, { coach = 'feedback' as 
   const saved: Saved[] = []
   let ids = 0
   const table = createTable({
-    seed, seats: 2, speed: 'veloce', showProfiles: true, tournament, coach,
+    seed, speed: 'veloce', tournament, coach,
     emit: (update) => updates.push(structuredClone(update)),
     wait: async () => {},
     save: async (record, state) => {
