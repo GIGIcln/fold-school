@@ -65,7 +65,7 @@ export function ReviewSummary({ review: { total, good, close, errors, worst, wor
 }
 
 function Worst({ title, items }: { title: string; items: ReviewItem[] }) {
-  return <><p>{title}</p><ul>{items.map((item) => <li key={item.title}><b>{item.title}.</b> {item.text}</li>)}</ul></>
+  return <><p>{title}</p><ul>{items.map((item, i) => <li key={i}><b>{item.title}.</b> {item.text}</li>)}</ul></>
 }
 
 /** I giudizi di una mano già giocata, in Revisione. */

@@ -383,6 +383,8 @@ test('il voto di un errore costa punti di montepremi, e solo per la mossa calcol
   assert.equal(judge(weak, { type: 'raise', to: 200 }, 0).cost, null)
   assert.ok(judge(weak, { type: 'raise', to: 1000 }, 0).cost! > 0)
   assert.match(verdictText({ grade: 'errore', cost: 0.01, unit: 'premio', best: ['fold'] }), /meno di 0,1 punti/)
+  assert.match(verdictText({ grade: 'errore', cost: 0.7, best: ['fold'] }, null, 100), /0,7 fiches \(meno di 0,1 big blind\)\./)
+  assert.match(verdictText({ grade: 'errore', cost: 250, best: ['fold'] }, null, 100), /250,0 fiches \(2,5 big blind\)\./)
 })
 
 test('senza premi il consiglio è quello del cash, anche con pochi big blind', () => {
