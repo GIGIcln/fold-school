@@ -100,8 +100,8 @@ const RULES = {
   wide: 25,
   /** Nei tornei, da quale bubble factor in su il coach lo scrive. */
   bubble: 1.3,
-  /** Fino a quanti giocatori al tavolo un all-in per primi si controlla anche in premi: con di più i call da supporre sono troppi. */
-  few: 4,
+  /** Fino a quanti giocatori dietro un all-in per primi si controlla anche in premi: con di più i call da supporre sono troppi. */
+  few: 3,
 } as const
 /** Contro chi apre con molte mani si rilancia anche con queste (lezione Preflop, small blind contro bottone). */
 const WIDE_VALUE = 'TT+, AQs+, AKo'
@@ -484,17 +484,21 @@ function enterShort(spot: Spot, stack: number): Choice {
       : { ...common, best: ['check'], why: ['Vedi il flop gratis: la mano non è tra quelle da mettere in all-in.'] }
   }
   // Dallo small blind entrare con un call è una strategia vera, che qui non si calcola.
-  const limp: Move[] = live.length === 1 && !view.deadSmall && legal.raise && limpers === 0 ? ['call'] : []
-  const noLimp = limp.length ? ['Dallo small blind anche il call non è un errore, ma non so dirti quanto rende.'] : []
-  const choice = { ...common, okay: limp, why: [...why, ...noLimp] }
-  // Con pochi giocatori si controlla anche in premi: se qualcuno è già entrato con un call, le sue mani non si sanno abbastanza.
-  const ev = view.seats.length <= RULES.few && limpers === 0 ? shoveInPrizes(spot, stack, table) : null
+  const small = (view.button + (view.seats.length === 2 ? 0 : 1)) % view.seats.length === view.seat
+  // Se qualcuno è già entrato in call costa poco: basta che l'equity superi il prezzo.
+  const limp = small && legal.raise !== null && (limpers === 0 ? live.length === 1 : spot.gap > 0)
+  const noLimp = !limp ? [] : limpers === 0 ? ['Dallo small blind anche il call non è un errore, ma non so dirti quanto rende.']
+    : [`Dallo small blind anche il call non è un errore: costa ${spot.call}, hai ${quota(spot.share * 100)} di equity e ne serve ${quota(spot.chips * 100)}.`]
+  const choice = { ...common, okay: limp ? ['call' as const] : [], why: [...why, ...noLimp] }
+  // Con pochi giocatori dietro si controlla anche in premi: se qualcuno è già entrato con un call, le sue mani non si sanno abbastanza.
+  const ev = live.length <= RULES.few && limpers === 0 ? shoveInPrizes(spot, stack, table) : null
   if (!ev) return { ...choice, best: [inside ? move : 'fold'] }
   const { prize, calc } = ev
   const even = Math.abs(prize.play - prize.fold) <= prize.error
   const agree = !even && prize.play > prize.fold === inside
   return {
-    ...choice, prize, calc, best: agree ? [inside ? move : 'fold'] : inside ? [move, 'fold'] : ['fold', move],
+    // Se i premi dicono il contrario, prima la loro mossa; se sono pari, quella della tabella.
+    ...choice, prize, calc, best: agree ? [inside ? move : 'fold'] : inside === even ? [move, 'fold'] : ['fold', move],
     why: agree ? choice.why : [...why, `Il conto in premi ${even ? 'dà alle due mosse quasi lo stesso valore' : 'però dice il contrario'} (${signedPoints(prize.play - prize.fold)} punti per l’all-in): nessuna delle due mosse è un errore.`, ...noLimp],
   }
 }

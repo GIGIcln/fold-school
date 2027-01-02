@@ -111,14 +111,46 @@ test('in due decide il calcolo, e sopra i 12 big blind il coach dice che manca u
 test('se il conto in premi contraddice la tabella, nessuna delle due mosse è un errore', () => {
   const spot = { stacks: [1000, 3000, 3000, 1000], script: 'f', hole: 'Ks 7s' }
   const advice = ask(spot)
-  assert.deepEqual(advice.best, ['raise', 'fold'])
+  assert.deepEqual(advice.best, ['fold', 'raise'], 'prima la mossa che dicono i premi')
   assert.ok(advice.prize!.play < advice.prize!.fold)
   assert.ok(advice.why.some((line) => line.includes('dice il contrario')))
   for (const action of [{ type: 'fold' }, { type: 'raise', to: 1000 }] as Action[]) assert.equal(judge(advice, action, 0).grade, 'al limite')
   const clear = ask({ ...spot, hole: 'As Ad' })
   assert.deepEqual([clear.best, clear.prize!.play > clear.prize!.fold], [['raise'], true])
-  // Con più di quattro giocatori il conto non si fa.
+  // Con più di tre giocatori dietro il conto non si fa.
   assert.equal(ask({ stacks: nine(1000), seat: 3, hole: 'As Ad' }).prize, undefined)
+})
+
+test('il conto in premi controlla la tabella quando dietro restano al massimo tre giocatori, a qualunque tavolo', () => {
+  // Due sono quasi fuori: l'all-in del solo small blind contro chi lo copre rischia un premio quasi sicuro.
+  const risky = found([600, 7600, 60000, 500, 21300], 0, 800, 1, 'Qs 5d', 'f f f')
+  assert.ok(risky.prize!.play < risky.prize!.fold - 1)
+  assert.deepEqual(risky.best, ['fold', 'raise'])
+  const button = { stacks: nine(1000), seat: 0, hole: 'As Ad' }
+  assert.ok(ask({ ...button, script: 'f f f f f f' }).prize, 'bottone: due dietro')
+  assert.ok(ask({ ...button, seat: 8, script: 'f f f f f' }).prize, 'tre dietro')
+  assert.equal(ask({ ...button, seat: 7, script: 'f f f f' }).prize, undefined, 'quattro dietro')
+})
+
+test('dallo small blind, con qualcuno entrato in call, chiamare non è un errore se l’equity supera il prezzo', () => {
+  const stacks = [20000, 4000, 9000, 14000, 18000, 25000]
+  const cheap = found(stacks, 0, 400, 1, '7s 6s', 'c c f c')
+  assert.deepEqual([cheap.best, cheap.okay], [['fold'], ['call']])
+  assert.ok(cheap.why.some((line) => /costa 200, hai il 20% di equity e ne serve l’8%/.test(line)), cheap.why.join('\n'))
+  // Dal bottone no: paga un big blind intero.
+  assert.ok(!found([4000, 20000, 20000, 20000], 0, 400, 0, '7s 6s', 'c').okay.includes('call'))
+  // Se il call è già la mossa consigliata non si ripete.
+  const all = found([20000, 400, 9000, 14000, 18000, 25000], 0, 400, 1, 'As Ad', 'c c f c')
+  assert.deepEqual([all.best, all.okay], [['call'], []])
+})
+
+test('senza small blind il bottone spinge con le mani del calcolo rifatto', () => {
+  const stacks = [4000, 20000, 20000, 20000, 26000]
+  const without = found(stacks, 0, 800, 0, 'Ts 2d', 'f f f', { deadSmall: true })
+  assert.match(without.why[0], /Non è nella tabella degli all-in con un giocatore dietro: il 67%/)
+  const view = viewFor(play(setup({ stacks, button: 0, blinds: [400, 800], ante: 800, deadSmall: true }), 'f f f r4000'), 1)
+  const range = suppose(view, stacks.map(() => null), true).find(({ seat }) => seat === 0)!.before
+  assert.equal(Math.round(percentOf(range)), 67, 'anche chi gli risponde lo sa')
 })
 
 test('chi ha ancora giocatori dietro chiede più equity per chiamare; chi chiude la mano no', () => {
@@ -187,6 +219,13 @@ test('con pochissime fiches e più all-in il prezzo in premi non scende sotto ze
   assert.ok(!why.some((line) => line.includes('−')), why.join('\n'))
 })
 
+test('con mezzo big blind e mani forti si chiama, anche con altri dietro', () => {
+  for (const [stack, hole] of [[400, 'As Kd'], [400, 'Ks Kd'], [800, 'Ks Qs'], [1200, 'Ts 9s']] as [number, string][]) {
+    const { best, numbers } = found([25000, stack, 20000, 20000, 15000, 9200], 3, 800, 1, hole, 'r2400')
+    assert.equal(best[0], 'call', `${stack} ${hole} ${JSON.stringify(numbers)}`)
+  }
+})
+
 test('senza small blind il bottone non è lo small blind', () => {
   const button = found([4000, 20000, 20000, 20000, 26000], 0, 800, 0, '7s 2d', 'f f f', { deadSmall: true })
   assert.ok(!button.okay.includes('call') && !button.why.some((line) => line.includes('small blind')), button.why.join('\n'))
@@ -200,6 +239,7 @@ test('se il conto in premi è pari entro il suo errore, nessuna delle due mosse 
       if (Math.abs(prize!.play - prize!.fold) > prize!.error) continue
       even++
       assert.equal(best.length, 2, hole)
+      assert.equal(best[0] === 'raise', why[0].startsWith('È nella'), 'a parità viene prima la tabella')
       assert.ok(why.some((line) => line.includes('quasi lo stesso')) && !why.some((line) => line.includes('contrario')), why.join('\n'))
     }
   }
