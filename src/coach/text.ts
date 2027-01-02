@@ -34,13 +34,13 @@ export function numbersText({ equity, error, required, callEv }: Advice['numbers
 
 const premium = (cost: number) => (cost < 0.05 ? 'meno di 0,1 punti di montepremi' : `${num(cost, 1)} punti di montepremi su 100`)
 
-/** Il giudizio in una frase. */
-export function verdictText({ grade, cost, unit, best, tooBig }: Pick<Verdict, 'grade' | 'cost' | 'unit' | 'best' | 'tooBig'>, to: number | null = null): string {
+/** Il giudizio in una frase. `bigBlind`: nei tornei, per dire anche quanti big blind sono le fiches perse. */
+export function verdictText({ grade, cost, unit, best, tooBig }: Pick<Verdict, 'grade' | 'cost' | 'unit' | 'best' | 'tooBig'>, to: number | null = null, bigBlind: number | null = null): string {
   const better = adviceTitle({ best, to }).toLowerCase()
   if (grade === 'buona') return 'Decisione buona.'
   if (grade === 'al limite') return best.length > 1 ? `Al limite: ${better}, nessuna delle due è un errore.` : `Accettabile. Il coach avrebbe scelto ${better}.`
   if (tooBig) return `Errore: l’importo è oltre ${TOO_BIG} volte quello normale. Il coach avrebbe scelto ${better}.`
-  return `Errore: meglio ${better}. ${cost === null ? 'È una regola pratica: quanto costa non si può calcolare.' : `In media costa ${unit ? premium(cost) : `${num(cost, 1)} fiches`}.`}`
+  return `Errore: meglio ${better}. ${cost === null ? 'È una regola pratica: quanto costa non si può calcolare.' : `In media costa ${unit ? premium(cost) : `${num(cost, 1)} fiches${bigBlind ? ` (${num(cost / bigBlind, 1)} big blind)` : ''}`}.`}`
 }
 
 /** Quante decisioni per voto: "1 buona, 0 al limite, 2 errori". */
