@@ -139,12 +139,77 @@ test('se è solo la regola dei giocatori dietro a far foldare, il coach non lo c
     if (numbers.equity > numbers.required! - 0.03 || prize!.play <= prize!.fold) continue
     seen++
     assert.deepEqual([best, okay, basis], [['fold'], ['call'], 'regola'], `${ranks[high]}${ranks[low]}s`)
-    assert.ok(why.some((line) => line.includes('Il solo conto direbbe call')), why.join('\n'))
+    assert.ok(why.some((line) => /Il solo conto direbbe (call|che call e fold)/.test(line)), why.join('\n'))
   }
   assert.ok(seen > 0, 'il caso capita')
   // Dove il conto da solo basta a foldare, resta un calcolo.
   const clear = ask({ stacks: nine(500), seat: 4, script: 'r500', hole: '7s 2d' })
   assert.deepEqual([clear.best, clear.okay, clear.basis], [['fold'], [], 'calcolo'])
+})
+
+/** Casi trovati da una verifica indipendente, con i bui di quel livello. */
+const found = (stacks: number[], button: number, bigBlind: number, seat: number, hole: string, script: string, more: { deadSmall?: true } = {}, prizes: number[] | undefined = PRIZES) => {
+  const state = play(setup({ stacks, button, blinds: [bigBlind / 2, bigBlind], ante: bigBlind, holes: stacks.map((_, i) => (i === seat ? hole : '')), ...more }), script)
+  assert.equal(state.toAct, seat)
+  return advise(viewFor(state, seat), stacks.map(() => null), prizes)
+}
+
+test('chi è all-in solo per il buio non fa partire il conto in premi, se altri devono ancora parlare', () => {
+  for (const advice of [found([14150, 18950, 56900, 25], 1, 400, 0, 'Js 6d', ''), found([24000, 20000, 15600, 400, 15000, 15000], 1, 800, 4, 'As Kd', '')]) {
+    assert.deepEqual([advice.topic, advice.prize], ['preflop-apertura', undefined])
+    assert.ok(!advice.why.some((line) => /equity in più|solo conto/.test(line)), advice.why.join('\n'))
+  }
+  assert.deepEqual(found([14150, 18950, 56900, 25], 1, 400, 0, 'Js 6d', '').okay, [], 'un limp con J6o resta un errore')
+})
+
+test('anche un call quasi pari, che solo la regola dei giocatori dietro fa foldare, non è un errore', () => {
+  const advice = found([13175, 5400, 13750, 24025, 18850, 4775, 10025], 0, 400, 6, 'Ad 6d', 'f f r4775')
+  assert.ok(advice.prize!.play < advice.prize!.fold)
+  assert.deepEqual([advice.best, advice.okay, advice.basis], [['fold'], ['call'], 'regola'])
+  assert.ok(advice.why.some((line) => line.includes('Il solo conto direbbe che call e fold valgono quasi uguale')), advice.why.join('\n'))
+})
+
+test('isolare un all-in corto con le mani più forti non è un errore, anche se qualcuno ha già chiamato', () => {
+  const stacks = [15000, 1600, 25000, 20000, 25000, 3400]
+  for (const [hole, script] of [['As Ks', 'r1600 c f'], ['As Ks', 'r1600 c c'], ['Qs Qd', 'r1600 c c']]) {
+    const advice = found(stacks, 4, 400, 4, hole, script)
+    assert.ok([...advice.best, ...advice.okay].includes('raise'), `${hole} ${script}`)
+  }
+  assert.ok(!found(stacks, 4, 400, 4, '9s 8s', 'r1600 c f').okay.includes('raise'))
+  // Lo stesso sopra i 12 big blind: due all-in da 15, e dietro qualcuno con tante fiches.
+  const deep = found([25000, 6000, 6000, 25000, 25000, 25000], 4, 400, 3, 'As Ks', 'r6000 c')
+  assert.ok(deep.topic === 'preflop-risposta' && deep.numbers.equity < 0.5 && deep.okay.includes('raise'), JSON.stringify(deep))
+})
+
+test('con pochissime fiches e più all-in il prezzo in premi non scende sotto zero', () => {
+  const { numbers, why, best } = found([1400, 75625, 7475, 25, 100, 1000, 4350], 6, 3000, 3, '9d 3c', 'r7475')
+  assert.deepEqual([numbers.required, best], [0, ['call']])
+  assert.ok(!why.some((line) => line.includes('−')), why.join('\n'))
+})
+
+test('senza small blind il bottone non è lo small blind', () => {
+  const button = found([4000, 20000, 20000, 20000, 26000], 0, 800, 0, '7s 2d', 'f f f', { deadSmall: true })
+  assert.ok(!button.okay.includes('call') && !button.why.some((line) => line.includes('small blind')), button.why.join('\n'))
+})
+
+test('se il conto in premi è pari entro il suo errore, nessuna delle due mosse è un errore', () => {
+  let even = 0
+  for (const hole of ['Ks 7s', 'Qs 5s', 'Js 7s', 'Ts 6s', '9s 6s', 'Ks 5d', 'Qs 9d', 'Js 9d', 'Ts 9d', '8s 5s', '7s 5s', 'Qs 3s', 'Ks 4d', 'Qs 8d', 'Js 8d']) {
+    for (const stacks of [[3000, 1000, 1000, 1000], [2000, 1000, 1000, 1000], [1000, 1000, 1000, 1000]]) {
+      const { best, prize, why } = ask({ stacks, script: 'f', hole })
+      if (Math.abs(prize!.play - prize!.fold) > prize!.error) continue
+      even++
+      assert.equal(best.length, 2, hole)
+      assert.ok(why.some((line) => line.includes('quasi lo stesso')) && !why.some((line) => line.includes('contrario')), why.join('\n'))
+    }
+  }
+  assert.ok(even > 0, 'il caso capita')
+})
+
+test('i conti di un all-in contro un raise normale dicono che cosa suppongono, e non lo chiamano call', () => {
+  const { calc } = ask({ stacks: [3000, 3000, 1000, 3000], seat: 2, script: 'r250 f f', hole: 'As Ad' })
+  assert.match(calc[0], /come se P3 avesse già messo 900/)
+  assert.ok(calc.some((line) => line.startsWith('Premio atteso dell’all-in')) && !calc.some((line) => line.includes('call')), calc.join('\n'))
 })
 
 test('con qualcuno già dentro si conta contro tutti, e chi ha chiamato ha mani buone', () => {

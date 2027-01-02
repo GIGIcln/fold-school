@@ -198,7 +198,9 @@ function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[
   const behind = Math.min(left, theirs)
   const short = prizes ? shortStack(view) : null
   const potAfter = pot + call
-  const decides = prizes && callAmount > 0 && inside.length > 0 && (short ? short.raiser !== null && view.seats[short.raiser].total >= short.stack : behind <= RULES.littleLeft * potAfter)
+  // Prima del flop, se nessuno ha rilanciato, un call non decide niente: chi è all-in per il buio non conta come raise.
+  const settled = view.street !== 'preflop' || facing(view) !== null
+  const decides = prizes && callAmount > 0 && inside.length > 0 && settled && (short ? short.raiser !== null && view.seats[short.raiser].total >= short.stack : behind <= RULES.littleLeft * potAfter)
   const prize = decides ? inPrizes() : null
   /** Con un avversario solo l'equity decide da sola; con più d'uno contano anche i piatti e chi esce. */
   function inPrizes() {
@@ -215,7 +217,7 @@ function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[
   const gap = prize?.gap ?? ev / net
   return {
     view, me, hole, legal, supposed, known, inside, undecided, pot, call, ev, share, prizes, short, prize, chips: call / net,
-    required: prize ? share - gap : call / net,
+    required: prize ? Math.max(0, share - gap) : call / net,
     rake: rakes.reduce((a, b) => a + b, 0),
     error: (2 * Math.sqrt(sum((s) => s.spread ** 2))) / sum((s) => s.amount),
     /** Quanto l'equity supera il prezzo. */
@@ -224,7 +226,7 @@ function read(view: PlayerView, supposed: Supposed[], known: (ProfileId | null)[
     behind,
     potAfter,
     outs: view.board.length === 3 || view.board.length === 4 ? countOuts(hole, view.board) : null,
-    calc: [...steps(view, shares, { pot, call, net, ev, undecided }), ...(prize ? prizeSteps(view, prize, inside, undecided.length) : [])],
+    calc: [...(within ? [`Conto come se ${view.seats[facing(view)!.raiser].id} avesse già messo ${view.currentBet}.`] : []), ...steps(view, shares, { pot, call, net, ev, undecided }), ...(prize ? prizeSteps(view, prize, inside, undecided.length) : [])].map((line) => (within ? line.replaceAll('del call', 'dell’all-in').replace('Se chiami', 'Se vai all-in').replace('se chiami', 'se vai all-in') : line)),
   }
 }
 
@@ -391,7 +393,7 @@ function answer(spot: Spot, raises: number, raiser: number, defending: boolean, 
   const topic: Topic = defending ? 'difesa-bb' : 'preflop-risposta'
   const price = byPrice(spot, topic)
   // Torneo, quasi tutto in gioco: decidono i premi.
-  if (spot.prize) return withRaise({ ...price, why: [...price.why, ...(behind > 0 ? [STOPS] : [])] }, legal, share > 0.5)
+  if (spot.prize) return withRaise({ ...price, why: [...price.why, ...(behind > 0 ? [STOPS] : [])] }, legal, share > 0.5 || isolates(hole))
   const headsUp = view.seats.length === 2
   const theirs = spot.supposed.find(({ seat }) => seat === raiser)!
 
@@ -482,17 +484,18 @@ function enterShort(spot: Spot, stack: number): Choice {
       : { ...common, best: ['check'], why: ['Vedi il flop gratis: la mano non è tra quelle da mettere in all-in.'] }
   }
   // Dallo small blind entrare con un call è una strategia vera, che qui non si calcola.
-  const limp: Move[] = live.length === 1 && legal.raise && limpers === 0 ? ['call'] : []
+  const limp: Move[] = live.length === 1 && !view.deadSmall && legal.raise && limpers === 0 ? ['call'] : []
   const noLimp = limp.length ? ['Dallo small blind anche il call non è un errore, ma non so dirti quanto rende.'] : []
   const choice = { ...common, okay: limp, why: [...why, ...noLimp] }
   // Con pochi giocatori si controlla anche in premi: se qualcuno è già entrato con un call, le sue mani non si sanno abbastanza.
   const ev = view.seats.length <= RULES.few && limpers === 0 ? shoveInPrizes(spot, stack, table) : null
   if (!ev) return { ...choice, best: [inside ? move : 'fold'] }
   const { prize, calc } = ev
-  const agree = prize.play > prize.fold === inside
+  const even = Math.abs(prize.play - prize.fold) <= prize.error
+  const agree = !even && prize.play > prize.fold === inside
   return {
     ...choice, prize, calc, best: agree ? [inside ? move : 'fold'] : inside ? [move, 'fold'] : ['fold', move],
-    why: agree ? choice.why : [...why, `Il conto in premi però dice il contrario (${signedPoints(prize.play - prize.fold)} punti per l’all-in): nessuna delle due mosse è un errore.`, ...noLimp],
+    why: agree ? choice.why : [...why, `Il conto in premi ${even ? 'dà alle due mosse quasi lo stesso valore' : 'però dice il contrario'} (${signedPoints(prize.play - prize.fold)} punti per l’all-in): nessuna delle due mosse è un errore.`, ...noLimp],
   }
 }
 
@@ -520,12 +523,14 @@ function shoveInPrizes({ view, hole, legal, known, prizes }: Spot, stack: number
   }
 }
 
+/** Contro un all-in corto con altri in gioco, queste mani rilanciano anche nel cash: l'equity contro tutti insieme le farebbe sembrare deboli. */
+const isolates = (hole: Combo) => holds(parseRange(STRONG), hole)
+
 /** Torneo, contro un raise con pochi big blind in gioco. Se il raise non è un all-in, i conti sono già fatti come se lo fosse. */
 function answerShort(spot: Spot, plain: Spot, stack: number): Choice {
-  const { view, legal, gap, share } = spot
+  const { view, legal, gap, share, hole } = spot
   if (spot === plain) {
-    const price = byPrice(spot, 'push-fold')
-    return withRaise(price, legal, share > 0.5)
+    return withRaise(byPrice(spot, 'push-fold'), legal, share > 0.5 || isolates(hole))
   }
   const raiser = view.seats[spot.short!.raiser!].id
   const move = legal.raise ? 'raise' : 'call'
@@ -548,16 +553,17 @@ function inTournament(spot: Spot, choice: Choice): Choice {
   if (choice.prize) return choice
   if (prize) {
     const { fold, play, error, extra } = prize
-    const needed = spot.required - extra
+    const needed = spot.share - prize.gap - extra
     const move = choice.to !== undefined && legal.raise ? 'raise' as const : 'call' as const
     const why = [...choice.why]
     if (needed > price + 0.01) why.push(`In fiches basterebbe ${pct(price)}, in premi serve ${pct(needed)}: le fiches che perdi valgono più di quelle che vinci${prize.lose === 0 ? ', e se perdi esci senza premio' : ''}.`)
-    if (needed < price - 0.01) why.push(`In premi serve meno che in fiches (${pct(needed)} contro ${pct(price)}): se vinci possono uscire più avversari insieme.`)
+    if (needed < price - 0.01) why.push(`In premi serve meno che in fiches (${needed > 0 ? pct(needed) : 'quasi niente'} contro ${pct(price)}): conta anche chi può uscire dal torneo in questa mano.`)
     if (extra) why.push(`${spot.undecided.length === 1 ? 'Uno deve ancora parlare e può' : `In ${spot.undecided.length} devono ancora parlare e possono`} chiamare: chiedo ${num(extra * 100, 1)} punti di equity in più.`)
     // Il margine per chi deve ancora parlare è una regola nostra: se è lui a cambiare la mossa, non decide il calcolo.
-    const swayed = (extra > 0 && play > fold && prize.gap < -RULES.margin) || (prize.gap + extra > RULES.margin && near(prize.gap))
+    const even = near(prize.gap + extra)
+    const swayed = extra > 0 && ((prize.gap < -RULES.margin && (even || play > fold)) || (prize.gap + extra > RULES.margin && near(prize.gap)))
     const folds = swayed && choice.best.length === 1
-    if (folds) why.push(`Il solo conto direbbe ${move === 'raise' ? 'all-in' : 'call'}: a far foldare è quella regola, quindi ${move === 'raise' ? 'l’all-in' : 'il call'} non è un errore.`)
+    if (folds) why.push(`Il solo conto direbbe ${even ? `che ${move === 'raise' ? 'all-in' : 'call'} e fold valgono quasi uguale` : move === 'raise' ? 'all-in' : 'call'}: a far foldare è quella regola, quindi ${move === 'raise' ? 'l’all-in' : 'il call'} non è un errore.`)
     return {
       ...choice, why, ...(swayed && { basis: 'regola' as const }), okay: [...(choice.okay ?? []), ...(folds && !choice.okay?.includes(move) ? [move] : [])],
       prize: { move, to: move === 'raise' ? choice.to! : null, fold, play, error, chips: price },
