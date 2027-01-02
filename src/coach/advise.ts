@@ -554,7 +554,14 @@ function inTournament(spot: Spot, choice: Choice): Choice {
     if (needed > price + 0.01) why.push(`In fiches basterebbe ${pct(price)}, in premi serve ${pct(needed)}: le fiches che perdi valgono più di quelle che vinci${prize.lose === 0 ? ', e se perdi esci senza premio' : ''}.`)
     if (needed < price - 0.01) why.push(`In premi serve meno che in fiches (${pct(needed)} contro ${pct(price)}): se vinci possono uscire più avversari insieme.`)
     if (extra) why.push(`${spot.undecided.length === 1 ? 'Uno deve ancora parlare e può' : `In ${spot.undecided.length} devono ancora parlare e possono`} chiamare: chiedo ${num(extra * 100, 1)} punti di equity in più.`)
-    return { ...choice, why, prize: { move, to: move === 'raise' ? choice.to! : null, fold, play, error, chips: price } }
+    // Il margine per chi deve ancora parlare è una regola nostra: se è lui a cambiare la mossa, non decide il calcolo.
+    const swayed = (extra > 0 && play > fold && prize.gap < -RULES.margin) || (prize.gap + extra > RULES.margin && near(prize.gap))
+    const folds = swayed && choice.best.length === 1
+    if (folds) why.push(`Il solo conto direbbe ${move === 'raise' ? 'all-in' : 'call'}: a far foldare è quella regola, quindi ${move === 'raise' ? 'l’all-in' : 'il call'} non è un errore.`)
+    return {
+      ...choice, why, ...(swayed && { basis: 'regola' as const }), okay: [...(choice.okay ?? []), ...(folds && !choice.okay?.includes(move) ? [move] : [])],
+      prize: { move, to: move === 'raise' ? choice.to! : null, fold, play, error, chips: price },
+    }
   }
   if (spot.short) return choice
   const stacks = view.seats.map(({ stack, total, ante }) => stack + total + ante)

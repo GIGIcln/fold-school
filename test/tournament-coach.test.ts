@@ -131,6 +131,22 @@ test('chi ha ancora giocatori dietro chiede più equity per chiamare; chi chiude
   assert.ok(last.numbers.required! < early.numbers.required!)
 })
 
+test('se è solo la regola dei giocatori dietro a far foldare, il coach non lo chiama calcolo e il call non è un errore', () => {
+  const ranks = '23456789TJQKA'
+  let seen = 0
+  for (let high = 6; high < 13; high++) for (let low = 4; low < high; low++) {
+    const { best, okay, basis, prize, numbers, why } = ask({ stacks: nine(500), seat: 4, script: 'r500', hole: `${ranks[high]}s ${ranks[low]}s` })
+    if (numbers.equity > numbers.required! - 0.03 || prize!.play <= prize!.fold) continue
+    seen++
+    assert.deepEqual([best, okay, basis], [['fold'], ['call'], 'regola'], `${ranks[high]}${ranks[low]}s`)
+    assert.ok(why.some((line) => line.includes('Il solo conto direbbe call')), why.join('\n'))
+  }
+  assert.ok(seen > 0, 'il caso capita')
+  // Dove il conto da solo basta a foldare, resta un calcolo.
+  const clear = ask({ stacks: nine(500), seat: 4, script: 'r500', hole: '7s 2d' })
+  assert.deepEqual([clear.best, clear.okay, clear.basis], [['fold'], [], 'calcolo'])
+})
+
 test('con qualcuno già dentro si conta contro tutti, e chi ha chiamato ha mani buone', () => {
   const spot: Spot = { stacks: [1000, 1000, 1000, 1000, 1000], seat: 2, script: 'r1000 f c f', hole: 'As Td' }
   const view = at(spot)
