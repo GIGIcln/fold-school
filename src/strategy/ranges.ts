@@ -37,6 +37,28 @@ export function parseRange(text: string): Combo[] {
   return ALL.filter((combo) => hands.has(handName(combo)))
 }
 
+/** Il contrario di `parseRange`, nella forma più breve: serve a mostrare un range calcolato. */
+export function rangeText(range: Combo[]): string {
+  const inside = new Set(range.map(handName))
+  const down = [...RANKS].reverse()
+  /** Le carte basse in fila, dalla più alta; `+` se la fila parte dalla prima possibile. */
+  const runs = (names: string[], short: (last: string) => string, long: (first: string, last: string) => string) => {
+    const found: string[] = []
+    for (let i = 0; i < names.length; i++) {
+      if (!inside.has(names[i])) continue
+      const start = i
+      while (inside.has(names[i + 1])) i++
+      found.push(i === start ? names[i] : start === 0 ? short(names[i]) : long(names[start], names[i]))
+    }
+    return found
+  }
+  const pairs = down.map((rank) => rank + rank)
+  const others = (suit: string) => down.flatMap((high, i) => runs(down.slice(i + 1).map((low) => high + low + suit), (last) => `${last}+`, (first, last) => `${first}-${last}`))
+  // Le coppie in mezzo si scrivono una per una: `parseRange` non legge "77-44".
+  const inFile = runs(pairs, (last) => `${last}+`, (first, last) => pairs.slice(pairs.indexOf(first), pairs.indexOf(last) + 1).join(', '))
+  return [...inFile, ...others('s'), ...others('o')].join(', ')
+}
+
 /** Quota di tutte le mani possibili, in percentuale. */
 export const percentOf = (range: Combo[]): number => (range.length / ALL.length) * 100
 
