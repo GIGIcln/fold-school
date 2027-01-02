@@ -185,7 +185,7 @@ button.seat:hover:not(:disabled) .plate { background: #fff; border-color: var(--
 .bar .quiet { margin-left: auto; }
 .bar .ask { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1rem; background: var(--foglio); border-left: 6px solid var(--panno); }
 .bar .ask .quiet { margin-left: 0; }
-.tournament { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.75rem; font-variant-numeric: tabular-nums; }
+.tournament { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; font-variant-numeric: tabular-nums; }
 .tournament div:last-child { flex: 1 1 9.5rem; }
 .tournament dt { color: var(--tenue); font-size: 0.93rem; }
 .tournament dd { margin: 0; font-weight: 600; line-height: 1.3; }

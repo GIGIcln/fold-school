@@ -21,7 +21,7 @@ export function TournamentBar({ hand, standing }: { hand: number; standing: Stan
   return (
     <dl className="tournament">
       <div><dt>Livello {level}</dt><dd>{blinds(level)}, ante {num(LEVELS[level - 1].bigBlind)}</dd></div>
-      {!standing.place && <div><dt>I bui salgono</dt><dd>{wait === null ? 'Non più: è l’ultimo livello' : `${wait === 1 ? 'Dalla prossima mano' : `Tra ${wait} mani`}, a ${blinds(level + 1)}`}</dd></div>}
+      {!standing.place && <div><dt>{wait === null ? 'Bui' : `Bui a ${blinds(level + 1)}`}</dt><dd>{wait === null ? 'Non salgono più' : wait === 1 ? 'Prossima mano' : `Tra ${wait} mani`}</dd></div>}
       <div><dt>In gioco</dt><dd>{left} su {standing.players.length}</dd></div>
       <div><dt>Premi: {PRIZES.join(', ')} su 100</dt><dd>{prizeNote(left, standing.place)}</dd></div>
     </dl>
