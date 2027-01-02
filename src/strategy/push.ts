@@ -1,6 +1,6 @@
 import { MATCHUPS } from '../math/matchups.ts'
 import type { Combo } from '../math/equity.ts'
-import { GRID, handName, parseRange, percentOf } from './ranges.ts'
+import { GRID, handName, parseRange } from './ranges.ts'
 
 const NAMES = GRID.flat()
 const N = NAMES.length
@@ -66,58 +66,87 @@ export function headsUp(stack: number, ante: number): { push: Combo[]; call: Com
 }
 
 /**
- * Con che mani si entra in all-in a 10 big blind se nessuno è ancora entrato, secondo quanti devono ancora parlare, bui compresi.
+ * Con che mani si entra in all-in a 10 e a 5 big blind se nessuno è ancora entrato, secondo quanti devono ancora parlare, bui compresi.
  * Tabelle nostre, arrotondate per ricordarle: stack uguali, ante pagato dal big blind. Contano le fiches, non i premi.
- * Fonte di confronto in docs/fonti.md.
+ * Le mani vengono da scripts/pushfold.mjs, che gioca anche i call multipli; fonte di confronto in docs/fonti.md.
  */
-const PUSH_BY_PLAYERS_BEHIND: Record<number, string> = {
-  8: '33+, A5s+, KTs+, QTs+, JTs, A9o+, KQo',
-  7: '22+, A4s+, KTs+, QTs+, JTs, A8o+, KQo',
-  6: '22+, A2s+, KTs+, QTs+, JTs, A7o+, KJo+',
-  5: '22+, A2s+, K9s+, Q9s+, J9s+, T9s, A4o+, KTo+',
-  4: '22+, A2s+, K8s+, Q9s+, J8s+, T8s+, 98s, A2o+, KTo+, QTo+, JTo',
-  3: '22+, A2s+, K4s+, Q8s+, J7s+, T7s+, 97s+, 86s+, 76s, A2o+, K9o+, QTo+, JTo',
-  2: '22+, A2s+, K2s+, Q4s+, J6s+, T6s+, 96s+, 86s+, 75s+, 65s, 54s, A2o+, K5o+, Q9o+, J9o+, T9o',
+const AT_10: Record<number, string> = {
+  // In nove dietro non ce ne sono mai: dice solo quali mani restano per ultime quando si stringe oltre la riga da 8.
+  9: '77+, ATs+, KTs+, QTs+, JTs, AJo+',
+  8: '33+, A7s+, K9s+, Q9s+, J9s+, T9s, ATo+, KQo',
+  7: '22+, A4s+, K9s+, Q9s+, J9s+, T9s, 98s, ATo+, KJo+',
+  6: '22+, A2s+, K9s+, Q9s+, J9s+, T8s+, 98s, A9o+, KJo+, QJo',
+  5: '22+, A2s+, K8s+, Q9s+, J8s+, T8s+, 98s, 87s, A7o+, KTo+, QJo',
+  4: '22+, A2s+, K6s+, Q8s+, J8s+, T8s+, 97s+, 87s, 76s, A4o+, KTo+, QTo+, JTo',
+  3: '22+, A2s+, K4s+, Q8s+, J8s+, T7s+, 97s+, 86s+, 76s, 65s, A2o+, K9o+, QTo+, JTo',
+  2: '22+, A2s+, K2s+, Q4s+, J7s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A2o+, K5o+, Q9o+, J9o+, T9o',
 }
-/** Punti in meno a ogni raddoppio dello stack. Una regola nostra: nella fonte, tra 5 e 20 big blind, vanno da 7,6 a 11,7. */
+const AT_5: Record<number, string> = {
+  8: '22+, A2s+, K8s+, Q9s+, J9s+, T9s, 98s, A7o+, KTo+, QJo',
+  7: '22+, A2s+, K6s+, Q8s+, J9s+, T8s+, 98s, A5o+, KTo+, QTo+',
+  6: '22+, A2s+, K5s+, Q8s+, J8s+, T8s+, 98s, A3o+, KTo+, QTo+, JTo',
+  5: '22+, A2s+, K4s+, Q8s+, J8s+, T8s+, 97s+, 87s, 76s, A2o+, K9o+, QTo+, JTo',
+  4: '22+, A2s+, K2s+, Q6s+, J7s+, T7s+, 97s+, 87s, 76s, A2o+, K8o+, Q9o+, JTo',
+  3: '22+, A2s+, K2s+, Q3s+, J7s+, T7s+, 97s+, 86s+, 76s, A2o+, K5o+, Q8o+, J9o+, T9o',
+  2: '22+, A2s+, K2s+, Q2s+, J4s+, T6s+, 96s+, 86s+, 76s, A2o+, K2o+, Q5o+, J8o+, T8o+, 98o',
+}
+/** Punti in meno a ogni raddoppio dello stack sopra i 10 big blind, e in più a ogni dimezzamento sotto i 5. Una regola nostra: nella fonte, da 10 a 20, vanno da 7,6 a 11,7. */
 const PER_DOUBLING = 10
 
 /**
- * Le mani dalla prima all'ultima che si aggiunge allargando: prima la tabella più stretta, poi quello che ci mette la successiva.
- * Dentro ogni gradino decide l'equity contro chi chiama, che per noi ha più o meno la tabella più stretta.
+ * Le mani di una serie dalla prima all'ultima che si aggiunge allargando: prima la tabella più stretta, poi quello che ci mette la successiva.
+ * Dentro ogni gradino decide l'equity contro chi chiama, che ha più o meno la tabella indicata: a 5 big blind si chiama più largo.
  */
-const ORDER: string[] = (() => {
-  const steps = Object.keys(PUSH_BY_PLAYERS_BEHIND).map(Number).sort((a, b) => b - a)
-    .map((behind) => new Set(parseRange(PUSH_BY_PLAYERS_BEHIND[behind]).map(handName)))
-  const caller = Float64Array.from(NAMES, (name) => Number(steps[0].has(name)))
+function inOrder(tables: Record<number, string>, callers: number): string[] {
+  const steps = Object.keys(tables).map(Number).sort((a, b) => b - a).map((behind) => new Set(parseRange(tables[behind]).map(handName)))
+  const called = new Set(parseRange(tables[callers]).map(handName))
+  const caller = Float64Array.from(NAMES, (name) => Number(called.has(name)))
   const rank = NAMES.map((name, hand) => ({ name, step: steps.findIndex((step) => step.has(name)), equity: against(hand, caller).equity }))
   return rank.sort((a, b) => (a.step < 0 ? 99 : a.step) - (b.step < 0 ? 99 : b.step) || b.equity - a.equity).map(({ name }) => name)
-})()
+}
+const ORDER_10 = inOrder(AT_10, 8)
+const ORDER_5 = inOrder(AT_5, 4)
 
-/**
- * Con che mani entrare in all-in per primi. `behind`: quanti devono ancora parlare; `stack`: in big blind, quello che si può giocare davvero:
- * il più corto tra il mio e il più lungo di loro, tolto l'ante a chi lo paga. Con 10 a testa, in due se ne giocano 9.
- * Confrontata con una fonte da 5 a 20 big blind; fuori di lì prosegue con la stessa regola, senza controllo. Con il solo big blind dietro decide il calcolo.
- */
-export function pushRange(behind: number, stack: number): Combo[] {
-  if (behind === 1) return headsUp(stack, 1).push
-  const wanted = (percentOf(parseRange(PUSH_BY_PLAYERS_BEHIND[behind])) - PER_DOUBLING * Math.log2(stack / 10)) * 13.26
+/** Le prime mani dell'elenco fino a `wanted` combinazioni. Ogni mano entra intera, se così ci si avvicina. */
+function first(order: string[], wanted: number): Combo[] {
   const range: Combo[] = []
-  for (const name of ORDER) {
+  for (const name of order) {
     const combos = COMBOS[INDEX.get(name)!]
-    // Ogni mano entra intera, se così ci si avvicina alla misura voluta.
-    if (range.length > 0 && range.length + combos.length / 2 > wanted) break
+    if (range.length + combos.length / 2 > wanted) break
     range.push(...combos)
   }
   return range
 }
+const sizeOf = (names: string[]) => names.reduce((sum, name) => sum + COMBOS[INDEX.get(name)!].length, 0)
 
-/** Le mani che contro un all-in con quel range valgono il prezzo, cioè l'equity minima. Non guarda chi deve ancora parlare. */
-export function callRange(push: Combo[], price: number): Combo[] {
+/**
+ * Con che mani entrare in all-in per primi. `behind`: quanti devono ancora parlare; `stack`: in big blind, quello che si può giocare davvero:
+ * il più corto tra il mio e il più lungo di loro, tolto l'ante a chi lo paga. Con 10 a testa, in due se ne giocano 9.
+ * Tra 5 e 10 big blind si passa da una tabella all'altra una mano alla volta. Confrontata con una fonte da 5 a 20 big blind;
+ * fuori di lì prosegue con la stessa regola. Con il solo big blind dietro decide il calcolo.
+ */
+export function pushRange(behind: number, stack: number): Combo[] {
+  if (behind === 1) return headsUp(stack, 1).push
+  const [at10, at5] = [AT_10, AT_5].map((tables) => parseRange(tables[behind]))
+  if (stack >= 10) return first(ORDER_10, Math.max(6, at10.length - PER_DOUBLING * Math.log2(stack / 10) * 13.26))
+  if (stack <= 5) return first(ORDER_5, at5.length - PER_DOUBLING * Math.log2(stack / 5) * 13.26)
+  const [deep, short] = [at10, at5].map((range) => new Set(range.map(handName)))
+  const joining = ORDER_5.filter((name) => short.has(name) && !deep.has(name))
+  const leaving = ORDER_10.filter((name) => deep.has(name) && !short.has(name))
+  const near5 = Math.log2(10 / stack)
+  return [...at10.filter((combo) => short.has(handName(combo))), ...first(joining, near5 * sizeOf(joining)), ...first(leaving, (1 - near5) * sizeOf(leaving))]
+}
+
+/** Punti di equity in più per ogni giocatore che deve ancora parlare, fino a quattro: può chiamare anche lui. Regola nostra, misure in docs/fonti.md. */
+const PER_PLAYER_BEHIND = 0.01
+
+/** Le mani che contro un all-in con quel range valgono il prezzo, cioè l'equity minima. `behind`: quanti devono ancora parlare dopo chi chiama. */
+export function callRange(push: Combo[], price: number, behind = 0): Combo[] {
+  const needed = price + PER_PLAYER_BEHIND * Math.min(4, behind)
   const range = new Float64Array(N)
   for (const combo of push) {
     const hand = INDEX.get(handName(combo))!
     range[hand] += 1 / COMBOS[hand].length
   }
-  return COMBOS.flatMap((combos, hand) => (against(hand, range).equity >= price ? combos : []))
+  return COMBOS.flatMap((combos, hand) => (against(hand, range).equity >= needed ? combos : []))
 }
