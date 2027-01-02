@@ -43,7 +43,6 @@ export function CoursePage({ progress, go }: { progress: Progress; go: (hash: st
           )
         })}
       </ol>
-      <p>La lezione sui tornei arriverà con una prossima versione.</p>
     </div>
   )
 }

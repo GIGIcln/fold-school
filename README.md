@@ -4,13 +4,13 @@ App per Mac, in italiano, che insegna il Texas Hold'em No-Limit da zero. Funzion
 
 Ci sono:
 
-- otto lezioni, da "Basi" a "Testa e soldi", con esercizi, una verifica e il ripasso degli errori;
+- nove lezioni, da "Basi" a "Tornei", con esercizi, una verifica e il ripasso degli errori;
 - un tavolo cash da 2 a 9 posti contro bot con quattro modi di giocare, da vedere o da indovinare;
 - un coach che consiglia prima della mossa, la commenta dopo o tace fino alla fine. Mostra i numeri, le mani che suppone e se decide un conto o una regola pratica;
 - serie da 10 mani sulla difesa del big blind e sui draw al flop;
 - la revisione delle mani giocate e le statistiche: risultato con il suo margine, errori per argomento, lezione da rivedere.
 
-I consigli del coach sono semplificati, non le soluzioni di un solver. La lezione sui tornei arriverà.
+I consigli del coach sono semplificati, non le soluzioni di un solver.
 
 ## Installazione
 
