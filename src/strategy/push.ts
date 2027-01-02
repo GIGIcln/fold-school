@@ -36,12 +36,15 @@ function against(hand: number, range: Float64Array): { left: number; equity: num
 }
 
 const ROUNDS = 400
+const SOLVED = new Map<string, { push: Combo[]; call: Combo[] }>()
 
 /**
  * In due, chi spinge dallo small blind e chi chiama dal big blind, in equilibrio: nessuno dei due guadagna a cambiare.
  * `stack` e `ante` in big blind; lo stack è quello che si possono giocare tutti e due, tolto l'ante. Conta le fiches: in due sono proporzionali ai premi.
  */
 export function headsUp(stack: number, ante: number): { push: Combo[]; call: Combo[] } {
+  const known = SOLVED.get(`${stack}/${ante}`)
+  if (known) return known
   const small = Math.min(0.5, stack)
   const big = Math.min(1, stack)
   const pot = 2 * stack + ante
@@ -62,7 +65,9 @@ export function headsUp(stack: number, ante: number): { push: Combo[]; call: Com
     })
   }
   const chosen = (range: Float64Array) => COMBOS.flatMap((combos, hand) => (range[hand] >= 0.5 ? combos : []))
-  return { push: chosen(push), call: chosen(call) }
+  const solved = { push: chosen(push), call: chosen(call) }
+  SOLVED.set(`${stack}/${ante}`, solved)
+  return solved
 }
 
 /**
