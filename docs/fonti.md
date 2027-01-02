@@ -45,7 +45,7 @@ Lacune, dichiarate anche nella lezione:
 - [Regole TDA 2026](https://www.pokertda.com/view-poker-tda-rules/), versione 1.1 del 21 settembre 2026, regola 46, letta il 26/12/2026: davanti a una puntata **o a un buio**, una fiche sola è un call se non si dichiara prima il raise; se nessuno ha puntato, vale per intero. È un regolamento per tornei: per il cash conferma l'uso, non la regola di una sala.
 - Rake più alto o a tempo: [Pennsylvania Code, § 637a.17](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter637a/s637a.17.html), letto il 26/12/2026: ammette una percentuale fino al 10%, oppure una tariffa a tempo. È un limite di legge americano, non la tariffa di una sala: dice che i due modi esistono, non quanto si paga in Italia o in Svizzera.
 - Buy-in di Mendrisio nel 2023: il volantino citato in “Rake al tavolo”. Anche questa riga porta la sigla PLO, e la lezione lo dice.
-- PokerStars.it: [rake](https://www.pokerstars.it/poker/room/rake) e [strumenti vietati](https://www.pokerstars.it/poker/room/policy-di-utilizzo), riletti il 26/12/2026; [tempo per agire](https://www.pokerstars.it/poker/faq), riletto il 26/12/2026: nel cash 10 secondi, più una riserva di 15 preflop e 15 dopo, che cresce giocando. Pagine senza data: il rake va ricontrollato prima della release. Tra gli strumenti, sono ammesse solo semplici tabelle per i piatti non aperti, cioè quelli in cui nessuno ha ancora fatto call o raise; tabelle più complete e consigli in tempo reale sono vietati quando il client è in funzione, anche senza tavoli aperti. Che le string bet online non esistano è un'inferenza.
+- PokerStars.it: [rake](https://www.pokerstars.it/poker/room/rake) e [strumenti vietati](https://www.pokerstars.it/poker/room/policy-di-utilizzo), riletti il 02/01/2027; [tempo per agire](https://www.pokerstars.it/poker/faq), riletto il 02/01/2027: nel cash 10 secondi, più una riserva di 15 preflop e 15 dopo, che cresce giocando. Pagine senza data: il rake va ricontrollato prima della release. Tra gli strumenti, sono ammesse solo semplici tabelle per i piatti non aperti, cioè quelli in cui nessuno ha ancora fatto call o raise; tabelle più complete e consigli in tempo reale sono vietati quando il client è in funzione, anche senza tavoli aperti. Che le string bet online non esistano è un'inferenza.
 - Far aspettare chi ha perso prima di mostrare la mano vincente è maleducato: consuetudine diffusa, senza una fonte.
 
 ## Testa e soldi (F3)
@@ -59,8 +59,8 @@ Lacune, dichiarate anche nella lezione:
 
 Contatti per il gioco problematico, controllati il 26/12/2026. **Da ricontrollare prima di ogni release:**
 
-- Italia: [Telefono Verde dell'Istituto Superiore di Sanità](https://www.iss.it/numeri-verdi), 800 558822, dal lunedì al venerdì, 10-16. Scheda modificata il 19/06/2026. Si raggiunge anche dal numero unico dipendenze, 800 940789.
-- Svizzera: [Gespa](https://www.gespa.ch/it/prevenzione-contro-la-dipendenza-dal-gioco), autorità intercantonale di vigilanza sui giochi in denaro: 0800 040 080, 24 ore su 24, anonimo, nelle tre lingue nazionali.
+- Italia: [Telefono Verde dell'Istituto Superiore di Sanità](https://www.iss.it/numeri-verdi), 800 558822, dal lunedì al venerdì, 10-16. Scheda modificata il 19/06/2026. Si raggiunge anche dal numero unico dipendenze, 800 940789. Riletto il 02/01/2027.
+- Svizzera: [Gespa](https://www.gespa.ch/it/prevenzione-contro-la-dipendenza-dal-gioco), autorità intercantonale di vigilanza sui giochi in denaro: 0800 040 080, 24 ore su 24, anonimo, nelle tre lingue nazionali. Riletto il 02/01/2027.
 - Ticino: [Ingrado, disturbi comportamentali GAT-P](https://ingrado.ch/prestazioni/disturbi-comportamentali-gat-p/), a cui rimanda Gespa. Riporta lo stesso numero.
 
 ## Tornei (F4)
