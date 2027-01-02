@@ -101,12 +101,15 @@ Lacune:
   Chiamare l'all-in di UTG a 10 BB, se gli altri foldano: 7,5% subito dopo di lui, 10,3% dallo small blind, 12,8% dal big blind. Per la pagina il push/fold è la linea più pulita sotto i 12 BB circa. I nomi dei posti centrali sono i nostri.
 - **Le nostre tabelle** (`src/strategy/push.ts`), riscritte il 02/01/2027, sono due serie, a 10 e a 5 BB. In mezzo si passa dall'una all'altra una mano alla volta; sopra i 10 e sotto i 5 si perdono o si aggiungono 10 punti a ogni raddoppio o dimezzamento, una regola nostra. Tutte e 32 le percentuali stanno entro 3 punti da PokerSkill; quella dello small blind la dà il calcolo in due con l'ante (82,2 / 71,0 / 61,7 / 53,5). Della fonte abbiamo confrontato le percentuali, non le liste, che pure pubblica.
 - **Come sono scelte le mani:** `scripts/pushfold.mjs` cerca l'equilibrio tra chi apre e chi può chiamare, con i call multipli giocati davvero, e misura quanto rende ogni mano rispetto al fold. Poi le abbiamo arrotondate a mano verso le percentuali della fonte. Quanto costa usarle al posto della scelta migliore contro quegli avversari: al massimo 0,001 BB a mano a 5 e a 10 BB, 0,004 a 7 e a 12, 0,005 a 3, a 14 e a 20. Un secondo simulatore, scritto da un altro agente, dà gli stessi ordini di grandezza (peggiore: 0,006 a 2 BB).
-- **Chiamare un all-in:** serve il prezzo più un punto di equity per ogni giocatore che deve ancora parlare, fino a quattro. Regola nostra, provata con una simulazione usa e getta su 72 casi tra 5 e 12 BB: costa in media 0,002 BB a mano e al massimo 0,012; con il solo prezzo erano 0,009 e 0,056. Contro l'all-in di UTG a 10 BB: 6,3% subito dopo di lui, 9,7% dallo small blind, 13,1% dal big blind, che pagato l'ante ne gioca 9. PokerSkill: 7,5 / 10,3 / 12,8.
+- **Perché ci fidiamo di questo calcolo in nove**, mentre i primi tre di prova davano risultati lontani tra loro: due simulatori scritti separatamente concordano, e sono vicini alla fonte. Da UTG danno 14,9% e 14,6% a 10 BB (PokerSkill 15,4) e 21,4% e 21,0% a 5 BB (23,4).
+- **Chiamare un all-in:** serve il prezzo più un margine di equity per ogni giocatore che deve ancora parlare, fino a tre: un punto a 10 BB, due a 5, in proporzione inversa allo stack. Regola nostra, provata con una simulazione usa e getta su 72 casi tra 5 e 12 BB: costa in media 0,001 BB a mano e al massimo 0,008; con il solo prezzo erano 0,009 e 0,054. Contro l'all-in di UTG a 10 BB: 7,5% subito dopo di lui, 9,7% dallo small blind, 13,1% dal big blind, che pagato l'ante ne gioca 9. PokerSkill: 7,5 / 10,3 / 12,8.
 - **Limiti:**
   - stack tutti uguali, fiches e non premi, nessuno small blind assente;
   - a 20 BB da UTG mancano mani come AJs e KQs, che renderebbero circa 0,3-0,4 BB: sopra i 12 BB la tabella è solo un'indicazione;
   - a 7 BB da UTG restano dentro A7o e A8o, che perdono 0,2 e 0,1 BB;
   - sotto i 5 BB non c'è una fonte di confronto, solo il nostro calcolo.
+  - la regola dei call guarda solo l'equity: con altri dietro tiene ancora qualche asso debole di troppo (A7o a 5 BB, fino a -0,37) e lascia fuori mani come QJs e QTs (fino a +0,51 a 7 BB). A 3 BB costa in media 0,010 BB a mano, al massimo 0,024;
+  - se qualcuno ha già chiamato l'all-in, la regola non vale: il prezzo migliora e farebbe chiamare di più, quando invece serve una mano più forte. Non misurato.
 
 ## Nomi e convenzioni delle lezioni (F2)
 
