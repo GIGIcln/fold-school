@@ -113,15 +113,26 @@ test('in due il range di call è lo stesso che dà il prezzo contro chi spinge',
   assert.ok(differ.length <= 2, `mani diverse: ${differ}`)
 })
 
-test('chi ha ancora giocatori dietro chiama con più equity: un punto per ognuno a 10 big blind, due a 5, fino a tre giocatori', () => {
+test('chi ha ancora giocatori dietro chiama con più equity: un punto per ognuno a 10 big blind, due a 5, fino a tre giocatori e mai più di sei in tutto', () => {
   const push = pushRange(8, 10)
-  for (const [behind, stack, points] of [[0, 5, 0], [1, 10, 1], [2, 10, 2], [3, 10, 3], [7, 10, 3], [1, 5, 2], [7, 5, 6]]) {
+  for (const [behind, stack, points] of [[0, 5, 0], [1, 10, 1], [2, 10, 2], [3, 10, 3], [7, 10, 3], [1, 5, 2], [7, 5, 6], [7, 3, 6], [3, 0.5, 6], [1, 4, 2.5], [1, 1, 6]]) {
     assert.deepEqual(names(callRange(push, 0.45, { behind, stack })), names(callRange(push, 0.45 + points / 100)), `${behind} dietro, ${stack}`)
   }
   // Le mani trovate dalla verifica: subito dopo l'all-in del primo a parlare perdevano da 0,3 a 0,7 big blind.
   const short = names(callRange(pushRange(8, 5), 5 / 12.5, { behind: 7, stack: 5 }))
   for (const hand of ['A3o', 'A7o', 'A8o']) assert.ok(!short.has(hand), hand)
   assert.ok(short.has('ATo'))
+})
+
+test('senza small blind il bottone non ha niente nel piatto, e spinge meno', () => {
+  const dead = (stack: number) => pushRange(1, stack, true)
+  // Percentuali rifatte da una verifica indipendente: 73, 67 e 59.
+  const percents = [3, 5, 10].map((stack) => percentOf(dead(stack)))
+  percents.forEach((ours, i) => assert.ok(Math.abs(ours - [73, 67, 59][i]) < 1, String(ours)))
+  for (const stack of [3, 5, 10]) assert.ok([...names(dead(stack))].every((hand) => names(pushRange(1, stack)).has(hand)), String(stack))
+  assert.ok(names(pushRange(1, 5)).has('T2o') && !names(dead(5)).has('T2o'))
+  // Con altri dietro la tabella resta quella.
+  assert.deepEqual(names(pushRange(2, 5, true)), names(pushRange(2, 5)))
 })
 
 test('contro l’all-in di chi parla per primo in nove a 10 big blind', () => {

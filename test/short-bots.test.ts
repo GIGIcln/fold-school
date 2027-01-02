@@ -11,14 +11,14 @@ import { PRIZES } from '../src/table/tournament.ts'
 import { play, setup } from './helpers.ts'
 
 const BIG = 100
-interface Point { stacks: number[]; script?: string; seat: number; button?: number; prizes?: number[] | null; board?: string }
+interface Point { stacks: number[]; script?: string; seat: number; button?: number; prizes?: number[] | null; board?: string; deadSmall?: true }
 
 /** La mossa di torneo con ogni mano possibile: bui 50/100, ante 100. Gli stack sono in big blind. Basta una combinazione per nome. `prizes: null` è il cash. */
-function everyHand(profile: ProfileId, { stacks, script = '', seat, button = 0, prizes = PRIZES, board = '' }: Point) {
+function everyHand(profile: ProfileId, { stacks, script = '', seat, button = 0, prizes = PRIZES, board = '', deadSmall }: Point) {
   return [...Map.groupBy(allCombos(parseCards(board)), handName)].map(([name, [combo, ...rest]]) => {
     const others = fullDeck().filter((card) => !combo.includes(card) && !parseCards(board).includes(card))
     const holes = stacks.map((_, i) => (i === seat ? combo : others.splice(0, 2)).map(cardName).join(' '))
-    const state = play(setup({ stacks: stacks.map((stack) => stack * BIG), button, ante: BIG, holes, board }), script)
+    const state = play(setup({ stacks: stacks.map((stack) => stack * BIG), button, ante: BIG, holes, board, deadSmall }), script)
     assert.equal(state.toAct, seat)
     return { name, weight: rest.length + 1, move: profileBot(viewFor(state, seat), profile, createRng('x'), prizes ?? undefined) }
   })
@@ -43,6 +43,20 @@ test('con 12 big blind o meno si entra solo in all-in, e il solido segue le tabe
   }
   // In due, al bottone: lo stack giocabile è quello del big blind, che ha pagato l'ante.
   assert.deepEqual(playing(everyHand('solido', { stacks: [10, 10], seat: 0 })), new Set(pushRange(1, 9).map(handName)))
+})
+
+test('senza small blind il bottone spinge meno, e chi risponde lo sa', () => {
+  const stacks = Array<number>(5).fill(10)
+  const button = { stacks, seat: 0, script: 'f f f' }
+  assert.deepEqual(playing(everyHand('solido', { ...button, deadSmall: true })), new Set(pushRange(1, 9, true).map(handName)), 'al big blind, pagato l’ante, ne restano 9')
+  const facing = (deadSmall?: true) => goesOn(everyHand('solido', { stacks, seat: 1, button: deadSmall ? 0 : 4, script: 'f f f r1000', prizes: [100], deadSmall }))
+  // Spinge il posto 0: da bottone senza small blind, oppure da small blind. Il prezzo è lo stesso, le mani di chi spinge no.
+  assert.ok(facing(true) < facing() - 3, `${facing(true)} ${facing()}`)
+})
+
+test('con mezzo big blind si chiama quasi con tutto, anche con altri dietro', () => {
+  const hands = everyHand('solido', { stacks: [30, 30, 30, 30, 0.5, 30], seat: 4, script: 'r300' })
+  assert.ok(goesOn(hands) > 60, String(goesOn(hands)))
 })
 
 test('sopra i 12 big blind, e nel cash, si gioca come prima', () => {

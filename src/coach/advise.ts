@@ -470,7 +470,7 @@ function enterShort(spot: Spot, stack: number): Choice {
   const { view, legal, hole } = spot
   const live = others(view)
   const limpers = limps(view)
-  const table = pushTable(live.length, limpers, stack / view.bigBlind)
+  const table = pushTable(live.length, limpers, stack / view.bigBlind, view.deadSmall)
   const inside = holds(table, hole)
   const headsUp = view.seats.length === 2 && limpers === 0
   const common = { basis: headsUp ? 'calcolo' as const : 'regola' as const, topic: 'push-fold' as const, to: shove(legal, stack) }

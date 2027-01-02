@@ -135,7 +135,8 @@ export const playable = (seat: Seat) => seat.stack + seat.total
 export const effective = ({ seats }: PlayerView, seat: number, others: number[]) =>
   Math.min(playable(seats[seat]), Math.max(...others.map((i) => playable(seats[i]))))
 /** La tabella degli all-in, a passi di mezzo big blind: in due si calcola, e così si riusa. Chi è già entrato folda di rado, quindi conta doppio. */
-export const pushTable = (live: number, limpers: number, bigBlinds: number) => pushRange(Math.min(8, live + limpers), Math.max(0.5, Math.round(bigBlinds * 2) / 2))
+export const pushTable = (live: number, limpers: number, bigBlinds: number, deadSmall: boolean) =>
+  pushRange(Math.min(8, live + limpers), Math.max(0.5, Math.round(bigBlinds * 2) / 2), deadSmall)
 
 /** Se quel posto è entrato per primo in all-in con pochi big blind, le mani della tabella; altrimenti null. */
 export function shortPush(view: PlayerView, seat: number): Combo[] | null {
@@ -146,7 +147,7 @@ export function shortPush(view: PlayerView, seat: number): Combo[] | null {
   const live = view.seats.flatMap((_, i) => (i !== seat && !before.some((e) => e.seat === i && e.action === 'fold') ? [i] : []))
   const stack = effective(view, seat, live)
   if (stack > SHORT * view.bigBlind || moves[at].to < stack) return null
-  return pushTable(live.length, before.filter((e) => e.action === 'call').length, stack / view.bigBlind)
+  return pushTable(live.length, before.filter((e) => e.action === 'call').length, stack / view.bigBlind, view.deadSmall)
 }
 
 /** Con che mani suppone che abbia rilanciato per ultimo: più grande il raise, meno mani. */
@@ -178,7 +179,7 @@ function enterShort(view: PlayerView, style: Style, has: (range: Combo[]) => boo
   const stack = effective(view, seat, live)
   if (stack > SHORT * bigBlind) return null
   const limpers = preflopActions(view).filter((e) => e.action === 'call').length
-  if (!has(scale(pushTable(live.length, limpers, stack / bigBlind), style.push))) return legal!.canCheck ? { type: 'check' } : { type: 'fold' }
+  if (!has(scale(pushTable(live.length, limpers, stack / bigBlind, view.deadSmall), style.push))) return legal!.canCheck ? { type: 'check' } : { type: 'fold' }
   return allIn(view, stack)
 }
 

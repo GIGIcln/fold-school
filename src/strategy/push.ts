@@ -40,12 +40,14 @@ const SOLVED = new Map<string, { push: Combo[]; call: Combo[] }>()
 
 /**
  * In due, chi spinge dallo small blind e chi chiama dal big blind, in equilibrio: nessuno dei due guadagna a cambiare.
+ * `half`: quanto ha già messo chi spinge, cioè mezzo big blind, o niente se lo small blind manca e spinge il bottone.
  * `stack` e `ante` in big blind; lo stack è quello che si possono giocare tutti e due, tolto l'ante. Conta le fiches: in due sono proporzionali ai premi.
  */
-export function headsUp(stack: number, ante: number): { push: Combo[]; call: Combo[] } {
-  const known = SOLVED.get(`${stack}/${ante}`)
+export function headsUp(stack: number, ante: number, half = 0.5): { push: Combo[]; call: Combo[] } {
+  const key = `${stack}/${ante}/${half}`
+  const known = SOLVED.get(key)
   if (known) return known
-  const small = Math.min(0.5, stack)
+  const small = Math.min(half, stack)
   const big = Math.min(1, stack)
   const pot = 2 * stack + ante
   const push = new Float64Array(N).fill(1)
@@ -66,7 +68,7 @@ export function headsUp(stack: number, ante: number): { push: Combo[]; call: Com
   }
   const chosen = (range: Float64Array) => COMBOS.flatMap((combos, hand) => (range[hand] >= 0.5 ? combos : []))
   const solved = { push: chosen(push), call: chosen(call) }
-  SOLVED.set(`${stack}/${ante}`, solved)
+  SOLVED.set(key, solved)
   return solved
 }
 
@@ -128,10 +130,10 @@ const sizeOf = (names: string[]) => names.reduce((sum, name) => sum + COMBOS[IND
  * Con che mani entrare in all-in per primi. `behind`: quanti devono ancora parlare; `stack`: in big blind, quello che si può giocare davvero:
  * il più corto tra il mio e il più lungo di loro, tolto l'ante a chi lo paga. Con 10 a testa, in due se ne giocano 9.
  * Tra 5 e 10 big blind si passa da una tabella all'altra una mano alla volta. Confrontata con una fonte da 5 a 20 big blind;
- * fuori di lì prosegue con la stessa regola. Con il solo big blind dietro decide il calcolo.
+ * fuori di lì prosegue con la stessa regola. Con il solo big blind dietro decide il calcolo, che cambia se manca lo small blind (`deadSmall`).
  */
-export function pushRange(behind: number, stack: number): Combo[] {
-  if (behind === 1) return headsUp(stack, 1).push
+export function pushRange(behind: number, stack: number, deadSmall = false): Combo[] {
+  if (behind === 1) return headsUp(stack, 1, deadSmall ? 0 : 0.5).push
   const [at10, at5] = [AT_10, AT_5].map((tables) => parseRange(tables[behind]))
   if (stack >= 10) return first(ORDER_10, Math.max(6, at10.length - PER_DOUBLING * Math.log2(stack / 10) * 13.26))
   if (stack <= 5) return first(ORDER_5, at5.length - PER_DOUBLING * Math.log2(stack / 5) * 13.26)
@@ -144,9 +146,10 @@ export function pushRange(behind: number, stack: number): Combo[] {
 
 /**
  * Equity in più per chiamare un all-in quando altri devono ancora parlare e possono chiamare anche loro:
- * per ognuno, fino a tre, un punto a 10 big blind, due a 5. Regola nostra, misure in docs/fonti.md.
+ * per ognuno, fino a tre, un punto a 10 big blind, due a 5, e mai più di sei in tutto: con pochissime fiches
+ * chi entra dopo ingrossa anche il piatto. Regola nostra, misure in docs/fonti.md.
  */
-export const extraForBehind = (behind: number, stack: number): number => (0.01 * Math.min(3, behind) * 10) / stack
+export const extraForBehind = (behind: number, stack: number): number => Math.min(0.06, (0.01 * Math.min(3, behind) * 10) / stack)
 
 /**
  * Le mani che contro un all-in con quel range valgono il prezzo, cioè l'equity minima.
