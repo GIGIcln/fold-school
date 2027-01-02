@@ -25,9 +25,9 @@ interface FeltProps {
 }
 
 /** Punto sull'ovale, in percentuale: io in basso, gli altri in senso orario. */
-function spot(seat: number, count: number, reach: number) {
+function spot(seat: number, count: number, reachX: number, reachY = reachX) {
   const angle = Math.PI / 2 + (seat * 2 * Math.PI) / count
-  return { left: `${50 + 50 * reach * Math.cos(angle)}%`, top: `${48 + 43 * reach * Math.sin(angle)}%` }
+  return { left: `${50 + 50 * reachX * Math.cos(angle)}%`, top: `${48 + 43 * reachY * Math.sin(angle)}%` }
 }
 
 /** Ultima mossa del giocatore nella street in corso; il fold resta visibile per tutta la mano. */
@@ -92,7 +92,7 @@ export function Felt({ view, positions, live, hideBets, onSeat, chosen, right, d
           : <div key={seat} {...props}>{content}</div>
       })}
       {!hideBets && view.seats.map((s, seat) => s.committed > 0 && !view.result && (
-        <span key={`bet${seat}`} className={`bet${seat === view.seat ? ' mine' : ''}`} style={spot(at(seat), count, 0.5)}>{num(s.committed)}</span>
+        <span key={`bet${seat}`} className={`bet${seat === view.seat ? ' mine' : ''}`} style={spot(at(seat), count, 0.56, seat === view.seat ? 0.44 : 0.5)}>{num(s.committed)}</span>
       ))}
     </div>
   )
