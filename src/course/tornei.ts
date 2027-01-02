@@ -1,7 +1,9 @@
 import { advise, type Advice, type Move } from '../coach/advise.ts'
+import { parseCards } from '../engine/cards.ts'
 import type { HandState } from '../engine/hand.ts'
+import { createRng } from '../engine/rng.ts'
 import { viewFor, type PlayerView } from '../engine/view.ts'
-import type { Combo } from '../math/equity.ts'
+import { equity, type Combo } from '../math/equity.ts'
 import { bubbleFactor, icm } from '../math/icm.ts'
 import { callTerms, hitProbability, impliedOddsNeeded, requiredEquity } from '../math/odds.ts'
 import { callRange, extraForBehind, pushRange } from '../strategy/push.ts'
@@ -27,6 +29,11 @@ const table = (button: number, hole: string, script = '', stacks: number[] = new
   play(setup({ stacks, button, blinds: [SMALL, BIG], ante: ANTE, names: NAMES.slice(0, stacks.length), holes: [hole] }), script)
 const folds = (count: number) => 'f '.repeat(count)
 const see = (state: HandState) => viewFor(state, 0)
+/** Chi ha rilanciato per ultimo: il nome nel testo è quello che si vede al tavolo. */
+const raiser = (state: HandState) => {
+  const event = state.log.findLast((e) => e.type === 'action' && e.action === 'raise')
+  return event?.type === 'action' ? state.seats[event.seat].id : ''
+}
 
 /** Il consiglio del coach con i premi, come al tavolo da torneo. */
 const coach = (view: PlayerView): Advice => advise(view, view.seats.map(() => null), PRIZES)
@@ -105,7 +112,14 @@ const callGrid = (label: string, behind: number, compared: string): GridView => 
   const range = callRange(pushRange(behind, SHORT), price.needed)
   return { label, range: rangeText(range), caption: `${size(range)} **Baseline semplificata**, calcolata dall’app: le mani che contro quella tabella hanno l’equity che serve. Conta le fiches e non i premi. ${compared}` }
 }
+/** Equity di una mano spinta da UTG, se il big blind chiama. */
+const whenCalled = (hole: string) =>
+  pct(equity({ hero: parseCards(hole) as Combo, opponents: [callRange(pushRange(8, SHORT), price.needed)], board: [] }, { rng: createRng('chiamato'), samples: 20_000 }).equity, 0)
 const callShare = (behind: number) => pct(percentOf(callRange(pushRange(behind, SHORT), price.needed)) / 100, 0)
+
+const thirty = new Array(SEATS).fill(30 * BIG)
+const opened = table(0, '4s 4d', `r${OPEN} ${folds(5)}`, thirty)
+const firstPush = table(5, 'As Td', `r${START}`)
 
 // La bolla: in quattro con gli stessi stack, lo small blind va all-in contro di me
 const four = new Array(4).fill(START)
@@ -246,8 +260,8 @@ export const TORNEI: Lesson = {
         { p: 'Con un prezzo così spesso devi chiamare anche se non ti piace, e se foldi hai buttato un quarto delle fiches. Allora conviene mettere tutto subito: così possono foldare gli altri. È il prossimo passo.' },
         { p: 'Tra 12 e 100 non c’è un confine netto. Il coach sopra i 12 usa le regole del cash, anche quando le fiches sono poche: prendi i suoi consigli preflop a 20 o 30 big blind come indicazioni.' },
       ],
-      exercise: whatNow('tor-es-profondita', `Avete tutti 30 big blind. Ada apre da UTG con un raise a ${num(OPEN)}, gli altri foldano. Sei al bottone con 4-4. Che cosa fai?`,
-        table(0, '4s 4d', `r${OPEN} ${folds(5)}`, new Array(SEATS).fill(30 * BIG)), ['call', 'fold'],
+      exercise: whatNow('tor-es-profondita', `Avete tutti 30 big blind. ${raiser(opened)} apre da UTG con un raise a ${num(OPEN)}, gli altri foldano. Sei al bottone con 4-4. Che cosa fai?`,
+        opened, ['call', 'fold'],
         () => `Con 100 big blind sarebbe un call, sperando nel set. Qui te ne restano 27 e per andare in pari dovresti vincerne in media circa ${num(setNeeds)} ogni volta che arriva. È troppo.`),
     },
     {
@@ -264,7 +278,7 @@ export const TORNEI: Lesson = {
         { list: [
           `**Meno giocatori dietro, più mani.** Con ${SHORT} big blind si va dal ${pushShare(8, SHORT)} da UTG al ${pushShare(2, SHORT)} dal bottone.`,
           `**Meno fiches, più mani.** Da UTG si passa dal ${pushShare(8, SHORT)} con ${SHORT} al ${pushShare(8, 5)} con 5.`,
-          '**Prima le coppie e gli assi.** Poi le carte alte e quelle vicine dello stesso seme, come J-10: quando ti chiamano sono dominate di rado.',
+          `**Prima le coppie e gli assi.** Poi le carte alte e quelle vicine dello stesso seme. Se spingi da UTG con J-10 suited e il big blind chiama, hai ancora circa il ${whenCalled('Js Ts')} di equity, quasi come con A-7 suited (${whenCalled('As 7s')}).`,
         ] },
         { p: 'Dallo small blind esiste anche il semplice call. Il coach non lo segna come errore, ma non sa dirti quanto rende.' },
         { p: 'Le tabelle suppongono stack uguali e non guardano i premi. Quando dietro hai al massimo tre giocatori il coach rifà il conto anche in premi, e se i due non vanno d’accordo te lo dice.' },
@@ -288,17 +302,17 @@ export const TORNEI: Lesson = {
         { p: `**Se dietro di te c’è ancora qualcuno, chiama con meno mani:** può svegliarsi con una mano forte. Il coach chiede un punto di equity in più per ogni giocatore che deve ancora parlare, fino a tre, quando ci sono ${SHORT} big blind; il doppio con 5. È una regola nostra, provata con una simulazione.` },
         { p: 'Le tabelle guardano solo le fiches. Il coach aggiunge i premi, e di solito chiede qualcosa di più: nei prossimi due passi vedi perché.' },
       ],
-      exercise: whatNow('tor-es-chiamare', `In nove, ${SHORT} big blind a testa. Ada, UTG, va all-in. Tocca subito a te con A-10 offsuit. Che cosa fai?`, table(5, 'As Td', `r${START}`), ['call', 'fold'],
-        ({ numbers }) => `Da UTG, al posto di Ada, avresti spinto anche tu. Ma chiamare è un’altra cosa: contro le sue mani hai circa il ${pct(numbers.equity, 0)}, te ne serve il ${pct(numbers.required!, 0)}, di cui ${num(extraForBehind(7, SHORT) * 100)} punti per i sette che devono ancora parlare.`),
+      exercise: whatNow('tor-es-chiamare', `In nove, ${SHORT} big blind a testa. ${raiser(firstPush)}, UTG, va all-in. Tocca subito a te con A-10 offsuit. Che cosa fai?`, firstPush, ['call', 'fold'],
+        ({ numbers }) => `Da UTG, al posto di ${raiser(firstPush)}, avresti spinto anche tu. Ma chiamare è un’altra cosa: contro le sue mani hai circa il ${pct(numbers.equity, 0)}, te ne serve il ${pct(numbers.required!, 0)}, di cui ${num(extraForBehind(7, SHORT) * 100)} punti per i sette che devono ancora parlare.`),
     },
     {
       id: 'tor-bolla',
       title: 'La bolla',
       body: [
         { p: 'Siete rimasti in quattro e i premi sono tre. Il prossimo che esce non prende niente, gli altri sono tutti a premio. È la [[bolla]], e cambia il valore di ogni fiche.' },
-        { view: see(example), positions: true, caption: `Stack uguali, ${SHORT} big blind a testa. Ada, allo small blind, va all-in. Sei al big blind con K-2 offsuit.` },
+        { view: see(example), positions: true, caption: `Stack uguali, ${SHORT} big blind a testa. ${raiser(example)}, allo small blind, va all-in. Sei al big blind con K-2 offsuit.` },
         { steps: [
-          `In fiches: ${num(exampleCall.call)} / ${num(exampleCall.pot + exampleCall.call)} = ${pct(exampleAdvice.prize!.chips!, 0)}. Contro le mani di Ada hai il ${pct(exampleAdvice.numbers.equity, 0)}: sarebbe un call.`,
+          `In fiches: ${num(exampleCall.call)} / ${num(exampleCall.pot + exampleCall.call)} = ${pct(exampleAdvice.prize!.chips!, 0)}. Contro le mani di ${raiser(example)} hai il ${pct(exampleAdvice.numbers.equity, 0)}: sarebbe un call.`,
           `In premi, su 100: se foldi la tua parte vale ${num(foldWorth, 1)}, se vinci ${num(winWorth, 1)}, se perdi 0.`,
           `${num(foldWorth, 1)} / ${num(winWorth, 1)} = ${pct(foldWorth / winWorth, 0)}. Non ci arrivi: **fold**.`,
         ] },
@@ -312,7 +326,7 @@ export const TORNEI: Lesson = {
         { p: 'Non vuol dire foldare sempre: con le mani buone si gioca, e chi aspetta troppo viene mangiato dai bui.' },
         { p: '**Attento ai bot.** Nel torneo di questa app solo il solido guarda i premi, e solo quando un call mette qualcuno all-in. Roccia, calling station e maniaco contano le fiches: ti chiameranno anche quando per loro è un errore. Con persone vere può andare diversamente.' },
       ],
-      exercise: whatNow('tor-es-bolla', `Siete in quattro e i premi sono tre. Ada ha solo ${num(nearlyOut[1])} fiches e ha foldato. Bruno, che ne ha più di tutti, va all-in. Sei al big blind con A-K offsuit. Che cosa fai?`, waiting, ['fold', 'call'],
+      exercise: whatNow('tor-es-bolla', `Siete in quattro e i premi sono tre. Ada ha solo ${num(nearlyOut[1])} fiches e ha foldato. ${raiser(waiting)}, che ne ha più di tutti, va all-in. Sei al big blind con A-K offsuit. Che cosa fai?`, waiting, ['fold', 'call'],
         (advice) => `${both(advice)} E alla prossima mano il big blind tocca ad Ada: buio e ante le prendono tutte le ${num(nearlyOut[1])} fiches.`),
     },
     {
@@ -393,16 +407,16 @@ export const TORNEI: Lesson = {
     choice('tor-q-ante', `Il big blind, ${num(BIG)}, ha pagato anche l’ante di ${num(ANTE)}. Nessuno ha rilanciato. Quanto costa il call dal bottone?`, [num(BIG), num(BIG + ANTE), num(ANTE / 2 + BIG)], [BIG, BIG + ANTE].indexOf(see(table(0, '', folds(6))).legal!.callAmount), 'L’ante va nel piatto ma non è una puntata. Da pareggiare c’è solo il big blind.'),
     whatNow('tor-q-a9-btn', `In nove, ${SHORT} big blind a testa. Hanno foldato tutti e sei al bottone con A-9 offsuit. Che cosa fai?`, table(0, 'As 9d', folds(6)), ['fold', 'raise'], () => 'Dietro ci sono solo i bui. Da UTG la stessa mano era un fold.'),
     whatNow('tor-q-k8-co', `In nove, ${SHORT} big blind a testa. Hanno foldato tutti e sei al cutoff con K-8 offsuit. Che cosa fai?`, table(1, 'Ks 8d', folds(5)), ['raise', 'fold'], () => 'Con tre giocatori dietro i re offsuit partono da K-9. Un posto più avanti, dal bottone, nella tabella c’è anche K-8.'),
-    whatNow('tor-q-qj-utg', `In nove, ${SHORT} big blind a testa. Sei UTG con Q-J suited. Che cosa fai?`, table(6, 'Qs Js'), ['fold', 'raise'], () => `È nella tabella di UTG, che spinge il ${pushShare(8, SHORT)} delle mani. Contro gli assi che ti chiamano è raramente dominata.`),
-    whatNow('tor-q-kj-bb', `In nove, ${SHORT} big blind a testa. Ada, UTG, va all-in e foldano tutti fino a te, al big blind con K-J offsuit. Che cosa fai?`, fromUtg('Ks Jd'), ['fold', 'call'], (advice) => `${both(advice)} Le mani di UTG sono poche e buone.`),
+    whatNow('tor-q-qj-utg', `In nove, ${SHORT} big blind a testa. Sei UTG con Q-J suited. Che cosa fai?`, table(6, 'Qs Js'), ['fold', 'raise'], () => `È nella tabella di UTG, che spinge il ${pushShare(8, SHORT)} delle mani. E se il big blind ti chiama hai ancora circa il ${whenCalled('Qs Js')} di equity.`),
+    whatNow('tor-q-kj-bb', `In nove, ${SHORT} big blind a testa. ${raiser(fromUtg('Ks Jd'))}, UTG, va all-in e foldano tutti fino a te, al big blind con K-J offsuit. Che cosa fai?`, fromUtg('Ks Jd'), ['fold', 'call'], (advice) => `${both(advice)} Le mani di UTG sono poche e buone.`),
     whatNow('tor-q-kt-bb', `In nove, ${SHORT} big blind a testa. Il bottone va all-in, lo small blind folda e sei al big blind con K-10 offsuit. Che cosa fai?`, fromButton('Ks Td'), ['fold', 'call'], (advice) => `${both(advice)} Il bottone spinge il ${pushShare(2, SHORT)} delle mani, molte più deboli della tua.`),
     {
       ...rounded('tor-q-prezzo', 'Sei al big blind e il bottone è andato all-in. Contando solo le fiches, che equity ti serve per chiamare?', price.needed, `Le tue ${num(price.call)} diviso il piatto finale: ${num(price.call)} / ${num(price.pot + price.call)} = ${pct(price.needed)}. Delle fiches del bottone contano solo le ${num(START - ANTE)} che puoi pareggiare.`),
       scene: { view: see(fromButton('7c 2d')) },
     },
     choice('tor-q-spingere', 'Perché con la stessa mano puoi spingere ma non chiamare un all-in?', ['Perché il call costa di più', 'Perché chiamare è vietato con meno di 10 big blind', 'Perché chi spinge vince anche quando foldano tutti'], 2, 'Chi chiama ha un modo solo per vincere, lo showdown, e davanti ha un avversario che ha scelto una mano buona.'),
-    whatNow('tor-q-bolla-qj', `Bolla: siete in quattro, i premi sono tre, ${SHORT} big blind a testa. Ada, allo small blind, va all-in e sei al big blind con Q-J offsuit. Che cosa fai?`, bubble('Qs Jd'), ['call', 'fold'], (advice) => `${both(advice)} Lontano dai premi sarebbe un call.`),
-    whatNow('tor-q-bolla-at', `Bolla: siete in quattro, i premi sono tre, ${SHORT} big blind a testa. Ada, allo small blind, va all-in e sei al big blind con A-10 offsuit. Che cosa fai?`, bubble('As Td'), ['call', 'fold'], (advice) => `${both(advice)} Anche sulla bolla le mani buone si giocano.`),
+    whatNow('tor-q-bolla-a2', `Bolla: siete in quattro, i premi sono tre, ${SHORT} big blind a testa. ${raiser(example)}, allo small blind, va all-in e sei al big blind con A-2 offsuit. Che cosa fai?`, bubble('As 2d'), ['call', 'fold'], (advice) => `${both(advice)} Contando solo le fiches sarebbe un call.`),
+    whatNow('tor-q-bolla-88', `Bolla: siete in quattro, i premi sono tre, ${SHORT} big blind a testa. ${raiser(example)}, allo small blind, va all-in e sei al big blind con 8-8. Che cosa fai?`, bubble('8s 8d'), ['call', 'fold'], (advice) => `${both(advice)} Anche sulla bolla le mani buone si giocano.`),
     choice('tor-q-capo', 'Sulla bolla uno ha il doppio delle fiches degli altri tre, che sono pari. Chi rischia di più quando si scontra con lui?', ['Lui: ha più fiches da perdere', 'Gli altri: se perdono sono fuori senza premio', 'Nessuno: il rischio è uguale'], chasedFactor > leaderFactor ? 1 : 0, `Il bubble factor degli altri contro di lui è ${num(chasedFactor, 1)}, il suo contro di loro ${num(leaderFactor, 1)}. Se perde resta in gioco con metà delle fiches.`),
     choice('tor-q-limiti', 'Che cosa non considera l’ICM?', ['Chi sta per pagare i bui', 'I premi', 'Le fiches degli altri'], 0, 'Usa solo stack e premi, e suppone che siate tutti ugualmente bravi. Chi sta per pagare i bui sta un po’ peggio di quanto dice.'),
     choice('tor-q-bb-uscito', 'Siete in cinque, in quest’ordine: tu, Ada, Bruno, Carla, Dino. Bruno ha pagato il big blind ed è stato eliminato. Chi paga i bui nella mano dopo?', afterBig, option(afterBig, blindsText(bigBlindOut)), 'Il big blind passa a Carla. Lo small blind sarebbe toccato a Bruno, che non c’è più: per questa mano non lo paga nessuno.'),

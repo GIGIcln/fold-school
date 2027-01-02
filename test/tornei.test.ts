@@ -7,7 +7,8 @@ import { TORNEI } from '../src/course/tornei.ts'
 import type { Action } from '../src/engine/hand.ts'
 import type { Combo } from '../src/math/equity.ts'
 import { callRange, pushRange } from '../src/strategy/push.ts'
-import { handName, parseRange } from '../src/strategy/ranges.ts'
+import { handName, parseRange, percentOf } from '../src/strategy/ranges.ts'
+import { positionName } from '../src/table/facts.ts'
 import { LEVELS, PRIZES } from '../src/table/tournament.ts'
 
 const exercises: Exercise[] = [...TORNEI.steps.map((s) => s.exercise), ...TORNEI.quiz]
@@ -38,8 +39,8 @@ const BY_HAND: Record<string, string> = {
   'tor-q-kt-bb': 'Call 8.000',
   'tor-q-prezzo': '41%', // 8.000 / (9.000 + 500 + 1.000 + 1.000 + 8.000)
   'tor-q-spingere': 'Perché chi spinge vince anche quando foldano tutti',
-  'tor-q-bolla-qj': 'Fold',
-  'tor-q-bolla-at': 'Call 8.000',
+  'tor-q-bolla-a2': 'Fold',
+  'tor-q-bolla-88': 'Call 8.000',
   'tor-q-capo': 'Gli altri: se perdono sono fuori senza premio',
   'tor-q-limiti': 'Chi sta per pagare i bui',
   'tor-q-bb-uscito': 'Nessuno lo small blind, big blind Carla', // TDA 34 e 36-B
@@ -76,8 +77,27 @@ test('dove si sceglie una mossa risponde il coach con i premi, e le altre sono e
   assert.deepEqual(asked, {
     'tor-es-profondita': '44 preflop-risposta', 'tor-es-push': 'A9o push-fold', 'tor-es-chiamare': 'ATo push-fold', 'tor-es-bolla': 'AKo push-fold',
     'tor-q-a9-btn': 'A9o push-fold', 'tor-q-k8-co': 'K8o push-fold', 'tor-q-qj-utg': 'QJs push-fold', 'tor-q-kj-bb': 'KJo push-fold',
-    'tor-q-kt-bb': 'KTo push-fold', 'tor-q-bolla-qj': 'QJo push-fold', 'tor-q-bolla-at': 'ATo push-fold',
+    'tor-q-kt-bb': 'KTo push-fold', 'tor-q-bolla-a2': 'A2o push-fold', 'tor-q-bolla-88': '88 push-fold',
   })
+})
+
+test('chi apre o va all-in nel testo è chi lo fa al tavolo, dallo stesso posto', () => {
+  const scenes = [
+    ...exercises.flatMap((e) => (e.scene && 'view' in e.scene ? [{ id: e.id, text: e.prompt, view: e.scene.view }] : [])),
+    ...TORNEI.steps.flatMap((s) => s.body.flatMap((b) => ('view' in b ? [{ id: s.id, text: b.caption!, view: b.view }] : []))),
+  ]
+  let checked = 0
+  for (const { id, text, view } of scenes) {
+    const raise = view.log.findLast((e) => e.type === 'action' && e.action === 'raise')
+    if (raise?.type !== 'action') continue
+    const [, name, where] = /(\p{L}+)(?:, (?:allo )?(UTG|small blind),|, che ne ha più di tutti,)? (?:apre(?: da (?:UTG))?|va all-in|è andato all-in)/u.exec(text) ?? assert.fail(id)
+    const place = positionName(raise.seat, view.button, view.seats.length)
+    if (name === 'bottone') assert.equal(place, 'BTN', id)
+    else assert.equal(name, view.seats[raise.seat].id, id)
+    if (where || text.includes('apre da UTG')) assert.equal(place, where === 'small blind' ? 'SB' : 'UTG', id)
+    checked++
+  }
+  assert.equal(checked, 9)
 })
 
 test('a 100 big blind 4-4 contro UTG è davvero un call, come dice la spiegazione', () => {
@@ -97,7 +117,7 @@ const IN_THE_TEXT: Record<string, string[]> = {
   'tor-stack': ['Con bui 50/100 sono 100 big blind', 'con bui 500/1.000 sono 10', '18.000 / 800 = 22,5', '**9 big blind, non 40**'],
   'tor-ante': ['già 2.500 fiches: 500 di Ada, 1.000 di Bruno come big blind e altre 1.000', 'senza ante ti serve il 22%', 'con l’ante il 18%', '0,5 + 1 + 1 = 2,5'], // 1 / 4,5 e 1 / 5,5
   'tor-profondita': ['In tutto 7,5', '3,75 + 7,50 + 15,00 = 26,25', 'Te ne restavano 27', 'l’11,8%', 'altri 17', 'ci sono 16,5 big blind, te ne servono altri 9', '9 / 25,5 = 35%'], // 12 + 3 + 0,5 + 1
-  'tor-push': ['sono 2,5 big blind, e se ne hai 10 il tuo stack cresce del 25%', 'dal 15% da UTG al 44% dal bottone', 'dal 15% con 10 al 23% con 5'],
+  'tor-push': ['sono 2,5 big blind, e se ne hai 10 il tuo stack cresce del 25%', 'dal 15% da UTG al 44% dal bottone', 'dal 15% con 10 al 23% con 5', 'circa il 38% di equity, quasi come con A-7 suited (39%)'],
   'tor-chiamare': ['In tutto 11.500', '8.000 / 19.500 = 41%', 'con il 13% delle mani, contro il bottone con il 39%'],
   'tor-bolla': ['8.000 / 19.000 = 42%', 'hai il 46%', 'vale 21,6, se vinci 37,2', '21,6 / 37,2 = 58%', 'stack uguali, è 1,9', 'bubble factor è 1,3', 'contro di lui è 2,1'],
   'tor-icm': ['5.000 / 7.000 = 71,4%', '5.000 / 8.000 = 62,5%', '30% × 71,4% + 20% × 62,5% = 33,9%', 'quello che resta, 16,1%', '50,0% × 50 + 33,9% × 30 + 16,1% × 20 = 38,4', 'non vali 50 ma 38,3', '25 / 38,3 = 65%'],
@@ -108,8 +128,8 @@ const IN_THE_TEXT: Record<string, string[]> = {
   'tor-es-icm': ['33,3 − 20 = 13,3', '43,3 − 20 = 23,3', '13,3 / 23,3 = 57,1%'],
   'tor-q-kj-bb': ['il 41%, in premi serve il 46%', 'circa il 41%'],
   'tor-q-kt-bb': ['circa il 51%', 'spinge il 44%'],
-  'tor-q-bolla-qj': ['il 42%, in premi serve il 58%', 'circa il 55%'],
-  'tor-q-bolla-at': ['circa il 61%'],
+  'tor-q-bolla-a2': ['il 42%, in premi serve il 58%'],
+  'tor-q-qj-utg': ['circa il 39%'],
 }
 
 test('i numeri nelle spiegazioni tornano con i conti fatti a mano', () => {
@@ -135,6 +155,9 @@ test('le griglie mostrano le tabelle che usa il codice, e dicono che cosa sono',
   same(grids[12], callRange(pushRange(8, 10), 8000 / 19_500))
   same(grids[13], callRange(pushRange(2, 10), 8000 / 19_500))
   for (const { label, caption } of grids) assert.match(caption, /Baseline(?:\]\])? semplificata.*le fiches e non i premi/, label)
+  // PokerSkill, percentuali in docs/fonti.md: “vicine” vuol dire entro 3 punti.
+  const source = [15.4, 24, 30.6, 34.2, 44.2, 71.9, 23.4, 33.3, 39.1, 43.6, 54.4, 83.1, 12.8]
+  source.forEach((percent, i) => assert.ok(Math.abs(percentOf(parseRange(grids[i].range)) - percent) <= 3, `${grids[i].label} ${percent}`))
   for (const { label, caption } of grids.slice(0, 13)) assert.match(caption, /PokerSkill \(29\/12\/2026\)/, label)
 })
 
