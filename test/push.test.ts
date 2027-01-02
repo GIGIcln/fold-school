@@ -113,20 +113,24 @@ test('in due il range di call è lo stesso che dà il prezzo contro chi spinge',
   assert.ok(differ.length <= 2, `mani diverse: ${differ}`)
 })
 
-test('chi ha ancora giocatori dietro chiama con un punto di equity in più per ognuno, fino a quattro', () => {
+test('chi ha ancora giocatori dietro chiama con più equity: un punto per ognuno a 10 big blind, due a 5, fino a tre giocatori', () => {
   const push = pushRange(8, 10)
-  for (const [behind, points] of [[0, 0], [1, 1], [2, 2], [4, 4], [7, 4]]) {
-    assert.deepEqual(names(callRange(push, 0.45, behind)), names(callRange(push, 0.45 + points / 100)), `${behind} dietro`)
+  for (const [behind, stack, points] of [[0, 5, 0], [1, 10, 1], [2, 10, 2], [3, 10, 3], [7, 10, 3], [1, 5, 2], [7, 5, 6]]) {
+    assert.deepEqual(names(callRange(push, 0.45, { behind, stack })), names(callRange(push, 0.45 + points / 100)), `${behind} dietro, ${stack}`)
   }
+  // Le mani trovate dalla verifica: subito dopo l'all-in del primo a parlare perdevano da 0,3 a 0,7 big blind.
+  const short = names(callRange(pushRange(8, 5), 5 / 12.5, { behind: 7, stack: 5 }))
+  for (const hand of ['A3o', 'A7o', 'A8o']) assert.ok(!short.has(hand), hand)
+  assert.ok(short.has('ATo'))
 })
 
 test('contro l’all-in di chi parla per primo in nove a 10 big blind', () => {
   // In palio 10 + bui + ante. Il big blind, pagato l'ante, ne gioca solo 9. PokerSkill: 7,5, 10,3 e 12,8 (docs/fonti.md).
   const push = pushRange(8, 10)
-  const call = (toCall: number, pot: number, behind: number) => callRange(push, toCall / (pot + toCall), behind)
+  const call = (toCall: number, pot: number, behind: number) => callRange(push, toCall / (pot + toCall), { behind, stack: 10 })
   const percents = [call(10, 12.5, 7), call(9.5, 12.5, 1), call(8, 11.5, 0)].map(percentOf)
   percents.forEach((ours, i) => assert.ok(Math.abs(ours - [7.5, 10.3, 12.8][i]) <= 3, `${ours}`))
-  assert.deepEqual(percents.map((x) => x.toFixed(1)), ['6.3', '9.7', '13.1'])
+  assert.deepEqual(percents.map((x) => x.toFixed(1)), ['7.5', '9.7', '13.1'])
   assert.ok(!names(call(10, 12.5, 7)).has('ATo') && !names(call(10, 12.5, 7)).has('55'))
 })
 
